@@ -23,6 +23,7 @@ Schlagwörter. Ist nicht klar, in welches Fach eine neue Simulation gehört: nac
 | Ordner | Simulation | Inhalt |
 |---|---|---|
 | `Stoßprozesse/` | `Stoss-Simulation.html` | Elastischer, plastischer (und teilelastischer) Stoß zweier Autos, gerade und schief |
+| `Gravitation/` | `Gravitationslabor.html` | Gewicht & freier Fall auf neun Himmelskörpern (Waage, Fallturm mit Kugel und Feder, Lichtschranken), Gravitationsgesetz (zwei Körper, Cavendish-Drehwaage mit Lichtzeiger), Newtons Kanone (Satellitenbahnen bis Flucht- und Mondbahn, Energie), Keplersche Gesetze (Ellipse, Flächensatz, T² ~ a³, Massen von Sonne, Jupiter, Erde bestimmen), Gezeiten (Flutberge, Pegel, Spring- und Nippflut), Corioliskraft (Karussell aus zwei Kameras, Foucault-Pendel, Tiefdruckgebiet) |
 | `Vektorfelder/` | `Feldlabor.html` | Elektrische, magnetische und Gravitationsfelder als strömende Teilchen, Feldlinien, Pfeile und Äquipotentiallinien; 51 Versuche, Baukasten, eigene Funktionen, 2D- und 3D-Ansicht |
 | `Stromkreise/` | `Stromkreislabor.html` | Stromkreise bauen; Potenzial als Farbe, Höhe oder Elektronendruck; 12 Versuche, Messgeräte und Messspitzen |
 | `Bandstruktur/` | `Bandstrukturlabor.html` | Freies Elektron, reziproker Raum und Brillouin-Zonen, Kronig-Penney, Bragg-Reflexion, Tight-Binding, Bänder füllen, Si und GaAs |
@@ -360,9 +361,34 @@ Vier Stationen (auch über `#stirling`, `#wirkungsgrad`, `#motor`, `#waermepumpe
   Heizkörpern; Kühlschrank/Gefrierschrank mit „Tür offen“ (die Küche wird wärmer). Leistungszahl aus Carnot-Wert × Gütegrad
   (50 %, *Anspruchsvoll* einstellbar).
 
+## Gravitation – Gravitationslabor.html
+
+Sechs Stationen (auch über `#schwere`, `#gesetz`, `#bahnen`, `#kepler`, `#gezeiten`, `#coriolis`), drei Niveaustufen.
+
+- **Gewicht & Fall:** Astronautin auf Personenwaage (Anzeige in „kg“ wie zu Hause) auf Erde, Mond, Mars, Venus, Jupiter, Sonne,
+  Titan, Ceres und Pluto; Kugel und Feder im Fallturm (Feder mit Luftwiderstand je nach Atmosphäre, „Luft abpumpen“), Sprung der
+  Astronautin. *Mittel*: Lichtschranken (ms), Höhe über der Oberfläche, g(h)-Diagramm, g = 2h/t² prüfen; *Anspruchsvoll*: Masse
+  des Himmelskörpers aus g und r bestimmen.
+- **Gravitationsgesetz:** Zwei Körper (Bowlingkugeln bis Sonne–Jupiter) mit Massen- und Abstandsfaktoren, gleich große
+  Kraftpfeile, Vergleich mit einem Gewicht („ein Sandkorn“); *Mittel*: F-r-Diagramm mit 1/r²-Kurve und Messpunkten. Drehwaage
+  (Cavendish) in Draufsicht mit Lichtzeiger auf Skala, Stellung I/II, gedämpfte Schwingung (T ≈ 9 min), Stoppuhr, Messtabelle,
+  Zeitraffer; T, ΔS und G = π² b² d ΔS / (M T² L) prüfen.
+- **Satellitenbahnen:** Newtons Kanone auf einem Berg, maßstäbliche Erde, RK4-Bahnrechnung; Beispiele (Kanonenkugel, Kreisbahn,
+  ISS, Ellipse, bis zur Mondbahn, Fluchtgeschwindigkeit, geostationär); *Mittel*: große Höhen, Kreisbahngeschwindigkeit;
+  *Anspruchsvoll*: Abschusswinkel, Fluchtgeschwindigkeit, Energiediagramm (kinetisch, potentiell, gesamt).
+- **Keplersche Gesetze:** Ellipse mit Brennpunkten, überstrichene Flächen (festhalten und vergleichen), Geschwindigkeitspfeil,
+  alle Planeten mitlaufen lassen; *Mittel*: Tabelle und log-log-Diagramm T gegen a; *Anspruchsvoll*: Jupitermonde sowie Mond und
+  Satelliten der Erde, Masse des Zentralkörpers bestimmen.
+- **Gezeiten:** Draufsicht auf den Nordpol, drehende Erde mit Hafen, überhöhte Flutberge, Pfeile für Anziehung bzw. Gezeitenkraft,
+  Pegelkurve (3 oder 30 Tage), Hochwasserzeiten, Mondphase, Sonne zuschaltbar (Spring-/Nippflut). *Anspruchsvoll*: Mondabstand,
+  Gezeitenbeschleunigungen 2GMR/d³. Modell: Gleichgewichtsflut.
+- **Corioliskraft:** Karussell aus ruhender und mitdrehender Kamera (Wurf aus der Mitte oder vom Rand, Zielrichtung, Schein-
+  kräfte als Pfeile); Foucault-Pendel (Breite wählbar, Drehung 15,04° · sin φ pro Stunde); Tiefdruck-/Hochdruckgebiet mit
+  Luftpaketen (Breite, Reibung, ohne Erddrehung).
+
 ## Navigation
 
-In jeder Simulation führt ein Klick auf den Titel oben links (z. B. „Feldlabor“, „Stromkreislabor“, „Quantenlabor“, „Halbleiterlabor“, „Bandstrukturlabor“, „Relativitätslabor“, „Schalllabor“, „Klanglabor“, „Wärmetransportlabor“, „Kalorimeterlabor“, „Gaslabor“ oder „Wärmekraftmaschinenlabor“) zurück zur Startseite `index.html`.
+In jeder Simulation führt ein Klick auf den Titel oben links (z. B. „Feldlabor“, „Stromkreislabor“, „Quantenlabor“, „Halbleiterlabor“, „Bandstrukturlabor“, „Relativitätslabor“, „Schalllabor“, „Klanglabor“, „Wärmetransportlabor“, „Kalorimeterlabor“, „Gaslabor“, „Wärmekraftmaschinenlabor“ oder „Gravitationslabor“) zurück zur Startseite `index.html`.
 
 ## Radioaktivität – Radioaktivitaetslabor.html
 

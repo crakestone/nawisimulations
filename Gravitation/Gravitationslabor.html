@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gravitationslabor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE: sachliches Laborheft, ruhig und genau
+   IDEA: Himmelsmechanik zum Anfassen – Fallturm auf fremden Welten, Drehwaage, Newtons Kanone, Kepler-Ellipsen, Flutberge und ein Karussell
+   COLOUR and TYPE: Weiß bzw. Nacht; Nachtblau, Akzent Indigo; Archivo + Source Sans 3
+   LAYOUT: Stationsleiste, Versuchsaufbau groß links, Bedienfeld rechts, darunter Kurve, Messtabelle, Auswertung */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111419);--ink:light-dark(#15181d,#e9ecf1);--mut:light-dark(#566170,#9ea8b5);
+--line:light-dark(#d8dde4,#2d343e);--soft:light-dark(#f5f3f1,#1b1917);--card:light-dark(#ffffff,#161b21);
+--acc:light-dark(#4338ca,#a5b4fc);--accink:light-dark(#ffffff,#0b0d24);
+--hot:#d7301f;--cold:#2f62c9;--sun:#f2b705;--ir:#c0392b;--lei:#8a5a2b;--str:#2b8a8a;--rad:#d0461c;
+--grid:light-dark(#ebe7e3,#2a2725)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px;margin-bottom:6px}
+header{padding:18px max(4vw,14px) 0;border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top p{margin:4px 0 0;color:var(--mut);max-width:66ch}
+.tr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lvl{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:10px}
+.lvl button{border:0;background:none;color:var(--ink);padding:8px 12px;border-radius:7px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer;min-height:40px}
+.lvl button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+nav.scroll{display:flex;gap:2px;margin-top:14px;overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;padding:10px 14px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--ink);border-color:var(--acc)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.st{display:none;padding:22px max(4vw,14px) 40px;max-width:1500px;margin:0 auto}
+.st.on{display:block}
+.lead{color:var(--mut);max-width:78ch;margin:6px 0 16px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media(max-width:980px){.work{grid-template-columns:minmax(0,1fr)}}
+.stage{display:grid;gap:12px}
+.fig{position:relative;min-height:220px;background:var(--soft);border-radius:12px;overflow:hidden;touch-action:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{height:min(64vh,540px)}.fig.mid{height:300px}.fig.low{height:230px}
+.ctrl{display:grid;gap:12px;background:var(--soft);padding:14px;border-radius:12px}
+.ctrl .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl label{font-weight:600;font-size:15px}
+.lab{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.ctrl .lab output{font-weight:400;color:var(--mut);white-space:nowrap}
+button.b,select{font:600 15px "Source Sans 3",sans-serif;min-height:44px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.b.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+button.b.sm{min-height:36px;padding:5px 10px;font-size:14px}
+button.b[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.b:disabled{opacity:.5;cursor:default}
+select{font-weight:400;font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:30px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400!important;cursor:pointer;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kpi span{display:block;font-size:13px;color:var(--mut)}.kpi b{font:700 21px/1.15 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid rgba(0,0,0,.2)}
+.msg{padding:10px 12px;border-radius:10px;font-weight:600;background:var(--soft)}
+.msg.warn{background:rgba(215,48,31,.13)}.msg.ok{background:rgba(58,164,92,.15)}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:20px}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.task p{margin:0;font-size:15.5px}
+.task .lv{font-size:13px;font-weight:700;color:var(--mut)}
+.task button{align-self:flex-start;margin-top:auto}
+.expl{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}
+details summary{cursor:pointer;font-weight:700;padding:10px 0;font-family:Archivo,sans-serif;font-size:18px}
+details .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 28px}
+details p{margin:0 0 10px;max-width:70ch}
+body[data-lvl="1"] .l2,body[data-lvl="1"] .l3,body[data-lvl="2"] .l3{display:none!important}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.mut{color:var(--mut)}.small{font-size:14px}
+.eq{font-family:Archivo,sans-serif;font-size:19px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:10px;flex-wrap:wrap}
+.seg button{flex:1;border:0;background:none;color:var(--ink);min-height:40px;border-radius:7px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer;padding:4px 8px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.slots{display:grid;gap:8px}
+.slots .sl{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.slots .sl b{font-family:Archivo,sans-serif;text-align:center}
+.quiz{display:grid;gap:8px}
+.qi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.qi .qb{display:flex;gap:4px}
+.qi .qb button{min-height:36px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 14px "Source Sans 3",sans-serif;cursor:pointer}
+.qi .qb button.y{background:rgba(58,164,92,.25);border-color:#3aa45c}.qi .qb button.n{background:rgba(215,48,31,.18);border-color:var(--hot)}
+.qi .fb{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.qi .fb:empty{display:none}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;color:#fff;vertical-align:1px}
+@media(max-width:600px){.qi{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.sw{font:700 34px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.grp{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp h3{font-size:15px;margin:0}
+.tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.tbl table{font-size:14px}.tbl th{position:sticky;top:0;background:var(--card)}
+.chk2{display:grid;gap:8px}
+.chk2 .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chk2 input[type=number]{width:140px;font:16px "Source Sans 3",sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.res{font-weight:600;font-size:15px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+body[data-lvl="2"] .l1only,body[data-lvl="3"] .l1only{display:none!important}
+[hidden]{display:none!important}
+.seg button{white-space:normal;min-width:0}
+h1{hyphens:auto;overflow-wrap:break-word}
+
+.fig.space{background:light-dark(#0f1630,#070a16)}
+.dual{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+</style>
+</head>
+<body data-lvl="1">
+<header>
+ <div class="top">
+  <div><h1><a id="home" href="../index.html" style="color:inherit;text-decoration:none" title="Zur Startseite">Gravitationslabor</a></h1><p>Schwerkraft auf fremden Welten, das Gravitationsgesetz und die Drehwaage, Satelliten- und Planetenbahnen, Ebbe und Flut – und die Scheinkraft, die Wirbelstürme drehen lässt.</p></div>
+  <div class="tr"><div class="lvl" role="group" aria-label="Niveau"><button data-l="1" aria-pressed="true">Einfach</button><button data-l="2" aria-pressed="false">Mittel</button><button data-l="3" aria-pressed="false">Anspruchsvoll</button></div><button class="b sm" id="fs" title="Vollbild">⛶ Vollbild</button></div>
+ </div>
+ <nav class="scroll" id="nav"><a href="#schwere">Gewicht &amp; Fall</a><a href="#gesetz">Gravitationsgesetz</a><a href="#bahnen">Satellitenbahnen</a><a href="#kepler">Keplersche Gesetze</a><a href="#gezeiten">Gezeiten</a><a href="#coriolis">Corioliskraft</a></nav>
+</header>
+
+<!-- ========== SCHWERE ========== -->
+<section class="st" id="st-schwere">
+ <h2>Gewicht und freier Fall auf anderen Himmelskörpern</h2>
+ <p class="lead">Reise mit einer Astronautin zu Mond, Mars oder Jupiter. Ihre <b>Masse</b> nimmt sie überallhin mit – aber wie stark sie auf die Waage drückt und wie schnell Dinge fallen, hängt davon ab, wo sie gerade ist.</p>
+ <div class="work">
+  <div class="stage">
+   <div class="fig tall"><canvas id="gC"></canvas></div>
+   <div class="kpi" id="gK"></div>
+   <div class="card l2"><h3>Ortsfaktor g und Höhe</h3><div class="fig mid"><canvas id="gG"></canvas></div><p class="note">Die Kurve zeigt, wie g mit dem Abstand vom Himmelskörper abnimmt. Der Punkt ist die eingestellte Höhe.</p></div>
+   <div class="card l2"><h3>Auswerten</h3><div id="gChk"></div></div>
+  </div>
+  <div class="ctrl">
+   <label for="gBody">Himmelskörper</label>
+   <select id="gBody"></select>
+   <div class="lab"><span>Masse der Astronautin (mit Anzug)</span><output id="gMo"></output></div><input type="range" id="gM" min="20" max="150" step="1" value="90">
+   <div class="lab"><span>Fallhöhe</span><output id="gHo"></output></div><input type="range" id="gH" min="1" max="50" step="0.5" value="10">
+   <div class="l2"><div class="lab"><span>Höhe über der Oberfläche</span><output id="gAo"></output></div><input type="range" id="gA" min="0" max="400" step="0.1" value="0"></div>
+   <button class="b pri" id="gDrop">Kugel und Feder fallen lassen</button>
+   <div class="row"><button class="b sm" id="gBack">wieder hinaufheben</button><button class="b sm" id="gJmp">Astronautin springen lassen</button></div>
+   <label class="chk" id="gVacL"><input type="checkbox" id="gVac"> Luft abpumpen (Vakuum)</label>
+   <label class="chk"><input type="checkbox" id="gSlow"> Zeitlupe (4 ×)</label>
+   <p class="note l2">Die Lichtschranken messen die Fallzeit der Kugel auf eine Tausendstelsekunde genau.</p>
+  </div>
+ </div>
+ <div class="tasks" id="tk-schwere"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Masse und Gewicht:</b> Die Masse (in kg) gibt an, wie viel Stoff ein Körper hat und wie schwer er in Bewegung zu bringen ist – sie ist überall gleich. Die <b>Gewichtskraft</b> (in Newton) ist die Kraft, mit der ein Himmelskörper den Körper anzieht. Auf dem Mond ist sie etwa ein Sechstel so groß wie auf der Erde.</p>
+  <p><b>Die Personenwaage</b> misst eigentlich eine Kraft und rechnet sie für die Erde in kg um. Auf dem Mond zeigt sie deshalb zu wenig an, obwohl die Astronautin nicht abgenommen hat.</p>
+  <p><b>Alle Körper fallen gleich schnell</b>, wenn keine Luft bremst. Auf der Erde schwebt die Feder langsam herab, weil die Luft sie bremst. Auf dem Mond gibt es keine Luft – 1971 ließ der Astronaut David Scott dort Hammer und Feder fallen: Beide kamen gleichzeitig unten an.</p>
+  <p class="l2"><b>Ortsfaktor:</b> F<sub>G</sub> = m · g. Auf der Erde ist g ≈ 9,81 N/kg = 9,81 m/s². Beim freien Fall gilt h = ½ g t², also g = 2h / t². Mit zunehmender Höhe wird g kleiner – in 400 km Höhe (ISS) aber nur um etwa 11 %. Astronautinnen in der ISS sind schwerelos, weil sie mit der Station frei fallen, nicht weil dort keine Schwerkraft wäre.</p>
+  <p class="l3"><b>Gravitationsgesetz:</b> g = G · M / r² mit G = 6,674 · 10⁻¹¹ N m²/kg² und dem Abstand r vom Mittelpunkt. Kennt man g an der Oberfläche und den Radius R, kann man die Masse des Himmelskörpers bestimmen: M = g R² / G. So wurde zuerst die Masse der Erde „gewogen“. Bei Jupiter und Sonne gibt es keine feste Oberfläche; gerechnet wird mit dem Radius der sichtbaren Wolkendecke bzw. Sonnenoberfläche.</p>
+ </div></details>
+</section>
+
+<!-- ========== GESETZ ========== -->
+<section class="st" id="st-gesetz">
+ <h2>Das Gravitationsgesetz</h2>
+ <p class="lead">Alle Körper ziehen sich gegenseitig an – nicht nur die Erde den Apfel, sondern auch der Apfel die Erde, und sogar zwei Menschen einander. Wie stark, hängt von den beiden Massen und ihrem Abstand ab.</p>
+ <div class="seg" id="nMode" style="max-width:480px;margin-bottom:14px"><button data-v="zwei" aria-pressed="true">Zwei Körper</button><button data-v="dreh" aria-pressed="false">Drehwaage (Cavendish-Versuch)</button></div>
+ <div id="nZwei">
+ <div class="work">
+  <div class="stage">
+   <div class="fig mid"><canvas id="nC"></canvas></div>
+   <div class="kpi" id="nK"></div>
+   <div class="card l2"><h3>Kraft und Abstand</h3><div class="fig mid"><canvas id="nG"></canvas></div><p class="note">Linie: F ~ 1/r². Punkte: deine aufgenommenen Messwerte.</p></div>
+  </div>
+  <div class="ctrl">
+   <label for="nPre">Körper</label>
+   <select id="nPre"></select>
+   <div class="lab"><span>Masse links</span><output id="n1o"></output></div><input type="range" id="n1" min="0.25" max="4" step="0.25" value="1">
+   <div class="lab"><span>Masse rechts</span><output id="n2o"></output></div><input type="range" id="n2" min="0.25" max="4" step="0.25" value="1">
+   <div class="lab"><span>Abstand der Mittelpunkte</span><output id="nRo"></output></div><input type="range" id="nR" min="0.5" max="4" step="0.25" value="1">
+   <p class="note">Die Regler verändern die Werte als Vielfaches der Ausgangswerte (1 × = wie in der Auswahl). Du kannst auch die rechte Kugel mit der Maus verschieben.</p>
+   <div class="row l2"><button class="b sm" id="nRec">Messwert aufnehmen</button><button class="b sm" id="nClr">Messwerte löschen</button></div>
+  </div>
+ </div>
+ </div>
+ <div id="nDreh" hidden>
+ <div class="work">
+  <div class="stage">
+   <div class="two">
+    <div class="fig tall"><canvas id="dC"></canvas></div>
+    <div class="fig tall"><canvas id="dG"></canvas></div>
+   </div>
+   <div class="kpi" id="dK"></div>
+   <div class="msg" id="dMsg" hidden></div>
+   <div class="card"><h3>Messwerte</h3><div class="tbl" id="dT"></div></div>
+   <div class="card l2"><h3>Auswerten</h3><div id="dChk"></div></div>
+  </div>
+  <div class="ctrl">
+   <label>Große Bleikugeln</label>
+   <div class="seg" id="dPos"><button data-v="1" aria-pressed="true">Stellung I</button><button data-v="0" aria-pressed="false">weggedreht</button><button data-v="-1" aria-pressed="false">Stellung II</button></div>
+   <p class="note">Die Drehwaage ist sehr empfindlich: Nach jedem Umschwenken pendelt sie viele Minuten lang. Nutze den Zeitraffer.</p>
+   <div id="dCom" style="display:grid;gap:12px"></div>
+  </div>
+ </div>
+ </div>
+ <div class="tasks" id="tk-gesetz"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Massen ziehen sich an.</b> Verdoppelt man eine der beiden Massen, verdoppelt sich die Kraft. Verdoppelt man den Abstand, wird die Kraft viermal kleiner, beim dreifachen Abstand neunmal kleiner.</p>
+  <p><b>Wechselwirkung:</b> Beide Körper ziehen gleich stark aneinander (Actio = Reactio). Die Erde zieht den Apfel mit derselben Kraft an wie der Apfel die Erde – nur bewegt sich die riesige Erde dabei fast gar nicht.</p>
+  <p class="l2"><b>Newtons Gravitationsgesetz:</b> F = G · m₁ · m₂ / r². Die Gravitationskonstante G = 6,674 · 10⁻¹¹ N m²/kg² ist winzig. Darum spürt man die Anziehung zwischen Alltagsgegenständen nicht; erst bei Himmelskörpern wird sie groß.</p>
+  <p class="l2"><b>Drehwaage:</b> Henry Cavendish maß 1798 die Anziehung zwischen Bleikugeln. An einem dünnen Draht hängt ein Stab mit zwei kleinen Kugeln. Bringt man große Kugeln in die Nähe, dreht sich der Stab ein winziges Stück. Ein Spiegel lenkt einen Lichtstrahl auf eine weit entfernte Skala – so wird die kleine Drehung sichtbar.</p>
+  <p class="l3"><b>Auswertung:</b> Das Drehmoment der Anziehung 2·G M m d / b² wird vom Draht ausgeglichen. Dessen Stärke folgt aus der Schwingungsdauer T: D = 4π² · 2 m d² / T². Der Lichtzeiger dreht sich doppelt so weit wie der Spiegel, und beim Umschwenken von I nach II wechselt die Auslenkung die Seite. Zusammen: <span class="eq">G = π² b² d ΔS / (M T² L)</span>. Vernachlässigt sind die Masse des Stabs und die Anziehung der jeweils weiter entfernten großen Kugel (in echten Versuchen etwa 5–10 % Korrektur).</p>
+ </div></details>
+</section>
+
+<!-- ========== BAHNEN ========== -->
+<section class="st" id="st-bahnen">
+ <h2>Satellitenbahnen: Newtons Kanone</h2>
+ <p class="lead">Isaac Newton stellte sich einen sehr hohen Berg vor, auf dem eine Kanone steht. Je schneller die Kugel waagrecht abgeschossen wird, desto weiter fliegt sie. Bei einer bestimmten Geschwindigkeit fällt sie immer weiter – um die ganze Erde herum. Sie ist zum Satelliten geworden.</p>
+ <div class="work">
+  <div class="stage">
+   <div class="fig tall space"><canvas id="kC"></canvas></div>
+   <div class="kpi" id="kK"></div>
+   <div class="card l3"><h3>Energie pro Kilogramm entlang der Bahn</h3><div class="fig low"><canvas id="kG"></canvas></div></div>
+  </div>
+  <div class="ctrl">
+   <label for="kPre">Beispiele</label>
+   <select id="kPre"><option value="">– eigene Einstellung –</option><option value="1">Kanonenkugel (1 km/s)</option><option value="6">sehr schnelle Kugel (6 km/s)</option><option value="kreis">Kreisbahn</option><option value="iss">Raumstation ISS</option><option value="9">Ellipse (9 km/s)</option><option value="mond">bis zur Mondbahn</option><option value="flucht">Fluchtgeschwindigkeit</option><option value="geo">geostationärer Satellit</option></select>
+   <div class="lab"><span>Geschwindigkeit</span><output id="kVo"></output></div><input type="range" id="kV" min="0" max="13" step="0.05" value="6">
+   <div class="lab"><span>Höhe des Bergs</span><output id="kHo"></output></div><input type="range" id="kH" min="100" max="2000" step="10" value="400">
+   <div class="l2"><div class="lab"><span>Höhe (große Bahnen)</span><output id="kH2o"></output></div><input type="range" id="kH2" min="0" max="40000" step="100" value="0"><p class="note">Ist dieser Regler größer als null, gilt er statt der Berghöhe.</p></div>
+   <div class="l3"><div class="lab"><span>Abschusswinkel (über waagrecht)</span><output id="kWo"></output></div><input type="range" id="kW" min="-30" max="60" step="1" value="0"></div>
+   <button class="b pri" id="kFire">Abfeuern</button>
+   <div class="row"><button class="b sm" id="kClr">Bahnen löschen</button><button class="b sm" id="kPause">Pause</button></div>
+   <div class="lab"><span>Zeitraffer</span><output id="kSo"></output></div><input type="range" id="kS" min="0" max="100" step="1" value="45">
+   <p class="note">Erde, Berg und Bahnen sind maßstäblich, nur die Kugel ist vergrößert. Luftreibung ist nicht berücksichtigt – in Wirklichkeit würde die Kugel in der Luft stark gebremst.</p>
+  </div>
+ </div>
+ <div class="tasks" id="tk-bahnen"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Ein Satellit fällt ständig.</b> Die Erdanziehung zieht ihn zur Erde hin. Weil er aber so schnell seitwärts fliegt, krümmt sich die Erdoberfläche unter ihm genauso schnell weg, wie er fällt. Darum kommt er nie unten an. Auch der Mond „fällt“ so um die Erde.</p>
+  <p><b>Schwerelos:</b> In der Raumstation fallen Station und Astronauten gemeinsam. Nichts drückt auf den Boden – deshalb schweben sie, obwohl die Erde sie in 400 km Höhe noch fast so stark anzieht wie am Boden.</p>
+  <p class="l2"><b>Kreisbahngeschwindigkeit:</b> Die Gravitationskraft wirkt als Zentripetalkraft: G M m / r² = m v² / r, also v = √(G M / r). Knapp über der Erdoberfläche sind das 7,9 km/s (1. kosmische Geschwindigkeit). Je höher die Bahn, desto langsamer der Satellit und desto länger die Umlaufzeit. In 35 786 km Höhe dauert ein Umlauf genau einen Tag: Der geostationäre Satellit steht scheinbar still über dem Äquator.</p>
+  <p class="l3"><b>Energie:</b> Pro Kilogramm gilt E = v²/2 − G M / r. Ist E negativ, bleibt der Körper gebunden (Kreis oder Ellipse). Bei E = 0 entkommt er gerade noch: v<sub>Flucht</sub> = √(2 G M / r) = √2 · v<sub>Kreis</sub>, an der Erdoberfläche 11,2 km/s (2. kosmische Geschwindigkeit). Die Bahn ist dann eine Parabel, bei noch größerer Geschwindigkeit eine Hyperbel. Die Gesamtenergie bleibt auf der Bahn erhalten.</p>
+ </div></details>
+</section>
+
+<!-- ========== KEPLER ========== -->
+<section class="st" id="st-kepler">
+ <h2>Die Keplerschen Gesetze</h2>
+ <p class="lead">Johannes Kepler fand um 1600 aus den genauen Beobachtungen von Tycho Brahe drei Regeln für die Bahnen der Planeten. Newton konnte sie später mit dem Gravitationsgesetz erklären.</p>
+ <div class="seg l3" id="pCen" style="max-width:520px;margin-bottom:14px"><button data-v="sonne" aria-pressed="true">Sonne und Planeten</button><button data-v="jupiter" aria-pressed="false">Jupiter und seine Monde</button><button data-v="erde" aria-pressed="false">Erde, Mond und Satelliten</button></div>
+ <div class="work">
+  <div class="stage">
+   <div class="fig tall space"><canvas id="pC"></canvas></div>
+   <div class="kpi" id="pK"></div>
+   <div class="card l2"><h3>3. Keplersches Gesetz</h3><div class="two"><div class="fig mid"><canvas id="pG"></canvas></div><div class="tbl" id="pT"></div></div><p class="note">Doppelt logarithmische Darstellung: Die Punkte liegen auf einer Geraden mit Steigung 3/2, weil T² ~ a³.</p></div>
+   <div class="card l3"><h3>Masse des Zentralkörpers bestimmen</h3><div id="pChk"></div></div>
+  </div>
+  <div class="ctrl">
+   <label for="pObj">Himmelskörper</label>
+   <select id="pObj"></select>
+   <div class="lab"><span>Große Halbachse a</span><output id="pAo"></output></div><input type="range" id="pA" min="0" max="1000" step="1" value="500">
+   <div class="lab"><span>Exzentrizität e (wie flach die Ellipse ist)</span><output id="pEo"></output></div><input type="range" id="pE" min="0" max="0.97" step="0.01" value="0">
+   <label class="chk"><input type="checkbox" id="p1" checked> 1. Gesetz: Brennpunkte und Achsen</label>
+   <label class="chk"><input type="checkbox" id="p2"> 2. Gesetz: überstrichene Fläche</label>
+   <div id="p2box" hidden style="display:grid;gap:8px"><div class="lab"><span>Zeitabschnitt für die Fläche</span><output id="pDto"></output></div><input type="range" id="pDt" min="2" max="25" step="1" value="10"><div class="row"><button class="b sm" id="pKeep">Fläche festhalten</button><button class="b sm" id="pKeepC">Flächen löschen</button></div></div>
+   <label class="chk"><input type="checkbox" id="pV"> Geschwindigkeitspfeil</label>
+   <label class="chk"><input type="checkbox" id="pAll"> alle anderen Bahnen mitlaufen lassen</label>
+   <div class="lab"><span>Tempo</span><output id="pSo"></output></div><input type="range" id="pS" min="0" max="100" step="1" value="40">
+   <button class="b" id="pGo">Pause</button>
+  </div>
+ </div>
+ <div class="tasks" id="tk-kepler"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>1. Gesetz:</b> Die Planeten bewegen sich auf Ellipsen. Die Sonne steht nicht in der Mitte, sondern in einem der beiden Brennpunkte. Die meisten Planetenbahnen sind fast kreisförmig, Kometen haben sehr lang gestreckte Bahnen.</p>
+  <p><b>2. Gesetz (Flächensatz):</b> Die Verbindungslinie Sonne–Planet überstreicht in gleichen Zeiten gleich große Flächen. Darum ist ein Planet in Sonnennähe (Perihel) schneller als in Sonnenferne (Aphel).</p>
+  <p class="l2"><b>3. Gesetz:</b> Die Quadrate der Umlaufzeiten verhalten sich wie die Kuben (dritten Potenzen) der großen Halbachsen: T² / a³ ist für alle Planeten derselben Sonne gleich. Misst man a in Astronomischen Einheiten (AE, Abstand Erde–Sonne) und T in Jahren, ist T² = a³.</p>
+  <p class="l3"><b>Newton erklärt Kepler:</b> Aus dem Gravitationsgesetz folgt T² / a³ = 4π² / (G M). Die Konstante hängt nur von der Masse M des Zentralkörpers ab. Darum kann man aus Bahndaten von Monden die Masse eines Planeten bestimmen – so „wiegt“ man Jupiter oder die Sonne. Der Flächensatz ist die Drehimpulserhaltung: Die Gravitationskraft zeigt immer zum Zentrum und kann den Drehimpuls nicht ändern.</p>
+ </div></details>
+</section>
+
+<!-- ========== GEZEITEN ========== -->
+<section class="st" id="st-gezeiten">
+ <h2>Gezeiten: Ebbe und Flut</h2>
+ <p class="lead">An der Küste steigt und fällt das Meer zweimal am Tag. Verantwortlich ist vor allem der Mond: Er zieht die ihm zugewandte Seite der Erde etwas stärker an als den Erdmittelpunkt und die abgewandte Seite etwas schwächer. So entstehen <b>zwei</b> Flutberge, unter denen sich die Erde hindurchdreht.</p>
+ <div class="work">
+  <div class="stage">
+   <div class="fig tall space"><canvas id="zC"></canvas></div>
+   <div class="kpi" id="zK"></div>
+   <div class="card"><h3>Pegel im Hafen</h3><div class="fig mid"><canvas id="zG"></canvas></div><div class="seg" id="zWin" style="max-width:360px;margin-top:8px"><button data-v="3" aria-pressed="true">letzte 3 Tage</button><button data-v="30" aria-pressed="false">letzte 30 Tage</button></div></div>
+  </div>
+  <div class="ctrl">
+   <label>Pfeile zeigen</label>
+   <div class="seg" id="zArr"><button data-v="0" aria-pressed="false">keine</button><button data-v="1" aria-pressed="false">Anziehung durch den Mond</button><button data-v="2" aria-pressed="true">Gezeitenkraft</button></div>
+   <label class="chk"><input type="checkbox" id="zSun"> Sonne berücksichtigen</label>
+   <label class="chk"><input type="checkbox" id="zEx" checked> Flutberge stark überhöht zeichnen</label>
+   <div class="l3"><div class="lab"><span>Abstand des Mondes</span><output id="zDo"></output></div><input type="range" id="zD" min="0.5" max="2" step="0.05" value="1"></div>
+   <div class="lab"><span>Zeitraffer</span><output id="zSo"></output></div><input type="range" id="zS" min="0" max="100" step="1" value="40">
+   <div class="row"><button class="b" id="zGo">Pause</button><button class="b sm" id="zRe">Neustart</button></div>
+   <p class="note">Blick von oben auf den Nordpol. Der Mond ist viel zu nah gezeichnet; in Wirklichkeit ist er 60 Erdradien entfernt.</p>
+  </div>
+ </div>
+ <div class="tasks" id="tk-gezeiten"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Zwei Flutberge:</b> Auf der Seite zum Mond ist die Anziehung etwas stärker als im Erdmittelpunkt – das Wasser wird zum Mond hin gezogen. Auf der abgewandten Seite ist sie schwächer – das Wasser „bleibt zurück“. Die Erde dreht sich in einem Tag unter beiden Flutbergen durch: Zweimal Flut, zweimal Ebbe.</p>
+  <p><b>Warum 12 h 25 min?</b> Während sich die Erde einmal dreht, wandert der Mond ein Stück auf seiner Bahn weiter. Die Erde muss sich deshalb etwas länger drehen, bis der Mond wieder an derselben Stelle steht: 24 h 50 min für zwei Fluten.</p>
+  <p class="l2"><b>Springflut und Nippflut:</b> Auch die Sonne erzeugt Gezeiten, etwa halb so stark wie der Mond. Stehen Sonne, Erde und Mond in einer Linie (Neumond, Vollmond), addieren sich die Wirkungen: Springflut. Bei Halbmond stehen sie im rechten Winkel und schwächen sich: Nippflut.</p>
+  <p class="l3"><b>Gezeitenbeschleunigung:</b> Der Unterschied der Anziehung zwischen Erdoberfläche und Erdmittelpunkt ist etwa a = 2 G M R / d³. Er nimmt mit der dritten Potenz des Abstands ab. Darum wirkt der Mond stärker als die viel massereichere, aber 390-mal weiter entfernte Sonne. Die gezeichneten Pegel folgen der „Gleichgewichtsflut“ (Mond etwa 36 cm Hub im offenen Meer). An Küsten wird der Tidenhub durch Buchten und Resonanzen viel größer (Nordsee 2–4 m, Bay of Fundy bis 16 m); die Flut kommt dort auch zeitversetzt.</p>
+ </div></details>
+</section>
+
+<!-- ========== CORIOLIS ========== -->
+<section class="st" id="st-coriolis">
+ <h2>Corioliskraft</h2>
+ <p class="lead">Wer sich mitdreht, sieht die Welt anders. Auf einem drehenden Karussell scheint ein geworfener Ball eine Kurve zu fliegen, obwohl er von außen betrachtet geradeaus fliegt. Diese scheinbare Ablenkung heißt <b>Corioliskraft</b>. Weil sich auch die Erde dreht, lenkt sie Winde und Pendel ab.</p>
+ <div class="seg" id="cMode" style="max-width:560px;margin-bottom:14px"><button data-v="kar" aria-pressed="true">Karussell</button><button data-v="fou" aria-pressed="false">Foucault-Pendel</button><button data-v="wind" aria-pressed="false">Tiefdruckgebiet</button></div>
+ <div class="work">
+  <div class="stage">
+   <div class="dual" id="cKarF">
+    <div><div class="fig tall"><canvas id="cA"></canvas></div><p class="note">Von außen gesehen (ruhende Kamera am Kirchturm)</p></div>
+    <div><div class="fig tall"><canvas id="cB"></canvas></div><p class="note">Von der Kamera auf dem Karussell (dreht sich mit)</p></div>
+   </div>
+   <div class="fig tall" id="cFouF" hidden><canvas id="cF"></canvas></div>
+   <div class="fig tall" id="cWinF" hidden><canvas id="cW"></canvas></div>
+   <div class="kpi" id="cK"></div>
+  </div>
+  <div class="ctrl">
+   <div id="cKarC" style="display:grid;gap:10px">
+    <div class="lab"><span>Drehung des Karussells</span><output id="cOo"></output></div><input type="range" id="cO" min="-20" max="20" step="1" value="8">
+    <label>Wer wirft?</label>
+    <div class="seg" id="cWho"><button data-v="mitte" aria-pressed="true">Kind in der Mitte</button><button data-v="rand" aria-pressed="false">Kind am Rand</button></div>
+    <div class="lab"><span>Wurfgeschwindigkeit</span><output id="cVo"></output></div><input type="range" id="cV" min="1" max="12" step="0.5" value="4">
+    <div class="l2"><div class="lab"><span>Zielrichtung (0° = genau auf den Freund)</span><output id="cDo"></output></div><input type="range" id="cD" min="-60" max="60" step="1" value="0"></div>
+    <button class="b pri" id="cThrow">Ball werfen</button>
+    <div class="row"><button class="b sm" id="cClr">Spuren löschen</button></div>
+    <label class="chk l2"><input type="checkbox" id="cF2" checked> Scheinkräfte als Pfeile zeigen</label>
+    <label class="chk"><input type="checkbox" id="cSlow"> Zeitlupe (4 ×)</label>
+   </div>
+   <div id="cFouC" hidden style="display:grid;gap:10px">
+    <label for="cLoc">Ort</label>
+    <select id="cLoc"><option value="90">Nordpol (90° N)</option><option value="48.2" selected>Wien (48,2° N)</option><option value="48.85">Paris, Panthéon (48,9° N)</option><option value="0">Äquator (0°)</option><option value="-33.9">Sydney (33,9° S)</option><option value="-90">Südpol (90° S)</option><option value="x">eigene Breite</option></select>
+    <div class="lab"><span>Geographische Breite</span><output id="cLo"></output></div><input type="range" id="cL" min="-90" max="90" step="0.1" value="48.2">
+    <div class="lab"><span>Zeitraffer</span><output id="cFSo"></output></div><input type="range" id="cFS" min="0" max="100" step="1" value="55">
+    <div class="row"><button class="b" id="cFGo">Pause</button><button class="b sm" id="cFRe">neu anstoßen</button></div>
+   </div>
+   <div id="cWinC" hidden style="display:grid;gap:10px">
+    <div class="seg" id="cHT"><button data-v="T" aria-pressed="true">Tief</button><button data-v="H" aria-pressed="false">Hoch</button></div>
+    <div class="lab"><span>Geographische Breite</span><output id="cWLo"></output></div><input type="range" id="cWL" min="-80" max="80" step="1" value="48">
+    <label class="chk"><input type="checkbox" id="cWR" checked> Reibung am Boden</label>
+    <label class="chk"><input type="checkbox" id="cWE"> ohne Erddrehung (zum Vergleich)</label>
+    <div class="lab"><span>Zeitraffer</span><output id="cWSo"></output></div><input type="range" id="cWS" min="0" max="100" step="1" value="50">
+    <button class="b sm" id="cWRe">Luftpakete neu starten</button>
+   </div>
+  </div>
+ </div>
+ <div class="tasks" id="tk-coriolis"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Karussell:</b> Von außen gesehen fliegt der Ball geradeaus – keine Kraft lenkt ihn ab. Aber während er fliegt, dreht sich das Karussell weiter und der Freund ist nicht mehr dort, wo er beim Wurf war. Wer sich mitdreht, sieht den Ball in einer Kurve fliegen.</p>
+  <p><b>Erde:</b> Auf der Nordhalbkugel werden bewegte Körper aus Sicht der Erdoberfläche nach rechts abgelenkt, auf der Südhalbkugel nach links, am Äquator gar nicht (bei waagrechter Bewegung). Darum drehen Tiefdruckgebiete auf der Nordhalbkugel gegen den Uhrzeigersinn und auf der Südhalbkugel im Uhrzeigersinn. Für den Abfluss in der Badewanne ist die Corioliskraft dagegen viel zu schwach.</p>
+  <p class="l2"><b>Foucault-Pendel:</b> 1851 hängte Léon Foucault im Pariser Panthéon ein 67 m langes Pendel auf. Seine Schwingungsebene drehte sich langsam – nicht das Pendel dreht sich, sondern die Erde unter ihm. Am Pol dauert eine volle Drehung einen Sterntag (23 h 56 min), in Wien etwa 32 Stunden, am Äquator dreht sich die Ebene gar nicht.</p>
+  <p class="l2"><b>Scheinkräfte:</b> Im mitdrehenden System braucht man zwei Zusatzkräfte, damit Newtons Gesetze wieder stimmen: die Zentrifugalkraft (nach außen) und die Corioliskraft (quer zur Bewegung).</p>
+  <p class="l3"><b>Formeln:</b> Corioliskraft F<sub>C</sub> = −2 m ω⃗ × v⃗, Betrag 2 m ω v bei Bewegung senkrecht zur Drehachse; Zentrifugalkraft F<sub>Z</sub> = m ω² r. Auf der Erde wirkt für waagrechte Bewegungen der Coriolisparameter f = 2 Ω sin φ mit Ω = 7,29 · 10⁻⁵ s⁻¹. Die Schwingungsebene des Foucault-Pendels dreht sich mit Ω sin φ = 15,04° · sin φ pro Stunde. Ohne Reibung stellen sich Wind und Druckkraft ins Gleichgewicht mit der Corioliskraft (geostrophischer Wind) und der Wind weht parallel zu den Isobaren; Bodenreibung lässt ihn schräg ins Tief hineinwehen.</p>
+ </div></details>
+</section>
+
+<script>
+/* ===================== Grundlagen ===================== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const de=(x,p=3)=>Number(Number(x).toPrecision(p)).toLocaleString("de-AT",{maximumFractionDigits:10});
+const fx=(x,d=1)=>Number(x).toLocaleString("de-AT",{minimumFractionDigits:d,maximumFractionDigits:d});
+const SUPD="⁰¹²³⁴⁵⁶⁷⁸⁹";const sup=n=>String(n).replace(/-/g,"⁻").replace(/\d/g,d=>SUPD[d]);
+function sci(x,p=2){if(x===0)return"0";const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<5)return de(x,p);return de(x/10**e,p)+" · 10"+sup(e)}
+const degC=(T,d=0)=>(Math.abs(T)<.5/10**d?0:T).toLocaleString("de-AT",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−")+" °C";
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const lerp=(a,b,t)=>a+(b-a)*t;
+const SIG=5.670e-8,K0=273.15;
+const probe=document.createElement("i");probe.style.display="none";document.body.appendChild(probe);let CC={};
+function col(v){if(CC[v])return CC[v];probe.style.color=v.startsWith("var")||v.startsWith("#")||v.startsWith("rgb")?v:`var(${v})`;return CC[v]=getComputedStyle(probe).color}
+function alpha(c,a){const m=c.match(/[\d.]+/g);return m?`rgba(${m[0]},${m[1]},${m[2]},${a})`:c}
+const isDark=()=>{const c=col("--bg").match(/\d+/g);return c&&(+c[0]+ +c[1]+ +c[2])<200};
+/* Farbskalen: kalt-warm und Wärmebild (Eisen) */
+const CW=[[0,[40,70,190]],[.25,[110,160,240]],[.5,[226,226,222]],[.75,[245,150,110]],[1,[185,20,30]]];
+const IRON=[[0,[10,6,40]],[.16,[62,14,125]],[.36,[150,30,145]],[.54,[220,62,42]],[.72,[246,150,32]],[.88,[255,224,90]],[1,[255,255,236]]];
+function cA(t,S=CW){t=clamp(isFinite(t)?t:0,0,1);for(let i=1;i<S.length;i++)if(t<=S[i][0]){const a=S[i-1],b=S[i],u=(t-a[0])/(b[0]-a[0]);return[a[1][0]+(b[1][0]-a[1][0])*u,a[1][1]+(b[1][1]-a[1][1])*u,a[1][2]+(b[1][2]-a[1][2])*u]}return S[S.length-1][1]}
+const cS=(t,S=CW,a=1)=>{const c=cA(t,S);return`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`};
+const REG=[];
+function canv(id,draw){const c=document.getElementById(id);const o={c,draw,x:null,w:0,h:0};const fit=()=>{const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);o.w=r.width;o.h=r.height;o.x=c.getContext("2d");o.x.setTransform(d,0,0,d,0,0);draw(o)};o.fit=fit;o.redraw=()=>{if(o.x&&o.w)draw(o)};new ResizeObserver(fit).observe(c);REG.push(o);return o}
+const redrawAll=()=>{CC={};REG.forEach(o=>o.redraw())};
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","class","style"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redrawAll);
+function txt(x,s,X,Y,o={}){x.font=`${o.w||400} ${o.size||13}px "Source Sans 3",system-ui,sans-serif`;x.fillStyle=o.c||col("--ink");x.textAlign=o.a||"left";x.textBaseline=o.b||"middle";x.fillText(s,X,Y)}
+function pill(x,s,X,Y,o={}){x.font=`${o.w||700} ${o.size||13}px "Source Sans 3",system-ui,sans-serif`;const tw=x.measureText(s).width,pw=tw+12,ph=(o.size||13)+9;let x0=o.a=="center"?X-pw/2:o.a=="right"?X-pw:X;x.fillStyle=o.bg||alpha(col("--card"),.9);x.beginPath();x.roundRect(x0,Y-ph/2,pw,ph,6);x.fill();if(o.bc){x.strokeStyle=o.bc;x.lineWidth=1.5;x.stroke()}txt(x,s,x0+6,Y+.5,{size:o.size||13,w:o.w||700,c:o.c||col("--ink")})}
+function arrow(x,x1,y1,x2,y2,c,wd=3,head=10){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;head=Math.min(Math.max(head,wd*2.2),L*.6);x.strokeStyle=c;x.fillStyle=c;x.lineWidth=wd;x.lineCap="round";x.beginPath();x.moveTo(x1,y1);x.lineTo(x2-Math.cos(a)*head*.7,y2-Math.sin(a)*head*.7);x.stroke();x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-Math.cos(a-.45)*head,y2-Math.sin(a-.45)*head);x.lineTo(x2-Math.cos(a+.45)*head,y2-Math.sin(a+.45)*head);x.closePath();x.fill()}
+function wave(x,x1,y1,x2,y2,c,amp=4,wl=12,wd=2,ph=0){const L=Math.hypot(x2-x1,y2-y1);if(L<3)return;const ux=(x2-x1)/L,uy=(y2-y1)/L;x.strokeStyle=c;x.lineWidth=wd;x.beginPath();for(let s=0;s<=L;s+=2){const o=Math.sin(s/wl*2*Math.PI+ph)*amp*Math.min(1,s/6,(L-s)/6+.3);const X=x1+ux*s-uy*o,Y=y1+uy*s+ux*o;s?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+function thermo(x,X,Y,H,T,T0,T1,lab){/* kleines Thermometer, Kugel unten bei (X,Y) */const f=clamp((T-T0)/(T1-T0),0,1),r=7;x.fillStyle=col("--card");x.strokeStyle=col("--mut");x.lineWidth=1.5;x.beginPath();x.roundRect(X-4.5,Y-H,9,H,4.5);x.fill();x.stroke();x.beginPath();x.arc(X,Y+r-2,r,0,7);x.fill();x.stroke();const c=cS(f);x.fillStyle=c;x.beginPath();x.arc(X,Y+r-2,r-2.5,0,7);x.fill();const hh=(H-8)*f+4;x.fillRect(X-2,Y-hh,4,hh+2);if(lab!==false)pill(x,lab||degC(T),X+12,Y-H+8,{size:13})}
+function seg(id,cb){const el=document.getElementById(id);el.querySelectorAll("button").forEach(b=>b.onclick=()=>{el.querySelectorAll("button").forEach(q=>q.setAttribute("aria-pressed",q===b));cb(b.dataset.v)});return v=>{el.querySelectorAll("button").forEach(q=>q.setAttribute("aria-pressed",q.dataset.v==v))}}
+function kpi(id,items){document.getElementById(id).innerHTML=items.filter(Boolean).map(([k,v,c])=>`<div${c?` class="${c}"`:""}><span>${k}</span><b>${v}</b></div>`).join("")}
+const TL=["","einfach","mittel","anspruchsvoll"];
+function tasks(id,list){const el=document.getElementById("tk-"+id);el.innerHTML="";list.forEach(t=>{const d=document.createElement("div");d.className="task"+(t.l==2?" l2":t.l==3?" l3":"");d.innerHTML=`<span class="lv">${TL[t.l]}</span><h3>${t.h}</h3><p>${t.p}</p>`;if(t.set){const b=document.createElement("button");b.className="b sm";b.textContent="Einstellen";b.onclick=()=>{t.set();document.getElementById("st-"+id).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};d.appendChild(b)}el.appendChild(d)})}
+const lvl=()=>+document.body.dataset.lvl;
+const LVLCB=[];
+function setLvl(l){document.body.dataset.lvl=l;$$(".lvl button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==l));try{localStorage.setItem("gravlvl",l)}catch(e){}LVLCB.forEach(f=>f());setTimeout(()=>{REG.forEach(o=>o.fit())},20)}
+$$(".lvl button").forEach(b=>b.onclick=()=>setLvl(b.dataset.l));
+const VIEWS=["schwere","gesetz","bahnen","kepler","gezeiten","coriolis"];let cur="schwere";
+function route(){const h=location.hash.slice(1);cur=VIEWS.includes(h)?h:"schwere";$$(".st").forEach(s=>s.classList.toggle("on",s.id=="st-"+cur));$$("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")=="#"+cur));setTimeout(()=>REG.forEach(o=>o.fit()),10)}
+addEventListener("hashchange",route);
+$("#fs").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()};
+function bindRange(id,out,fmt,cb){const r=$("#"+id),o=$("#"+out);const f=()=>{o.textContent=fmt(+r.value);cb&&cb(+r.value)};r.addEventListener("input",f);f();return v=>{r.value=v;o.textContent=fmt(+r.value)}}
+const hhmm=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=Math.floor(s%60);return h?`${h} h ${String(m).padStart(2,"0")} min`:m?`${m} min ${String(sec).padStart(2,"0")} s`:`${sec} s`};
+function ptr(c,cb){/* Zeigerereignisse in CSS-Pixeln */const g=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};c.addEventListener("pointerdown",e=>{const[p,q]=g(e);cb("down",p,q,e)});c.addEventListener("pointermove",e=>{const[p,q]=g(e);cb("move",p,q,e)});c.addEventListener("pointerleave",e=>cb("leave",0,0,e));c.addEventListener("pointerup",e=>{const[p,q]=g(e);cb("up",p,q,e)})}
+
+/* ===================== Diagramm ===================== */
+function nice(r){const e=10**Math.floor(Math.log10(r/5));for(const m of[1,2,2.5,5,10])if(r/(m*e)<=6)return m*e;return 10*e}
+function chart(o,c){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const L=54,R=14,T=14,B=40;
+ const X=v=>L+(v-c.x0)/(c.x1-c.x0)*(w-L-R),Y=v=>h-B-(v-c.y0)/(c.y1-c.y0)*(h-T-B);
+ x.strokeStyle=col("--grid");x.lineWidth=1;
+ const sx=c.sx||nice(c.x1-c.x0),sy=c.sy||nice(c.y1-c.y0);
+ for(let v=Math.ceil(c.x0/sx-1e-9)*sx;v<=c.x1+1e-9;v+=sx){x.beginPath();x.moveTo(X(v),T);x.lineTo(X(v),h-B);x.stroke();txt(x,c.xf?c.xf(v):de(v,3),X(v),h-B+12,{a:"center",c:col("--mut"),size:12})}
+ for(let v=Math.ceil(c.y0/sy-1e-9)*sy;v<=c.y1+1e-9;v+=sy){x.beginPath();x.moveTo(L,Y(v));x.lineTo(w-R,Y(v));x.stroke();txt(x,(c.yf?c.yf(v):de(v,3)).replace("-","−"),L-6,Y(v),{a:"right",c:col("--mut"),size:12})}
+ x.strokeStyle=col("--mut");x.beginPath();x.moveTo(L,T);x.lineTo(L,h-B);x.lineTo(w-R,h-B);x.stroke();
+ txt(x,c.xl,(L+w-R)/2,h-10,{a:"center",c:col("--mut"),size:13,w:600});
+ x.save();x.translate(13,(T+h-B)/2);x.rotate(-Math.PI/2);txt(x,c.yl,0,0,{a:"center",c:col("--mut"),size:13,w:600});x.restore();
+ x.save();x.beginPath();x.rect(L,T,w-L-R,h-T-B);x.clip();
+ (c.extra||(()=>{}))(x,X,Y);
+ for(const s of c.series||[]){const cc=col(s.c);
+  if(s.fn){x.strokeStyle=cc;x.lineWidth=s.lw||2;x.setLineDash(s.dash||[]);x.beginPath();let st=false;for(let i=0;i<=300;i++){const v=c.x0+(c.x1-c.x0)*i/300,y=s.fn(v);if(!isFinite(y)){st=false;continue}st?x.lineTo(X(v),Y(y)):x.moveTo(X(v),Y(y));st=true}x.stroke();x.setLineDash([])}
+  if(s.line&&s.pts&&s.pts.length>1){x.strokeStyle=s.alpha?alpha(cc,s.alpha):cc;x.lineWidth=s.lw||2.2;x.setLineDash(s.dash||[]);x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.setLineDash([])}
+  if(s.pts&&!s.line){x.fillStyle=cc;for(const p of s.pts){x.beginPath();x.arc(X(p[0]),Y(p[1]),s.r||4,0,7);x.fill()}}}
+ (c.after||(()=>{}))(x,X,Y);
+ x.restore();
+ if(c.legend&&c.legend.length){let yy=T+10;x.font='12px "Source Sans 3",sans-serif';const lw=Math.max(...c.legend.map(l=>x.measureText(l[0]).width))+30;x.fillStyle=alpha(col("--card"),.85);x.fillRect(w-R-lw-4,T+1,lw+2,c.legend.length*17+4);for(const [t,cc,d] of c.legend){x.strokeStyle=col(cc);x.lineWidth=2.5;x.setLineDash(d||[]);x.beginPath();x.moveTo(w-R-lw,yy);x.lineTo(w-R-lw+16,yy);x.stroke();x.setLineDash([]);txt(x,t,w-R-lw+21,yy,{size:12,c:col("--ink")});yy+=17}}}
+
+
+let uT=0;
+const GRAV=6.674e-11;
+
+/* ===================== Laborgeräte (gemeinsam) ===================== */
+const TROOM=21,CWAT=4190,CICE=2100,LF=334000,LV=2257000;
+class Thermo{constructor(tau=4,res=.1,noise=.03){this.T=null;this.tau=tau;this.res=res;this.noise=noise;this.disp=null;this.acc=1}
+ upd(dt,T){if(this.T===null)this.T=T;this.T+=(T-this.T)*(1-Math.exp(-dt/this.tau));this.acc+=dt;if(this.acc>=.5||this.disp===null){this.acc=0;this.disp=Math.round((this.T+gauss()*this.noise)/this.res)*this.res}return this.disp}
+ reset(T){this.T=T;this.disp=Math.round(T/this.res)*this.res}}
+const fmtSW=t=>{const m=Math.floor(t/60),s=t-60*m;return`${m}:${s<10?"0":""}${s.toFixed(1).replace(".",",")}`};
+const fnum=(v,d)=>(Math.abs(v)<1e-9?0:Number(v)).toLocaleString("de-AT",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−");
+function lcd(x,X,Y,W,H,text,lab,o={}){x.fillStyle="#1d2420";x.beginPath();x.roundRect(X,Y,W,H,6);x.fill();x.fillStyle="#2f3a33";x.beginPath();x.roundRect(X+4,Y+4,W-8,H-8,4);x.fill();
+ x.font=`700 ${o.size||Math.min(H*.55,22)}px Archivo,system-ui,sans-serif`;x.fillStyle=o.c||"#a6f2b8";x.textAlign="right";x.textBaseline="middle";x.fillText(text,X+W-9,Y+H/2+1);
+ if(lab)txt(x,lab,X+W/2,Y-9,{a:"center",size:11,w:700,c:col("--mut")})}
+/* Station mit Stoppuhr, Messtabelle, Zeitraffer */
+function mkCommon(S){const p=S.p;const el=document.getElementById(p+"Com");
+ el.innerHTML=`<div class="grp"><h3>Stoppuhr</h3><div class="sw" id="${p}SW">0:00,0</div><div class="row"><button class="b pri sm" id="${p}SWgo">Start</button><button class="b sm" id="${p}SWre">Zurücksetzen</button></div></div>
+ <div class="grp"><h3>Messwerte</h3><label class="chk"><input type="checkbox" id="${p}Auto"> automatisch, solange die Stoppuhr läuft, alle</label>
+ <select id="${p}Ev">${(S.evs||[5,10,15,30,60]).map(v=>`<option value="${v}"${v==(S.ev||10)?" selected":""}>${v<60?v+" s":v/60+" min"}</option>`).join("")}</select>
+ <div class="row"><button class="b sm" id="${p}Rec">Messwert aufnehmen</button><button class="b sm" id="${p}Cp">Tabelle kopieren</button><button class="b sm" id="${p}Cl">Tabelle löschen</button></div></div>
+ <label>Zeitraffer</label><div class="seg" id="${p}Sp">${S.speeds.map((v,i)=>`<button data-v="${v}" aria-pressed="${i==0}">${v}×</button>`).join("")}</div>
+ <button class="b" id="${p}New">↺ Neuer Versuch</button>`;
+ S.spd=S.speeds[0];S.sw={t:0,run:false};S.log={rows:[],next:0};S.trace=[];S.t=0;
+ seg(p+"Sp",v=>S.spd=+v);
+ $(`#${p}SWgo`).onclick=()=>{S.sw.run=!S.sw.run;if(S.sw.run)S.log.next=Math.ceil(S.sw.t/+$(`#${p}Ev`).value-1e-9)*+$(`#${p}Ev`).value;swUpd(S)};
+ $(`#${p}SWre`).onclick=()=>{S.sw.run=false;S.sw.t=0;S.log.next=0;swUpd(S)};
+ $(`#${p}Rec`).onclick=()=>rec(S);$(`#${p}Cl`).onclick=()=>{S.log.rows=[];tbl(S)};
+ $(`#${p}Cp`).onclick=async()=>{const c=S.cols(),csv=[c.map(k=>k[0]).join(";"),...S.log.rows.map(r=>c.map((k,i)=>fnum(r[k[2]??i],k[1]).replace("−","-").replace(/\s/g,"")).join(";"))].join("\n");try{await navigator.clipboard.writeText(csv);flash(S,"Tabelle kopiert – in Excel oder GeoGebra einfügen.","ok")}catch(e){flash(S,"Kopieren ist hier nicht erlaubt. Markiere die Tabelle und kopiere sie mit Strg+C.","warn")}};
+ $(`#${p}New`).onclick=()=>{S.sw.run=false;S.sw.t=0;S.log.rows=[];S.trace=[];S.t=0;S.lastTr=-1e9;S.reset();swUpd(S);tbl(S)};
+ tbl(S);swUpd(S)}
+function swUpd(S){$(`#${S.p}SW`).textContent=fmtSW(S.sw.t);$(`#${S.p}SWgo`).textContent=S.sw.run?"Stopp":"Start"}
+function rec(S){const r=S.sample();S.log.rows.push([S.sw.t,...r]);S.log.ptsT=(S.log.ptsT||[]);S.log.ptsT.push(S.t);tbl(S)}
+function tbl(S){const c=S.cols(),el=$(`#${S.p}T`);if(!S.log.rows.length){el.innerHTML=`<p class="note" style="padding:8px 10px;margin:0">Noch keine Messwerte. Starte die Stoppuhr und nimm Werte auf – von Hand oder automatisch.</p>`;S.log.ptsT=[];return}
+ el.innerHTML=`<table><tr>${c.map(k=>`<th class="n">${k[0]}</th>`).join("")}</tr>${S.log.rows.map(r=>`<tr>${c.map((k,i)=>`<td class="n">${fnum(r[k[2]??i],k[1])}</td>`).join("")}</tr>`).join("")}</table>`;el.scrollTop=el.scrollHeight}
+function flash(S,t,cls=""){const m=$(`#${S.p}Msg`);m.hidden=false;m.className="msg "+cls;m.textContent=t;clearTimeout(S.ft);S.ft=setTimeout(()=>m.hidden=true,6000)}
+function warn(S,t){const m=$(`#${S.p}Msg`);if(!t){if(S.wt){m.hidden=true;S.wt=""}return}if(S.wt==t)return;S.wt=t;m.hidden=false;m.className="msg warn";m.textContent=t}
+function tick(S,dt){/* dt in Echtzeit-Sekunden */const sim=dt*S.spd;const n=Math.max(1,Math.ceil(sim/(S.hmax||.05))),h=sim/n;for(let i=0;i<n;i++){S.step(h);S.t+=h;if(S.sw.run){S.sw.t+=h;const ev=+$(`#${S.p}Ev`).value;if($(`#${S.p}Auto`).checked&&S.sw.t>=S.log.next-1e-9){rec(S);S.log.next+=ev}}
+  if(!S.lastTr||S.t-S.lastTr>=(S.trEvery||1)){S.lastTr=S.t;S.trace.push(S.tr());if(S.trace.length>4000)S.trace.splice(0,S.trace.length-4000)}}
+ swUpd(S)}
+/* Prüfen */
+function mkCheck(id,items){const el=document.getElementById(id);el.innerHTML=`<div class="chk2">${items.map((it,i)=>`<div class="ln${it.lv==2?" l2":it.lv==3?" l3":""}"><label for="${id}i${i}" style="min-width:220px">${it.label}</label><input type="number" step="any" id="${id}i${i}" inputmode="decimal"><span>${it.unit}</span><button class="b sm" data-i="${i}">Prüfen</button><button class="b sm" data-s="${i}">Lösung</button><span class="res" id="${id}r${i}"></span></div>`).join("")}</div><p class="note">Rechne mit deinen eigenen Messwerten aus der Tabelle. „Prüfen“ vergleicht mit dem richtigen Wert.</p>`;
+ el.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,it=items[i],v=parseFloat(String($(`#${id}i${i}`).value).replace(",",".")),r=$(`#${id}r${i}`);if(!isFinite(v)){r.textContent="Bitte eine Zahl eingeben.";return}
+  const tv=it.truth();if(tv==null){r.textContent=it.none||"Noch keine Messung.";return}const dev=Math.abs(v-tv)/Math.abs(it.abs?1:tv);const tol=it.tol||[.05,.12];
+  r.textContent=(it.abs?Math.abs(v-tv)<=tol[0]:dev<=tol[0])?"✓ Sehr gut!":(it.abs?Math.abs(v-tv)<=tol[1]:dev<=tol[1])?"✓ Recht gut – kleine Abweichung (Messfehler, Wärmeverluste).":(v-tv>0?"✗ Zu groß.":"✗ Zu klein.")+" Prüfe Rechnung und Einheiten."});
+ el.querySelectorAll("button[data-s]").forEach(b=>b.onclick=()=>{const i=+b.dataset.s,it=items[i];$(`#${id}r${i}`).textContent=it.show()})}
+function lsq(pts){const n=pts.length;if(n<3)return null;let sx=0,sy=0,sxx=0,sxy=0;for(const[x,y]of pts){sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}const d=n*sxx-sx*sx;if(!d)return null;const k=(n*sxy-sx*sy)/d;return{k,d:(sy-k*sx)/n}}
+function curve(o,S,o2={}){const tr=S.trace,lp=S.log.ptsT||[],rows=S.log.rows;const div=o2.min?60:1;const t1=Math.max(o2.t0||60,(tr.length?tr[tr.length-1][0]:0))/div;let ys=tr.map(p=>p[1]).filter(isFinite);let lo=Math.min(...ys,o2.ylo??20),hi=Math.max(...ys,o2.yhi??25);if(!ys.length){lo=o2.ylo??15;hi=o2.yhi??30}
+ const pad=Math.max(1,(hi-lo)*.08);chart(o,{x0:0,x1:Math.ceil(t1*1.05),y0:Math.floor(lo-pad),y1:Math.ceil(hi+pad),xl:o2.min?"Versuchszeit in min":"Versuchszeit in s",yl:o2.yl||"Temperatur in °C",
+  series:[...(o2.extra||[]),{pts:tr.map(p=>[p[0]/div,p[1]]),line:true,c:o2.c||"--hot"},{pts:lp.map((t,i)=>[t/div,o2.rowY?o2.rowY(rows[i]):NaN]).filter(p=>isFinite(p[1])),c:"--ink",r:3.5}],after:o2.after})}
+
+/* ===================== Station: Gewicht & Fall ===================== */
+const BOD=[
+ {id:"erde",n:"Erde",M:5.972e24,R:6371e3,rho:1.2,sky:["#5d9bd8","#cfe5f7"],gr:"#5f8a45",dark:false},
+ {id:"mond",n:"Mond",M:7.342e22,R:1737.4e3,rho:0,sky:["#030409","#10131d"],gr:"#9b9a96",dark:true},
+ {id:"mars",n:"Mars",M:6.417e23,R:3389.5e3,rho:.02,sky:["#b9805a","#e7c3a2"],gr:"#a4532f",dark:false},
+ {id:"venus",n:"Venus",M:4.867e24,R:6051.8e3,rho:65,sky:["#b98f45","#ead08d"],gr:"#7d6238",dark:false},
+ {id:"jupiter",n:"Jupiter (Wolkendecke)",M:1.898e27,R:71492e3,rho:.16,sky:["#a77b50","#ecd6b3"],gr:"#c9a77d",dark:false,cloud:true},
+ {id:"sonne",n:"Sonne (Oberfläche – nur gedacht!)",M:1.989e30,R:696340e3,rho:0,sky:["#ff8a1f","#ffd56e"],gr:"#ef7a16",dark:false,sun:true},
+ {id:"titan",n:"Titan (Saturnmond)",M:1.3452e23,R:2574.7e3,rho:5.3,sky:["#a8661f","#ddb06a"],gr:"#6a4f31",dark:false},
+ {id:"ceres",n:"Ceres (Zwergplanet)",M:9.38e20,R:469.7e3,rho:0,sky:["#030409","#0e1119"],gr:"#6f6d6a",dark:true},
+ {id:"pluto",n:"Pluto (Zwergplanet)",M:1.303e22,R:1188.3e3,rho:0,sky:["#030409","#0e1119"],gr:"#c9b8a4",dark:true}];
+const GE=GRAV*5.972e24/6371e3**2;
+const GS={b:BOD[0],m:90,H:10,hk:0,vac:false,slow:false,drop:null,jump:null,last:null,stars:[...Array(70)].map(()=>[Math.random(),Math.random()*.8,Math.random()])};
+const gLoc=()=>GRAV*GS.b.M/(GS.b.R+GS.hk*1e3)**2;
+const gRho=()=>GS.vac?0:GS.b.rho;
+const VT0=.5;/* Endgeschwindigkeit der Feder auf der Erde in m/s */
+const vtF=()=>{const r=gRho();return r>0?VT0*Math.sqrt(gLoc()/GE*1.2/r):Infinity};
+const logcosh=x=>x>20?x-Math.LN2:Math.log(Math.cosh(x));
+function featherY(t){const g=gLoc(),vt=vtF();if(!isFinite(vt))return .5*g*t*t;return vt*vt/g*logcosh(g*t/vt)}
+const fmtKm=km=>km<1?"0 km":de(km,km<100?2:3)+" km";
+const gHk=v=>v<=0?0:Math.round(40000*(v/400)**2/10)*10;
+const gHv=km=>400*Math.sqrt(km/40000);
+const gC=canv("gC",gDraw),gG=canv("gG",gGraph);
+let gReady=false;
+$("#gBody").innerHTML=BOD.map((b,i)=>`<option value="${i}">${b.n}</option>`).join("");
+$("#gBody").onchange=()=>{GS.b=BOD[+$("#gBody").value];GS.drop=null;GS.jump=null;gUpd()};
+const gSetM=bindRange("gM","gMo",v=>v+" kg",v=>{GS.m=v;gUpd()});
+const gSetH=bindRange("gH","gHo",v=>fx(v,1)+" m",v=>{GS.H=v;GS.drop=null;gUpd()});
+const gSetA=bindRange("gA","gAo",v=>fmtKm(gHk(v)),v=>{GS.hk=gHk(v);GS.drop=null;gUpd()});
+$("#gVac").onchange=e=>{GS.vac=e.target.checked;GS.drop=null;gUpd()};
+$("#gSlow").onchange=e=>GS.slow=e.target.checked;
+$("#gDrop").onclick=()=>{GS.drop={t:0,tb:null,tf:null};GS.last=null;gUpd()};
+$("#gBack").onclick=()=>{GS.drop=null;gUpd()};
+function gJump(){GS.jump={t:0,v0:2.0};GS.jumpH=null}
+$("#gJmp").onclick=()=>{if(!GS.jump)gJump()};
+function gStep(dt){const s=dt/(GS.slow?4:1),g=gLoc();
+ if(GS.drop){const d=GS.drop;d.t+=s;
+  if(d.tb==null&&.5*g*d.t*d.t>=GS.H){d.tb=Math.sqrt(2*GS.H/g);d.tm=d.tb+(lvl()>1?gauss()*.0008:0);GS.last={g,H:GS.H,t:d.tm,r:GS.b.R+GS.hk*1e3,M:GS.b.M};gUpd()}
+  if(d.tf==null&&featherY(d.t)>=GS.H){let lo=0,hi=d.t;for(let i=0;i<50;i++){const m=(lo+hi)/2;featherY(m)<GS.H?lo=m:hi=m}d.tf=hi;gUpd()}}
+ if(GS.jump){GS.jump.t+=s;if(GS.jump.t>2*GS.jump.v0/g){GS.jump.done=GS.jump.v0**2/(2*g);GS.jump.t=null;GS.jumpH=GS.jump.done;GS.jump=null;gUpd()}}}
+function gDraw(o){const x=o.x,w=o.w,h=o.h,b=GS.b,g=gLoc();x.clearRect(0,0,w,h);
+ const gy=h*.86;const sk=x.createLinearGradient(0,0,0,gy);sk.addColorStop(0,b.sky[0]);sk.addColorStop(1,b.sky[1]);x.fillStyle=sk;x.fillRect(0,0,w,gy);
+ if(b.dark){x.fillStyle="#fff";for(const s of GS.stars){x.globalAlpha=.4+.6*s[2];x.fillRect(s[0]*w,s[1]*gy,1.6,1.6)}x.globalAlpha=1;
+  if(b.id=="mond"){x.fillStyle="#2f6fd0";x.beginPath();x.arc(w*.8,gy*.16,16,0,7);x.fill();x.fillStyle="#e9eef5";x.beginPath();x.arc(w*.8-4,gy*.16-3,5,0,7);x.fill()}}
+ if(b.sun){for(let i=0;i<40;i++){x.fillStyle=`rgba(255,${200+((i*37)%50)},120,.18)`;x.beginPath();x.arc((i*97)%w,gy-((i*53)%80),12+(i%5)*6,0,7);x.fill()}}
+ if(b.cloud){x.fillStyle="rgba(255,240,220,.35)";for(let i=0;i<6;i++){x.fillRect(0,gy*(.15+i*.13),w,gy*.04)}}
+ x.fillStyle=b.gr;x.fillRect(0,gy,w,h-gy);
+ if(b.cloud){x.fillStyle="rgba(255,255,255,.25)";for(let i=0;i<14;i++){x.beginPath();x.ellipse((i*83)%w,gy+10+(i%3)*12,40,9,0,0,7);x.fill()}}
+ const ink=b.dark||b.sun?"#f4f4f4":"#15181d";
+ /* Astronautin auf der Waage */
+ const ax=w*.2,asz=Math.min(h*.36,w*.22),pm=asz/1.8;let jy=0;
+ if(GS.jump&&GS.jump.t!=null){const t=GS.jump.t,v0=GS.jump.v0;jy=v0*t-.5*g*t*t}
+ const sw=asz*.75,sh=asz*.09;x.fillStyle="#e8e8e6";x.strokeStyle="#555";x.lineWidth=1.5;x.beginPath();x.roundRect(ax-sw/2,gy-sh,sw,sh,4);x.fill();x.stroke();
+ const onS=!(GS.jump&&GS.jump.t!=null);const rd=onS?GS.m*g/GE:0;
+ lcd(x,ax-asz*.42,gy+22,asz*.84,30,fnum(rd,1)+" kg","Waage zeigt");
+ if(lvl()>1)pill(x,"F = "+fnum(onS?GS.m*g:0,0)+" N",ax+asz*.42+8,gy+37,{size:13});
+ const ty=Math.max(asz*.6,gy-sh-jy*pm);const jyy=gy-sh-jy*pm;
+ astro(x,ax,Math.min(jyy,gy-sh),asz,GS.m);
+ if(jyy<asz*.6+10&&jy>0)pill(x,"↑ "+fnum(jy,1)+" m",ax,22,{a:"center"});
+ if(GS.jumpH!=null&&!GS.jump)pill(x,"Sprunghöhe "+(GS.jumpH<.1?fnum(GS.jumpH*100,1)+" cm":fnum(GS.jumpH,2)+" m"),ax,gy-asz-sh-20,{a:"center",size:12});
+ /* Fallturm */
+ const tx=w*.62,top=34,pxm=(gy-top-12)/GS.H;
+ x.strokeStyle=alpha(ink.startsWith("#")?(b.dark||b.sun?"rgb(240,240,240)":"rgb(30,30,30)"):ink,.55);x.lineWidth=2;
+ x.beginPath();x.moveTo(tx+60,gy);x.lineTo(tx+60,top-14);x.lineTo(tx-60,top-14);x.stroke();
+ const st=nice(GS.H);for(let v=0;v<=GS.H+1e-9;v+=st){const Y=gy-v*pxm;x.beginPath();x.moveTo(tx+60,Y);x.lineTo(tx+70,Y);x.stroke();txt(x,fnum(v,v%1?1:0)+" m",tx+74,Y,{size:12,c:ink})}
+ const t=GS.drop?GS.drop.t:0,yb=Math.min(GS.H,.5*g*t*t),yf=Math.min(GS.H,featherY(t));
+ const by=top+yb*pxm,fy=top+yf*pxm;
+ /* Lichtschranken */
+ if(lvl()>1){for(const Y of[top+6,gy-6]){x.fillStyle="#c0392b";x.fillRect(tx-46,Y-3,6,6);x.fillRect(tx+10,Y-3,6,6);x.strokeStyle="rgba(230,40,40,.55)";x.lineWidth=1;x.beginPath();x.moveTo(tx-40,Y);x.lineTo(tx+10,Y);x.stroke()}}
+ x.fillStyle="#3b3f46";x.beginPath();x.arc(tx-28,by-8+8,8,0,7);x.fill();x.fillStyle="rgba(255,255,255,.45)";x.beginPath();x.arc(tx-31,by-3,2.5,0,7);x.fill();
+ feather(x,tx+28,fy-2,GS.drop&&!GS.drop.tf&&gRho()>0?Math.sin(t*5)*.4:0);
+ txt(x,"Kugel",tx-28,top-26,{a:"center",size:12,c:ink,w:600});txt(x,"Feder",tx+28,top-26,{a:"center",size:12,c:ink,w:600});
+ const d=GS.drop;if(d&&d.tb!=null)pill(x,(lvl()>1?"t = "+fnum(d.tm,3):"t ≈ "+fnum(d.tb,2))+" s",tx-28,gy-26,{a:"right"});
+ if(d&&d.tf!=null)pill(x,"t ≈ "+fnum(d.tf,d.tf<10?2:1)+" s",tx+44,gy-26,{});
+ pill(x,b.n.replace(/ \(.*/,"")+(gRho()>0?" · mit Atmosphäre":" · keine Luft"),10,16,{size:12});
+ if(GS.hk>0)pill(x,"gedacht in "+fmtKm(GS.hk)+" Höhe",10,40,{size:12})}
+function astro(x,X,Y,s,m){/* Fußpunkt (X,Y), Höhe s */const k=s/1.8,wd=(.42+.1*(m-20)/130)*k*1.0;x.save();x.translate(X,Y);
+ x.fillStyle="#d9dde2";x.strokeStyle="#7a828c";x.lineWidth=1.3;
+ x.beginPath();x.roundRect(-wd*.55,-.85*k,wd*.48,.85*k,5);x.fill();x.stroke();x.beginPath();x.roundRect(wd*.07,-.85*k,wd*.48,.85*k,5);x.fill();x.stroke();
+ x.fillStyle="#b9c0c8";x.beginPath();x.roundRect(-wd*.95,-1.5*k,wd*.35,.6*k,5);x.fill();
+ x.fillStyle="#e9ecef";x.beginPath();x.roundRect(-wd*.62,-1.5*k,wd*1.24,.72*k,8);x.fill();x.stroke();
+ x.fillStyle="#d64545";x.fillRect(-wd*.2,-1.38*k,wd*.4,.1*k);
+ x.fillStyle="#e9ecef";x.beginPath();x.arc(0,-1.62*k,.2*k,0,7);x.fill();x.stroke();x.fillStyle="#24344d";x.beginPath();x.ellipse(.05*k,-1.62*k,.13*k,.1*k,0,0,7);x.fill();x.fillStyle="rgba(255,255,255,.5)";x.beginPath();x.arc(.0,-1.66*k,.03*k,0,7);x.fill();x.restore()}
+function feather(x,X,Y,a){x.save();x.translate(X,Y);x.rotate(.5+a);x.strokeStyle="#7c6a55";x.lineWidth=1.2;x.beginPath();x.moveTo(0,-14);x.lineTo(0,14);x.stroke();x.fillStyle="rgba(250,248,240,.95)";x.beginPath();x.moveTo(0,-14);x.quadraticCurveTo(9,-4,1,12);x.quadraticCurveTo(-9,-4,0,-14);x.fill();x.strokeStyle="rgba(120,110,100,.6)";x.stroke();x.restore()}
+function gGraph(o){const b=GS.b,R=b.R/1e3,f=hk=>GRAV*b.M/((R+hk)*1e3)**2,g0=f(0);
+ const ev=[];if(b.id=="erde")ev.push(["ISS",420],["GPS",20200],["geostationär",35786]);
+ chart(o,{x0:0,x1:40000,y0:0,y1:Math.ceil(g0*1.1*10)/10,xl:"Höhe über der Oberfläche in km",yl:"g in m/s²",xf:v=>de(v,3),
+  series:[{fn:f,c:"--acc"},{pts:[[GS.hk,f(GS.hk)]],c:"--hot",r:5}],
+  after:(x,X,Y)=>{for(const [n,v] of ev){x.strokeStyle=col("--mut");x.setLineDash([3,3]);x.beginPath();x.moveTo(X(v),Y(0));x.lineTo(X(v),Y(f(v)));x.stroke();x.setLineDash([]);txt(x,n,X(v)+3,Y(f(v))-10,{size:12,c:col("--mut")})}}})}
+function gUpd(){if(!gReady)return;const b=GS.b,g=gLoc();$("#gVacL").hidden=!(b.rho>0);if(!(b.rho>0)&&GS.vac){GS.vac=false;$("#gVac").checked=false}
+ const d=GS.drop;kpi("gK",[["Masse",GS.m+" kg"],["Gewichtskraft",fnum(GS.m*g,0)+" N"],["Waage zeigt",fnum(GS.m*g/GE,1)+" kg"],
+  ["Fallzeit Kugel",d&&d.tb!=null?(lvl()>1?fnum(d.tm,3):fnum(d.tb,2))+" s":"–"],["Fallzeit Feder",d&&d.tf!=null?fnum(d.tf,d.tf<10?2:1)+" s":"–"],
+  lvl()>1&&["Ortsfaktor g",fnum(g,g<1?3:2)+" m/s²"],lvl()>2&&["Abstand vom Mittelpunkt r",de(b.R/1e3+GS.hk,4)+" km"]]);gC.redraw();gG.redraw()}
+LVLCB.push(gUpd);
+mkCheck("gChk",[
+ {lv:2,label:"Ortsfaktor g = 2h / t² (aus deiner Fallzeit)",unit:"m/s²",tol:[.02,.06],truth:()=>GS.last?GS.last.g:null,none:"Lass zuerst die Kugel fallen.",show:()=>GS.last?`g = 2 · ${fnum(GS.last.H,1)} m / (${fnum(GS.last.t,3)} s)² ≈ ${fnum(2*GS.last.H/GS.last.t**2,2)} m/s²`:"Lass zuerst die Kugel fallen."},
+ {lv:3,label:"Masse des Himmelskörpers M = g · r² / G",unit:"kg (z. B. 6e24)",tol:[.03,.1],truth:()=>GS.last?GS.last.M:null,none:"Lass zuerst die Kugel fallen.",show:()=>GS.last?`M = ${fnum(GS.last.g,2)} m/s² · (${sci(GS.last.r,4)} m)² / 6,674·10⁻¹¹ ≈ ${sci(GS.last.M,3)} kg`:"Lass zuerst die Kugel fallen."}]);
+const gSel=id=>{const i=BOD.findIndex(b=>b.id==id);$("#gBody").value=i;GS.b=BOD[i];GS.drop=null;GS.jump=null;GS.jumpH=null};
+tasks("schwere",[
+ {l:1,h:"Masse oder Gewicht?",p:"Stelle dir vor, die Astronautin stellt sich auf dem Mond auf ihre Personenwaage von zu Hause. Was zeigt die Waage an? Hat sie wirklich abgenommen? Vergleiche mit der Erde.",set:()=>{gSel("mond");gUpd()}},
+ {l:1,h:"Hammer und Feder",p:"Lass Kugel und Feder auf der Erde fallen, dann auf dem Mond. Was fällt dir auf? Pumpe auf der Erde die Luft ab und versuche es noch einmal.",set:()=>{gSel("erde");gSetH(5);GS.H=5;$("#gVac").checked=false;GS.vac=false;GS.drop={t:0,tb:null,tf:null};gUpd()}},
+ {l:1,h:"Wo bist du am schwersten?",p:"Ordne die Himmelskörper danach, was die Waage anzeigt – vom kleinsten zum größten Wert. Hängt das nur von der Größe des Himmelskörpers ab?",set:()=>{gSel("ceres");gUpd()}},
+ {l:1,h:"Hochsprung im All",p:"Lass die Astronautin springen – sie stößt sich immer gleich kräftig ab. Wie hoch kommt sie auf der Erde, dem Mond und auf Ceres?",set:()=>{gSel("mond");gUpd();gJump()}},
+ {l:2,h:"g auf dem Mars messen",p:"Lass die Kugel auf dem Mars aus 20 m fallen. Bestimme aus der Fallzeit den Ortsfaktor g und trage ihn unten bei „Auswerten“ ein.",set:()=>{gSel("mars");gSetH(20);GS.H=20;GS.drop={t:0,tb:null,tf:null};gUpd()}},
+ {l:2,h:"Schwerkraft in der ISS",p:"Stelle 420 km Höhe über der Erde ein (Höhe der ISS). Wie viel Prozent von g sind dort noch übrig? Warum schweben die Astronauten trotzdem?",set:()=>{gSel("erde");gSetA(gHv(420));GS.hk=gHk(gHv(420));gUpd()}},
+ {l:3,h:"Den Mond wiegen",p:"Miss auf dem Mond die Fallzeit aus 10 m. Bestimme g und daraus mit dem Mondradius 1737 km die Masse des Mondes.",set:()=>{gSel("mond");gSetA(0);GS.hk=0;gSetH(10);GS.H=10;GS.drop={t:0,tb:null,tf:null};gUpd()}},
+ {l:3,h:"Doppelter Abstand",p:"Stelle 6370 km Höhe über der Erde ein – das ist der doppelte Abstand vom Erdmittelpunkt. Welchen Bruchteil von g erwartest du? Prüfe es.",set:()=>{gSel("erde");gSetA(gHv(6370));GS.hk=gHk(gHv(6370));gUpd()}}]);
+ptr(gC.c,(t,X,Y)=>{if(t=="down"&&X<gC.w*.42&&!GS.jump)gJump()});
+gReady=true;gUpd();
+
+/* ===================== Station: Gravitationsgesetz ===================== */
+const NPRE=[
+ {n:"zwei Bowlingkugeln",a:"Bowlingkugel",b:"Bowlingkugel",m1:7,m2:7,r:.5,c1:"#2d3e8c",c2:"#8c2d5c",p1:16,p2:16},
+ {n:"zwei Menschen",a:"Mensch",b:"Mensch",m1:70,m2:60,r:1,c1:"#c07a4a",c2:"#7a9a4a",p1:18,p2:17},
+ {n:"Mensch und Erde",a:"Mensch",b:"Erde",m1:70,m2:5.972e24,r:6.371e6,c1:"#c07a4a",c2:"#2f6fd0",p1:8,p2:30},
+ {n:"Erde und Mond",a:"Erde",b:"Mond",m1:5.972e24,m2:7.342e22,r:3.844e8,c1:"#2f6fd0",c2:"#a3a3a0",p1:24,p2:12},
+ {n:"Sonne und Erde",a:"Sonne",b:"Erde",m1:1.989e30,m2:5.972e24,r:1.496e11,c1:"#f2b705",c2:"#2f6fd0",p1:34,p2:10},
+ {n:"Sonne und Jupiter",a:"Sonne",b:"Jupiter",m1:1.989e30,m2:1.898e27,r:7.785e11,c1:"#f2b705",c2:"#c8a27a",p1:34,p2:20},
+ {n:"Kugeln der Drehwaage",a:"große Bleikugel",b:"kleine Bleikugel",m1:1.5,m2:.015,r:.0465,c1:"#5b6270",c2:"#8a909c",p1:22,p2:9}];
+const NS={p:NPRE[1],f1:1,f2:1,rf:1,pts:[],drag:false};
+function fmtMass(m){if(m<1e-6)return de(m*1e9,3)+" µg";if(m<1e-3)return de(m*1e6,3)+" mg";if(m<1)return de(m*1000,3)+" g";if(m<1000)return de(m,3)+" kg";if(m<1e6)return de(m/1000,3)+" t";return sci(m,3)+" kg"}
+function fmtLen(r){if(r<1)return de(r*100,3)+" cm";if(r<1e4)return de(r,3)+" m";if(r<1e9)return de(r/1e3,4)+" km";return de(r/1e9,3)+" Mio. km"}
+const NCMP=[[1e-9,"ein Staubkorn"],[1e-7,"ein Sandkorn"],[3e-6,"eine Mücke"],[1e-3,"eine Büroklammer"],[.1,"eine Tafel Schokolade"],[70,"ein Mensch"],[1500,"ein Auto"],[6000,"ein Elefant"],[1.5e5,"ein Blauwal"],[2e8,"ein Kreuzfahrtschiff"],[1e12,"ein großer Berg"]];
+function nCmp(m){if(m>1e14)return"unvorstellbar viel";let b=NCMP[0];for(const c of NCMP)if(Math.abs(Math.log10(m/c[0]))<Math.abs(Math.log10(m/b[0])))b=c;return b[1]}
+const nF=()=>GRAV*NS.p.m1*NS.f1*NS.p.m2*NS.f2/(NS.p.r*NS.rf)**2;
+const nC=canv("nC",nDraw),nG=canv("nG",nGraph);let nReady=false;
+$("#nPre").innerHTML=NPRE.map((p,i)=>`<option value="${i}"${i==1?" selected":""}>${p.n}</option>`).join("");
+$("#nPre").onchange=()=>{NS.p=NPRE[+$("#nPre").value];NS.pts=[];nUpd()};
+const fac=v=>(v==1?"1 × ":de(v,3)+" × ");
+const n1S=bindRange("n1","n1o",v=>fac(v)+"= "+fmtMass(NS.p.m1*v),v=>{NS.f1=v;NS.pts=[];nUpd()});
+const n2S=bindRange("n2","n2o",v=>fac(v)+"= "+fmtMass(NS.p.m2*v),v=>{NS.f2=v;NS.pts=[];nUpd()});
+const nRS=bindRange("nR","nRo",v=>fac(v)+"= "+fmtLen(NS.p.r*v),v=>{NS.rf=v;nUpd()});
+function nOut(){$("#n1o").textContent=fac(NS.f1)+"= "+fmtMass(NS.p.m1*NS.f1);$("#n2o").textContent=fac(NS.f2)+"= "+fmtMass(NS.p.m2*NS.f2);$("#nRo").textContent=fac(NS.rf)+"= "+fmtLen(NS.p.r*NS.rf)}
+$("#nRec").onclick=()=>{NS.pts=NS.pts.filter(p=>p[0]!=NS.rf);NS.pts.push([NS.rf,nF()]);nUpd()};
+$("#nClr").onclick=()=>{NS.pts=[];nUpd()};
+function nGeo(o){const X1=Math.max(60,o.w*.16),Db=(o.w-X1-60)/4;return{X1,Db,Y:o.h*.5}}
+function nDraw(o){const x=o.x,w=o.w,h=o.h,p=NS.p;x.clearRect(0,0,w,h);const {X1,Db,Y}=nGeo(o);
+ const r1=p.p1*Math.cbrt(NS.f1),r2=p.p2*Math.cbrt(NS.f2);const X2=X1+Math.max(Db*NS.rf,r1+r2+8);
+ /* Abstandsmaß */
+ x.strokeStyle=col("--mut");x.lineWidth=1;x.setLineDash([4,4]);x.beginPath();x.moveTo(X1,Y);x.lineTo(X2,Y);x.stroke();x.setLineDash([]);
+ txt(x,"r = "+fmtLen(p.r*NS.rf),(X1+X2)/2,Y+Math.max(r1,r2)+22,{a:"center",size:13,c:col("--mut"),w:600});
+ for(let k=1;k<=4;k++){const xx=X1+Db*k;x.strokeStyle=col("--grid");x.beginPath();x.moveTo(xx,h-14);x.lineTo(xx,h-6);x.stroke();txt(x,k+" r₀",xx,h-22,{a:"center",size:11,c:col("--mut")})}
+ const ball=(X,r,c,lab,m)=>{const g=x.createRadialGradient(X-r*.35,Y-r*.35,r*.1,X,Y,r);g.addColorStop(0,"#ffffffaa");g.addColorStop(.25,c);g.addColorStop(1,c);x.fillStyle=g;x.beginPath();x.arc(X,Y,r,0,7);x.fill();
+  txt(x,lab,X,Y-r-30,{a:"center",size:13,w:700});txt(x,fmtMass(m),X,Y-r-14,{a:"center",size:12,c:col("--mut")})};
+ ball(X1,r1,p.c1,p.a,p.m1*NS.f1);ball(X2,r2,p.c2,p.b,p.m2*NS.f2);
+ const q=NS.f1*NS.f2/NS.rf**2,L0=Math.min(46,Db*.45),Lmax=Math.max(30,(X2-X1)/2-4);let L=L0*q,cut=false;if(L>Lmax){L=Lmax;cut=true}
+ arrow(x,X1,Y-6,X1+L+r1*0,Y-6,col("--acc"),4,12);arrow(x,X2,Y+6,X2-L,Y+6,col("--acc"),4,12);
+ if(cut)txt(x,"Pfeile gekürzt",(X1+X2)/2,Y+Math.max(r1,r2)+40,{a:"center",size:12,c:col("--acc"),w:600});
+ pill(x,"F = "+sci(nF(),3)+" N",12,16,{size:13});if(lvl()>1)pill(x,"beide Kräfte gleich groß",12,40,{size:12})}
+function nGraph(o){const p=NS.p,F0=GRAV*p.m1*NS.f1*p.m2*NS.f2/p.r**2;
+ chart(o,{x0:0,x1:4.2,y0:0,y1:F0/.25*1.1,xl:"Abstand r (in Vielfachen von r₀ = "+fmtLen(p.r)+")",yl:"Kraft F in N",yf:v=>sci(v,2),sx:.5,
+  series:[{fn:r=>r<.45?NaN:F0/r/r,c:"--mut",dash:[5,4]},{pts:NS.pts,c:"--acc",r:5},{pts:[[NS.rf,nF()]],c:"--hot",r:4}]})}
+function nUpd(){if(!nReady)return;const p=NS.p,F=nF(),m1=p.m1*NS.f1,m2=p.m2*NS.f2;nOut();
+ kpi("nK",[["Kraft F",sci(F,3)+" N"],["so stark wie das Gewicht von",fmtMass(F/GE)],["… also etwa",nCmp(F/GE)],
+  lvl()>2&&["Beschleunigung links",sci(F/m1,3)+" m/s²"],lvl()>2&&["Beschleunigung rechts",sci(F/m2,3)+" m/s²"]]);nC.redraw();nG.redraw()}
+ptr(nC.c,(t,X,Y,e)=>{const {X1,Db}=nGeo(nC);if(t=="down"){const X2=X1+Db*NS.rf;if(Math.abs(X-X2)<50){NS.drag=true;nC.c.setPointerCapture(e.pointerId)}}
+ else if(t=="move"&&NS.drag){const v=clamp(Math.round((X-X1)/Db*4)/4,.5,4);if(v!=NS.rf){NS.rf=v;nRS(v);nUpd()}}else if(t=="up"||t=="leave")NS.drag=false});
+LVLCB.push(nUpd);
+/* ---------- Drehwaage ---------- */
+const DW={M:1.5,m:.015,d:.05,b:.0465,L:5,T0:530,tau:1500};
+DW.w0=2*Math.PI/DW.T0;DW.gam=1/DW.tau;DW.Td=2*Math.PI/Math.sqrt(DW.w0**2-DW.gam**2);DW.th0=GRAV*DW.M*DW.T0**2/(4*Math.PI**2*DW.b**2*DW.d);
+const DS={p:"d",speeds:[1,10,30,60],evs:[10,15,30,60],ev:15,hmax:.5,trEvery:3,pos:1,th:DW.th0,om:0,S0:50,
+ reset(){this.pos=1;this.th=DW.th0;this.om=0;this.S0=46+Math.random()*8;dPS(1)},
+ step(h){const eq=this.pos*DW.th0;const a=-(DW.w0**2)*(this.th-eq)-2*DW.gam*this.om;this.om+=a*h;this.th+=this.om*h},
+ spot(){return this.S0+2*this.th*DW.L*100},
+ tr(){return[this.t,this.spot()]},sample(){return[this.spot()+gauss()*.03]},cols(){return[["t in s",0],["S in cm",2]]}};
+DS.S0=46+Math.random()*8;
+const dC=canv("dC",dDraw),dG=canv("dG",o=>curve(o,DS,{min:true,yl:"Lichtzeiger S in cm",ylo:40,yhi:60,rowY:r=>r[1],c:"--acc"}));
+const dPS=seg("dPos",v=>{DS.pos=+v;dUpd()});
+mkCommon(DS);
+function dDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const cx=w*.42,cy=h*.5,R=Math.min(w*.34,h*.36);
+ const ex=20,th=-DS.th*ex;
+ /* Gehäuse */
+ x.strokeStyle=col("--mut");x.lineWidth=2;x.fillStyle=alpha(col("--card"),.6);x.beginPath();x.arc(cx,cy,R*.62,0,7);x.fill();x.stroke();
+ /* Schwenkarm mit großen Kugeln */
+ const sw=DS.pos==0?Math.PI/2:DS.pos>0?-.32:.32;const ar=R*.92;
+ x.strokeStyle=alpha(col("--ink"),.35);x.lineWidth=5;x.beginPath();x.moveTo(cx-Math.cos(sw)*ar,cy-Math.sin(sw)*ar);x.lineTo(cx+Math.cos(sw)*ar,cy+Math.sin(sw)*ar);x.stroke();
+ const big=(X,Y)=>{const g=x.createRadialGradient(X-8,Y-8,2,X,Y,R*.2);g.addColorStop(0,"#c9ced6");g.addColorStop(1,"#4b525d");x.fillStyle=g;x.beginPath();x.arc(X,Y,R*.2,0,7);x.fill()};
+ big(cx+Math.cos(sw)*ar,cy+Math.sin(sw)*ar);big(cx-Math.cos(sw)*ar,cy-Math.sin(sw)*ar);
+ /* Stab */
+ const rl=R*.72;x.strokeStyle="#b08a3e";x.lineWidth=3;x.beginPath();x.moveTo(cx-Math.cos(th)*rl,cy-Math.sin(th)*rl);x.lineTo(cx+Math.cos(th)*rl,cy+Math.sin(th)*rl);x.stroke();
+ for(const s of[1,-1]){x.fillStyle="#8a909c";x.beginPath();x.arc(cx+s*Math.cos(th)*rl,cy+s*Math.sin(th)*rl,R*.075,0,7);x.fill()}
+ /* Spiegel und Lichtstrahl */
+ const mA=th+Math.PI/2;x.strokeStyle="#9fd3ff";x.lineWidth=4;x.beginPath();x.moveTo(cx-Math.cos(mA)*10,cy-Math.sin(mA)*10);x.lineTo(cx+Math.cos(mA)*10,cy+Math.sin(mA)*10);x.stroke();
+ const sx=w-28,sTop=24,sBot=h-24,Sv=DS.spot(),sy=sTop+(1-(Sv-30)/40)*(sBot-sTop);
+ x.fillStyle="#d43";x.fillRect(cx-6,h-22,12,14);txt(x,"Laser",cx+10,h-14,{size:11,c:col("--mut")});
+ x.strokeStyle="rgba(230,40,40,.7)";x.lineWidth=1.5;x.beginPath();x.moveTo(cx,h-22);x.lineTo(cx,cy);x.lineTo(sx,sy);x.stroke();
+ /* Skala */
+ x.fillStyle=col("--card");x.fillRect(sx-4,sTop,18,sBot-sTop);x.strokeStyle=col("--mut");x.lineWidth=1;x.strokeRect(sx-4,sTop,18,sBot-sTop);
+ for(let v=30;v<=70;v+=1){const yy=sTop+(1-(v-30)/40)*(sBot-sTop);x.beginPath();x.moveTo(sx-4,yy);x.lineTo(sx+(v%5?2:7),yy);x.stroke();if(v%10==0)txt(x,v+"",sx-8,yy,{a:"right",size:11,c:col("--mut")})}
+ x.fillStyle="rgba(255,40,40,.9)";x.beginPath();x.arc(sx+5,sy,5,0,7);x.fill();
+ txt(x,"Skala (cm), "+fnum(DW.L,0)+" m entfernt",sx-4,12,{a:"right",size:11,c:col("--mut")});
+ pill(x,DS.pos==0?"große Kugeln weggedreht":"Stellung "+(DS.pos>0?"I":"II"),12,16,{size:13});
+ txt(x,"Drehung des Stabs 20-fach vergrößert",12,40,{size:11,c:col("--mut")});
+ if(lvl()>2){const L=[`M = ${fnum(DW.M,1)} kg (große Kugel)`,`m = ${fnum(DW.m*1000,0)} g (kleine Kugel)`,`d = ${fnum(DW.d*1000,0)} mm (Stabhälfte)`,`b = ${fnum(DW.b*1000,1)} mm (Mittelpunktsabstand)`,`L = ${fnum(DW.L,2)} m (Spiegel–Skala)`];L.forEach((s,i)=>txt(x,s,12,62+i*16,{size:12,c:col("--ink")}))}}
+function dUpd(){kpi("dK",[["Stellung",DS.pos==0?"weg":DS.pos>0?"I":"II"],["Versuchszeit",hhmm(DS.t)],["Lichtzeiger",fnum(DS.spot(),1)+" cm"],lvl()>2&&["Drehwinkel des Stabs",fnum(DS.th*180/Math.PI*60,2)+"′"]])}
+LVLCB.push(()=>{dUpd();dC.redraw()});
+mkCheck("dChk",[
+ {lv:2,label:"Schwingungsdauer T",unit:"s",tol:[.03,.08],truth:()=>DW.Td,show:()=>`T ≈ ${fnum(DW.Td,0)} s ≈ ${fnum(DW.Td/60,1)} min (Zeit zwischen zwei Umkehrpunkten auf derselben Seite)`},
+ {lv:2,label:"Verschiebung der Ruhelage ΔS von I nach II",unit:"cm",tol:[.05,.12],truth:()=>4*DW.th0*DW.L*100,show:()=>`ΔS ≈ ${fnum(4*DW.th0*DW.L*100,1)} cm (Ruhelage = Mitte zwischen zwei Umkehrpunkten)`},
+ {lv:3,label:"Gravitationskonstante G = π² b² d ΔS / (M T² L)",unit:"N m²/kg² (z. B. 6.7e-11)",tol:[.06,.15],truth:()=>GRAV*DW.T0**2/DW.Td**2,show:()=>`G = π² · (0,0465 m)² · 0,05 m · ${fnum(4*DW.th0*DW.L,4)} m / (1,5 kg · (${fnum(DW.Td,0)} s)² · 5 m) ≈ ${sci(GRAV,3)} N m²/kg²`}]);
+const nMS=seg("nMode",v=>nMode(v));
+function nMode(v){$("#nZwei").hidden=v!="zwei";$("#nDreh").hidden=v!="dreh";nMS(v);setTimeout(()=>REG.forEach(o=>o.fit()),10)}
+function nSet(i,f1,f2,rf){$("#nPre").value=i;NS.p=NPRE[i];NS.f1=f1;NS.f2=f2;NS.rf=rf;n1S(f1);n2S(f2);nRS(rf);NS.pts=[];nMode("zwei");nUpd()}
+tasks("gesetz",[
+ {l:1,h:"Doppelte Masse",p:"Verdopple die Masse der linken Kugel. Wie ändert sich die Kraft? Und wenn du beide Massen verdoppelst?",set:()=>nSet(0,1,1,1)},
+ {l:1,h:"Doppelter Abstand",p:"Schiebe die rechte Kugel auf den doppelten Abstand. Wird die Kraft halb so groß? Probiere auch den dreifachen Abstand.",set:()=>nSet(0,1,1,1)},
+ {l:1,h:"Zwei Menschen",p:"Wie stark ziehen sich zwei Menschen in 1 m Abstand an? Warum merkst du davon nichts?",set:()=>nSet(1,1,1,1)},
+ {l:1,h:"Wer zieht stärker?",p:"Die Erde zieht dich an. Ziehst du auch die Erde an? Vergleiche die beiden Pfeile. Warum fällt trotzdem der Mensch zur Erde und nicht umgekehrt?",set:()=>nSet(2,1,1,1)},
+ {l:2,h:"Das 1/r²-Gesetz",p:"Nimm Messwerte beim 1-, 2-, 3- und 4-fachen Abstand auf. Um welchen Faktor ist die Kraft jeweils kleiner? Liegen die Punkte auf der Kurve?",set:()=>nSet(3,1,1,1)},
+ {l:2,h:"Cavendish-Versuch beobachten",p:"Schwenke die großen Kugeln von Stellung I in Stellung II. Beobachte den Lichtzeiger mit 30-fachem Zeitraffer. Wie lange dauert eine Schwingung?",set:()=>{nMode("dreh");DS.pos=-1;dPS(-1);dUpd()}},
+ {l:3,h:"G messen",p:"Starte einen neuen Versuch in Stellung I, nimm automatisch Messwerte auf und schwenke dann in Stellung II. Bestimme aus T und ΔS die Gravitationskonstante.",set:()=>{nMode("dreh");$("#dNew").click()}},
+ {l:3,h:"Wie stark fällt die Erde?",p:"Bei „Mensch und Erde“: Berechne die Beschleunigung beider Körper (a = F/m). Wie weit „fällt“ die Erde dir entgegen, während du 1 s fällst?",set:()=>nSet(2,1,1,1)}]);
+nReady=true;nUpd();dUpd();
+
+/* ===================== Station: Satellitenbahnen ===================== */
+const ME=5.972e24,RE=6.371e6,MU=GRAV*ME;
+const KCOL=["#ff6b5a","#ffd166","#4cc9f0","#b5e48c","#f28fd8","#ffffff"];
+const KS={v:6,h:400,h2:0,w:0,shots:[],pause:false,ci:0,warp:100};
+const kR0=()=>RE+(KS.h2>0?KS.h2:KS.h)*1e3;
+const kVc=r=>Math.sqrt(MU/r),kVf=r=>Math.sqrt(2*MU/r);
+const kC=canv("kC",kDraw),kG=canv("kG",kGraph);let kReady=false;
+const kSV=bindRange("kV","kVo",v=>fx(v,2)+" km/s ("+de(v*3600,3)+" km/h)",v=>{KS.v=v;kUpd()});
+const kSH=bindRange("kH","kHo",v=>de(v,4)+" km",v=>{KS.h=v;kUpd()});
+const kSH2=bindRange("kH2","kH2o",v=>v>0?de(v,5)+" km":"aus",v=>{KS.h2=v;kUpd()});
+const kSW=bindRange("kW","kWo",v=>v+"°",v=>{KS.w=v});
+bindRange("kS","kSo",v=>{KS.warp=10*10**(v/100*3.3);const m=KS.warp/60;return"1 s ≙ "+(m<1.5?de(KS.warp,2)+" s":m<90?de(m,2)+" min":de(m/60,2)+" h")},()=>{});
+function kFire(){const r0=kR0(),v=KS.v*1e3,a=KS.w*Math.PI/180;
+ const s={x:0,y:r0,vx:v*Math.cos(a),vy:v*Math.sin(a),t:0,pts:[[0,r0]],res:"fly",ang:0,col:KCOL[KS.ci++%KCOL.length],E:[],r0,v0:v,h0:r0-RE};
+ const E=v*v/2-MU/r0,hh=r0*v*Math.cos(a),e=Math.sqrt(Math.max(0,1+2*E*hh*hh/MU/MU));s.Eps=E;s.ecc=e;if(E<0){s.a=-MU/2/E;s.apo=s.a*(1+e);s.per=s.a*(1-e);s.T=2*Math.PI*Math.sqrt(s.a**3/MU)}
+ KS.shots.push(s);if(KS.shots.length>6)KS.shots.shift();KS.pause=false;$("#kPause").textContent="Pause";kUpd()}
+$("#kFire").onclick=()=>{$("#kPre").value="";kFire()};
+$("#kClr").onclick=()=>{KS.shots=[];kUpd()};
+$("#kPause").onclick=()=>{KS.pause=!KS.pause;$("#kPause").textContent=KS.pause?"Weiter":"Pause"};
+function kPreset(p){let h=400,h2=0,v=6;const r=km=>RE+km*1e3;
+ if(p=="1")v=1;else if(p=="6")v=6;else if(p=="9")v=9;else if(p=="kreis")v=kVc(r(400))/1e3;else if(p=="iss"){h=420;v=7.66}
+ else if(p=="mond"){const r0=r(400),ra=3.844e8;v=Math.sqrt(MU*(2/r0-2/(r0+ra)))/1e3}else if(p=="flucht")v=kVf(r(400))/1e3+.02;else if(p=="geo"){h2=35786;v=3.0747}
+ KS.h=h;KS.h2=h2;KS.w=0;kSV(v);kSH(h);kSH2(h2);kSW(0);KS.v=v;kFire()}
+$("#kPre").onchange=()=>{const p=$("#kPre").value;if(p)kPreset(p)};
+function kAcc(x,y){const r2=x*x+y*y,r=Math.sqrt(r2),f=-MU/(r2*r);return[f*x,f*y]}
+function kStep(dt){if(KS.pause)return;for(const s of KS.shots){if(s.res=="crash"||s.res=="away")continue;let T=dt*KS.warp;
+ while(T>0){const r=Math.hypot(s.x,s.y);let h=Math.min(T,.004*Math.sqrt(r**3/MU));
+  /* RK4 */const f=(x,y,vx,vy)=>{const[a,b]=kAcc(x,y);return[vx,vy,a,b]};
+  const k1=f(s.x,s.y,s.vx,s.vy),k2=f(s.x+k1[0]*h/2,s.y+k1[1]*h/2,s.vx+k1[2]*h/2,s.vy+k1[3]*h/2),k3=f(s.x+k2[0]*h/2,s.y+k2[1]*h/2,s.vx+k2[2]*h/2,s.vy+k2[3]*h/2),k4=f(s.x+k3[0]*h,s.y+k3[1]*h,s.vx+k3[2]*h,s.vy+k3[3]*h);
+  const a0=Math.atan2(s.y,s.x);
+  s.x+=h/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);s.y+=h/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);s.vx+=h/6*(k1[2]+2*k2[2]+2*k3[2]+k4[2]);s.vy+=h/6*(k1[3]+2*k2[3]+2*k3[3]+k4[3]);s.t+=h;T-=h;
+  let da=Math.atan2(s.y,s.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;s.ang+=da;
+  const rn=Math.hypot(s.x,s.y);
+  if(rn<RE){const k=RE/rn;s.x*=k;s.y*=k;s.res="crash";s.range=RE*Math.abs(s.ang);s.pts.push([s.x,s.y]);break}
+  if(rn>80*RE){s.res="away";break}
+  if(s.res=="fly"&&Math.abs(s.ang)>2*Math.PI+.02)s.res="orbit";
+  if(s.res!="orbit"){const lp=s.pts[s.pts.length-1];if(Math.hypot(s.x-lp[0],s.y-lp[1])>RE*.01)s.pts.push([s.x,s.y])}
+  if(!s.E.length||s.t-s.E[s.E.length-1][0]>(s.T||2e4)/300){const v2=s.vx**2+s.vy**2;s.E.push([s.t,v2/2/1e6,-MU/rn/1e6]);if(s.E.length>1500)s.E.shift()}}}}
+function kView(){let m=1.25*RE;const r0=kR0();m=Math.max(m,r0*1.15);for(const s of KS.shots){if(s.Eps<0)m=Math.max(m,Math.min(s.apo,70*RE)*1.06);else m=Math.max(m,Math.min(Math.max(Math.hypot(s.x,s.y),6*RE),70*RE)*1.06)}return m}
+function kDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const V=kView(),sc=Math.min(w,h)/2/V*.95,cx=w/2,cy=h/2;const X=v=>cx+v*sc,Y=v=>cy-v*sc;
+ for(let i=0;i<90;i++){const a=(i*137.5)%360,rr=((i*61)%97)/97;x.fillStyle="rgba(255,255,255,"+(.25+.5*((i*13)%7)/7)+")";x.fillRect((a/360)*w,rr*h,1.3,1.3)}
+ const re=RE*sc;const g=x.createRadialGradient(cx-re*.3,cy-re*.3,re*.1,cx,cy,re);g.addColorStop(0,"#5aa0e8");g.addColorStop(1,"#1d4f9c");
+ x.fillStyle="rgba(120,180,255,.18)";x.beginPath();x.arc(cx,cy,re*1.025+2,0,7);x.fill();
+ x.fillStyle=g;x.beginPath();x.arc(cx,cy,re,0,7);x.fill();
+ x.save();x.beginPath();x.arc(cx,cy,re,0,7);x.clip();x.fillStyle="rgba(90,160,80,.75)";for(const [a,b,rx,ry] of[[.15,.25,.35,.2],[-.4,.1,.25,.35],[.3,-.45,.3,.18],[-.2,-.5,.2,.15]]){x.beginPath();x.ellipse(cx+a*re,cy+b*re,rx*re,ry*re,a,0,7);x.fill()}x.restore();
+ if(V<20*RE){x.strokeStyle="rgba(255,255,255,.18)";x.setLineDash([3,5]);x.beginPath();x.arc(cx,cy,42164e3*sc,0,7);x.stroke();x.setLineDash([]);if(42164e3*sc<Math.min(w,h)/2)txt(x,"geostationäre Bahn",cx+42164e3*sc*.71+4,cy-42164e3*sc*.71,{size:11,c:"rgba(255,255,255,.5)"})}
+ if(V>30*RE){x.strokeStyle="rgba(255,255,255,.18)";x.setLineDash([3,5]);x.beginPath();x.arc(cx,cy,3.844e8*sc,0,7);x.stroke();x.setLineDash([]);txt(x,"Mondbahn",cx,cy-3.844e8*sc+12,{a:"center",size:11,c:"rgba(255,255,255,.55)"})}
+ /* Berg */
+ const r0=kR0(),hk=r0-RE;if(KS.h2>0){x.fillStyle="#ddd";x.beginPath();x.arc(cx,Y(r0),4,0,7);x.fill()}else{const bw=Math.max(hk*sc*2.2,12);x.fillStyle="#7d6a55";x.beginPath();x.moveTo(cx-bw,Y(RE)+3);x.lineTo(cx-3,Y(r0));x.lineTo(cx+3,Y(r0));x.lineTo(cx+bw,Y(RE)+3);x.closePath();x.fill();x.fillStyle="#f2f2f2";x.beginPath();x.moveTo(cx-bw*.25,Y(r0)+(hk*sc)*.25);x.lineTo(cx-3,Y(r0));x.lineTo(cx+3,Y(r0));x.lineTo(cx+bw*.25,Y(r0)+(hk*sc)*.25);x.fill()}
+ {const cs=clamp(re*.06,3,16);x.fillStyle="#333";x.save();x.translate(cx,Y(r0));x.rotate(-KS.w*Math.PI/180);x.fillRect(-cs*.12,-cs*.45,cs,cs*.38);x.restore()}
+ for(const s of KS.shots){x.strokeStyle=s.col;x.lineWidth=2;x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));if(s.res!="orbit"&&s.res!="crash")x.lineTo(X(s.x),Y(s.y));x.stroke();
+  x.fillStyle=s.col;x.beginPath();x.arc(X(s.x),Y(s.y),s.res=="crash"?4:5,0,7);x.fill();if(s.res=="crash"){x.strokeStyle=s.col;x.lineWidth=1.5;x.beginPath();x.arc(X(s.x),Y(s.y),8,0,7);x.stroke()}}
+ const s=KS.shots[KS.shots.length-1];if(s&&lvl()>1&&s.res!="crash"&&s.res!="away"){const v=Math.hypot(s.vx,s.vy);arrow(x,X(s.x),Y(s.y),X(s.x)+s.vx/v*40,Y(s.y)-s.vy/v*40,"#fff",2,8)}
+ pill(x,"Maßstab: Erde = 12 742 km Durchmesser",10,16,{size:12,bg:"rgba(0,0,0,.45)",c:"#fff"})}
+function kGraph(o){const s=KS.shots[KS.shots.length-1];const E=s?s.E:[];const t1=E.length?E[E.length-1][0]/60:10;
+ const ys=E.flatMap(p=>[p[1],p[2],p[1]+p[2]]);const lo=Math.min(0,...ys),hi=Math.max(1,...ys);
+ chart(o,{x0:0,x1:Math.max(1,t1),y0:Math.floor(lo),y1:Math.ceil(hi),xl:"Flugzeit in min",yl:"Energie in MJ/kg",
+  series:[{pts:E.map(p=>[p[0]/60,p[1]]),line:true,c:"--hot"},{pts:E.map(p=>[p[0]/60,p[2]]),line:true,c:"--cold"},{pts:E.map(p=>[p[0]/60,p[1]+p[2]]),line:true,c:"--ink",lw:3}],
+  legend:[["Bewegungsenergie","--hot"],["Lageenergie (−GM/r)","--cold"],["Gesamtenergie","--ink"]]})}
+function kRes(s){if(!s)return"–";if(s.res=="crash")return"aufgeschlagen nach "+de(s.range/1e3,3)+" km";if(s.Eps>=0)return s.res=="away"?"hat die Erde verlassen":"entkommt der Erde";
+ if(s.per<RE)return"fliegt …";const T=s.T/60;return(s.ecc<.01?"Kreisbahn":"Ellipse")+", Umlauf "+(T<120?de(T,3)+" min":de(T/60,3)+" h")}
+function kUpd(){if(!kReady)return;const s=KS.shots[KS.shots.length-1],r0=kR0();
+ const r=s?Math.hypot(s.x,s.y):r0,v=s?Math.hypot(s.vx,s.vy):KS.v*1e3;
+ kpi("kK",[["Geschwindigkeit",fx(v/1e3,2)+" km/s"],["Höhe",de(Math.max(0,(r-RE)/1e3),4)+" km"],["Flugzeit",s?hhmm(s.t):"–"],["Ergebnis",kRes(s)],
+  lvl()>1&&["Kreisbahn-Geschw. in Abschusshöhe",fx(kVc(r0)/1e3,2)+" km/s"],lvl()>2&&["Fluchtgeschw. in Abschusshöhe",fx(kVf(r0)/1e3,2)+" km/s"],lvl()>2&&s&&["Gesamtenergie",fx(s.Eps/1e6,2)+" MJ/kg"]])}
+LVLCB.push(kUpd);
+tasks("bahnen",[
+ {l:1,h:"Immer schneller",p:"Feuere die Kanone nacheinander mit 2, 4, 6 und 7 km/s ab. Was passiert mit der Flugweite? Ab welcher Geschwindigkeit kommt die Kugel nicht mehr herunter?",set:()=>{KS.shots=[];kSV(2);KS.v=2;$("#kPre").value="";kFire()}},
+ {l:1,h:"Der Mond fällt",p:"Wähle „Kreisbahn“. Die Kugel wird ständig zur Erde gezogen – warum stürzt sie trotzdem nicht ab? Erkläre es mit dem Wort „vorbeifallen“.",set:()=>{$("#kPre").value="kreis";kPreset("kreis")}},
+ {l:1,h:"Raumstation ISS",p:"Wähle die ISS. Wie lange braucht sie für eine Erdumrundung? Wie oft sehen die Astronautinnen an einem Tag die Sonne aufgehen?",set:()=>{$("#kPre").value="iss";kPreset("iss")}},
+ {l:2,h:"Höher = langsamer",p:"Vergleiche Kreisbahnen in 400 km, 2000 km und 20 000 km Höhe (Regler „Höhe (große Bahnen)“). Wie ändern sich Geschwindigkeit und Umlaufzeit?",set:()=>{KS.shots=[];kSH2(2000);KS.h2=2000;const v=kVc(RE+2e6)/1e3;kSV(v);KS.v=v;$("#kPre").value="";kFire()}},
+ {l:2,h:"Geostationär",p:"Wähle den geostationären Satelliten. Warum ist seine Umlaufzeit genau ein Tag (etwa 23 h 56 min)? Wofür braucht man solche Satelliten?",set:()=>{$("#kPre").value="geo";kPreset("geo")}},
+ {l:2,h:"Zu schnell für einen Kreis",p:"Erhöhe in 400 km Höhe die Geschwindigkeit über die Kreisbahngeschwindigkeit hinaus (8, 9, 10 km/s). Wo ist die Kugel am schnellsten, wo am langsamsten?",set:()=>{$("#kPre").value="9";kPreset("9")}},
+ {l:3,h:"Fluchtgeschwindigkeit",p:"Zeige mit dem Energiediagramm: Wann ist die Gesamtenergie negativ, null, positiv? Prüfe, dass v<sub>Flucht</sub> = √2 · v<sub>Kreis</sub>.",set:()=>{$("#kPre").value="flucht";kPreset("flucht")}},
+ {l:3,h:"Schräg nach oben",p:"Schieße mit 7,5 km/s unter 30° nach oben. Kann eine Kanonenkugel von einem Berg aus jemals in eine Umlaufbahn kommen, die den Boden nicht trifft? Warum brauchen Raketen eine zweite Zündung?",set:()=>{KS.shots=[];kSV(7.5);KS.v=7.5;kSW(30);KS.w=30;$("#kPre").value="";kFire()}}]);
+kReady=true;kUpd();
+
+/* ===================== Station: Keplersche Gesetze ===================== */
+const AU=1.496e11,DAY=86400,YEAR=365.25*DAY;
+const CEN={
+ sonne:{n:"Sonne",M:1.989e30,au:AU,aun:"AE",tu:YEAR,tun:"Jahre",amin:.2,amax:40,col:"#ffcc33",
+  obj:[["Merkur",.387,.206],["Venus",.723,.007],["Erde",1,.017],["Mars",1.524,.093],["Jupiter",5.203,.049],["Saturn",9.537,.054],["Halleyscher Komet",17.8,.967]],def:2},
+ jupiter:{n:"Jupiter",M:1.898e27,au:1e6,aun:"Tsd. km",tu:DAY,tun:"Tage",amin:150,amax:3000,col:"#d9b38c",
+  obj:[["Io",421.7,.004],["Europa",671.0,.009],["Ganymed",1070.4,.001],["Kallisto",1882.7,.007]],def:0},
+ erde:{n:"Erde",M:5.972e24,au:1e6,aun:"Tsd. km",tu:DAY,tun:"Tage",amin:6.6,amax:500,col:"#3d7fd6",
+  obj:[["ISS",6.79,.0005],["GPS-Satellit",26.56,.01],["geostationärer Satellit",42.164,0],["Mond",384.4,.055]],def:3}};
+const PCOL=["#9fb3c8","#f0c27b","#4c9be8","#e0674a","#d9b38c","#e8d08f","#cfd8dc","#a3e3ff"];
+const PS={cen:"sonne",i:2,a:1,e:.017,Man:0,run:true,keep:[],dtf:.1,others:{}};
+const pT_=(a,c)=>2*Math.PI*Math.sqrt((a*c.au)**3/(GRAV*c.M));/* s */
+const pC=canv("pC",pDraw),pG=canv("pG",pGraph);let pReady=false;
+const pA2v=a=>{const c=CEN[PS.cen];return 1000*Math.log(a/c.amin)/Math.log(c.amax/c.amin)},pV2a=v=>{const c=CEN[PS.cen];return c.amin*(c.amax/c.amin)**(v/1000)};
+const pFmtA=a=>{const c=CEN[PS.cen];return PS.cen=="sonne"?fnum(a,a<10?3:2)+" AE":de(a*1000,4)+" km"};
+function pFmtT(s){const c=CEN[PS.cen];if(PS.cen=="sonne")return s<YEAR?de(s/DAY,3)+" Tage":de(s/YEAR,3)+" Jahre";return s<DAY?de(s/3600,3)+" h":de(s/DAY,4)+" Tage"}
+const pSA=bindRange("pA","pAo",v=>pFmtA(pV2a(v)),v=>{if(!pReady)return;PS.a=pV2a(v);pOwn()});
+const pSE=bindRange("pE","pEo",v=>fnum(v,2),v=>{if(!pReady)return;PS.e=v;pOwn()});
+bindRange("pDt","pDto",v=>v+" % der Umlaufzeit",v=>{PS.dtf=v/100;PS.keep=[]});
+bindRange("pS","pSo",v=>{PS.sec=40*.05**(v/100);return"ein Umlauf in "+de(PS.sec,2)+" s"},()=>{});
+$("#p2").onchange=e=>{$("#p2box").hidden=!e.target.checked;PS.keep=[]};
+$("#pKeep").onclick=()=>{if(PS.keep.length>=4)PS.keep.shift();PS.keep.push(PS.Man)};$("#pKeepC").onclick=()=>PS.keep=[];
+$("#pGo").onclick=()=>{PS.run=!PS.run;$("#pGo").textContent=PS.run?"Pause":"Weiter"};
+function pOwn(){$("#pObj").value="x";PS.i=-1;PS.keep=[];pUpd()}
+function pFill(){const c=CEN[PS.cen];$("#pObj").innerHTML=c.obj.map((o,i)=>`<option value="${i}">${o[0]}</option>`).join("")+`<option value="x">eigene Bahn</option>`}
+function pPick(i){const c=CEN[PS.cen];PS.i=i;PS.a=c.obj[i][1];PS.e=c.obj[i][2];PS.Man=0;PS.keep=[];$("#pObj").value=i;pSA(pA2v(PS.a));$("#pAo").textContent=pFmtA(PS.a);pSE(PS.e);pUpd()}
+$("#pObj").onchange=()=>{const v=$("#pObj").value;if(v=="x")pOwn();else pPick(+v)};
+const pCS=seg("pCen",v=>pCen(v));
+function pCen(v){PS.cen=v;pCS(v);pFill();PS.others={};pPick(CEN[v].def);$("#pT").innerHTML=pTable()}
+function kepE(M,e){M=((M%(2*Math.PI))+2*Math.PI)%(2*Math.PI);let E=e>.8?Math.PI:M;for(let i=0;i<40;i++){const d=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));E-=d;if(Math.abs(d)<1e-12)break}return E}
+function pPos(a,e,M){const E=kepE(M,e),b=a*Math.sqrt(1-e*e);return{x:a*(Math.cos(E)-e),y:b*Math.sin(E),E,vx:-a*Math.sin(E),vy:b*Math.cos(E)}}
+function pStep(dt){if(!PS.run)return;const c=CEN[PS.cen],T=pT_(PS.a,c),k=T/PS.sec;PS.Man+=2*Math.PI*dt/PS.sec;
+ c.obj.forEach((o,i)=>{PS.others[i]=(PS.others[i]||0)+2*Math.PI*dt*k/pT_(o[1],c)})}
+function pDraw(o){const x=o.x,w=o.w,h=o.h,c=CEN[PS.cen];x.clearRect(0,0,w,h);
+ for(let i=0;i<80;i++){x.fillStyle="rgba(255,255,255,"+(.2+.4*((i*13)%7)/7)+")";x.fillRect(((i*137.5)%360)/360*w,((i*61)%97)/97*h,1.2,1.2)}
+ const a=PS.a,e=PS.e,b=a*Math.sqrt(1-e*e);let xl=-a*(1+e),xr=a*(1-e),yb=b;
+ if($("#pAll").checked)c.obj.forEach(ob=>{const A=ob[1],E=ob[2];xl=Math.min(xl,-A*(1+E));xr=Math.max(xr,A*(1-E));yb=Math.max(yb,A*Math.sqrt(1-E*E))});
+ const sc=Math.min((w-120)/(xr-xl),(h-60)/(2*yb)),ox=w/2-(xl+xr)/2*sc,oy=h/2+8,X=v=>ox+v*sc,Y=v=>oy-v*sc;
+ const ell=(A,E,cl,lw,dash)=>{const B=A*Math.sqrt(1-E*E);x.strokeStyle=cl;x.lineWidth=lw;x.setLineDash(dash||[]);x.beginPath();x.ellipse(X(-A*E),Y(0),A*sc,B*sc,0,0,7);x.stroke();x.setLineDash([])};
+ if($("#pAll").checked)c.obj.forEach((ob,i)=>{if(i==PS.i)return;ell(ob[1],ob[2],"rgba(255,255,255,.28)",1);const p=pPos(ob[1],ob[2],PS.others[i]||0);x.fillStyle=PCOL[i%PCOL.length];x.beginPath();x.arc(X(p.x),Y(p.y),4,0,7);x.fill();txt(x,ob[0],X(p.x)+6,Y(p.y)-8,{size:11,c:"rgba(255,255,255,.7)"})});
+ /* Flächen */
+ const sector=(M0,M1,fill)=>{x.fillStyle=fill;x.beginPath();x.moveTo(X(0),Y(0));for(let k=0;k<=40;k++){const p=pPos(a,e,M0+(M1-M0)*k/40);x.lineTo(X(p.x),Y(p.y))}x.closePath();x.fill()};
+ if($("#p2").checked){const dM=2*Math.PI*PS.dtf,A=Math.PI*a*b*PS.dtf;
+  PS.keep.forEach((M,i)=>{sector(M-dM,M,["rgba(255,209,102,.45)","rgba(76,201,240,.45)","rgba(181,228,140,.45)","rgba(242,143,216,.45)"][i]);const p=pPos(a,e,M-dM/2);pill(x,"A = "+pArea(A),X(p.x*.55),Y(p.y*.55),{a:"center",size:12,bg:"rgba(0,0,0,.55)",c:"#fff"})});
+  sector(PS.Man-dM,PS.Man,"rgba(255,255,255,.28)");const p=pPos(a,e,PS.Man-dM/2);pill(x,"A = "+pArea(A),X(p.x*.55),Y(p.y*.55),{a:"center",size:12,bg:"rgba(0,0,0,.55)",c:"#fff"})}
+ ell(a,e,"rgba(255,255,255,.85)",2);
+ if($("#p1").checked){x.strokeStyle="rgba(255,255,255,.35)";x.setLineDash([4,4]);x.lineWidth=1;x.beginPath();x.moveTo(X(-a*(1+e)),Y(0));x.lineTo(X(a*(1-e)),Y(0));x.moveTo(X(-a*e),Y(-b));x.lineTo(X(-a*e),Y(b));x.stroke();x.setLineDash([]);
+  x.strokeStyle="#ffd166";x.lineWidth=2;const f2=X(-2*a*e);x.beginPath();x.moveTo(f2-5,Y(0)-5);x.lineTo(f2+5,Y(0)+5);x.moveTo(f2-5,Y(0)+5);x.lineTo(f2+5,Y(0)-5);x.stroke();
+  if(2*a*e*sc>70){txt(x,"2. Brennpunkt (leer)",f2,Y(0)+16,{a:"center",size:11,c:"#ffd166"});txt(x,"Mittelpunkt",X(-a*e),Y(0)-10,{a:"center",size:11,c:"rgba(255,255,255,.55)"})}else txt(x,"Brennpunkte fast in der Mitte",X(-a*e),Y(0)+40,{a:"center",size:11,c:"#ffd166"});
+  if(e>.02){txt(x,"Perihel",X(a*(1-e))+4,Y(0)-10,{size:11,c:"rgba(255,255,255,.75)"});txt(x,"Aphel",X(-a*(1+e))-4,Y(0)-10,{a:"right",size:11,c:"rgba(255,255,255,.75)"})}
+  if(lvl()>1&&e>=.05){const p=pPos(a,e,PS.Man);x.strokeStyle="rgba(255,209,102,.6)";x.lineWidth=1;x.beginPath();x.moveTo(X(0),Y(0));x.lineTo(X(p.x),Y(p.y));x.lineTo(f2,Y(0));x.stroke();pill(x,"r₁ + r₂ = 2a",X(p.x)+10,Y(p.y)+18,{size:11,bg:"rgba(0,0,0,.5)",c:"#ffd166"})}}
+ /* Zentralkörper */
+ const g=x.createRadialGradient(X(0),Y(0),1,X(0),Y(0),14);g.addColorStop(0,"#fff");g.addColorStop(.4,c.col);g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.beginPath();x.arc(X(0),Y(0),14,0,7);x.fill();
+ txt(x,c.n,X(0),Y(0)+22,{a:"center",size:12,c:"#fff",w:600});
+ const p=pPos(a,e,PS.Man),r=Math.hypot(p.x,p.y);x.fillStyle=PS.i>=0?PCOL[PS.i%PCOL.length]:"#a3e3ff";x.beginPath();x.arc(X(p.x),Y(p.y),6,0,7);x.fill();
+ if($("#pV").checked){const v=pVel(r),L=Math.hypot(p.vx,p.vy),vref=pVel(a*(1-e));const len=18+70*v/vref;arrow(x,X(p.x),Y(p.y),X(p.x)+p.vx/L*len,Y(p.y)-p.vy/L*len,"#ff6b5a",2.5,9);pill(x,de(v/1e3,3)+" km/s",X(p.x)+p.vx/L*len+6,Y(p.y)-p.vy/L*len,{size:12,bg:"rgba(0,0,0,.55)",c:"#fff"})}
+ pill(x,(PS.i>=0?c.obj[PS.i][0]:"eigene Bahn")+" um "+c.n,10,16,{size:12,bg:"rgba(0,0,0,.45)",c:"#fff"})}
+function pArea(A){return PS.cen=="sonne"?de(A,3)+" AE²":sci(A*1e12,3)+" km²"}
+function pVel(r){const c=CEN[PS.cen];return Math.sqrt(GRAV*c.M*(2/(r*c.au)-1/(PS.a*c.au)))}
+function pTable(){const c=CEN[PS.cen];return`<table><tr><th>Körper</th><th class="n">a</th><th class="n">T</th><th class="n">T²/a³</th></tr>`+c.obj.map(o=>{const T=pT_(o[1],c)/c.tu;return`<tr><td>${o[0]}</td><td class="n">${fnum(o[1],o[1]<10?3:1)}</td><td class="n">${fnum(T,T<10?3:1)}</td><td class="n">${PS.cen=="sonne"?fnum(T*T/o[1]**3,3):sci(T*T/o[1]**3,3)}</td></tr>`}).join("")+`</table><p class="note" style="margin:4px 8px">a in ${c.aun}, T in ${c.tun}</p>`}
+function pGraph(o){const c=CEN[PS.cen];const P=c.obj.map(ob=>[Math.log10(ob[1]),Math.log10(pT_(ob[1],c)/c.tu)]);const me=[Math.log10(PS.a),Math.log10(pT_(PS.a,c)/c.tu)];
+ const xs=[...P.map(p=>p[0]),me[0]],ys=[...P.map(p=>p[1]),me[1]];const x0=Math.min(...xs)-.15,x1=Math.max(...xs)+.15,k=Math.log10(pT_(1,c)/c.tu);
+ chart(o,{x0,x1,y0:Math.min(...ys)-.25,y1:Math.max(...ys)+.25,xl:"große Halbachse a in "+c.aun+" (log.)",yl:"T in "+c.tun+" (log.)",xf:v=>de(10**v,2),yf:v=>de(10**v,2),
+  series:[{fn:v=>k+1.5*v,c:"--mut",dash:[5,4]},{pts:P,c:"--acc",r:5},{pts:[me],c:"--hot",r:4}],
+  after:(x,X,Y)=>c.obj.forEach((ob,i)=>txt(x,ob[0],X(P[i][0])+7,Y(P[i][1])+9,{size:11,c:col("--mut")}))})}
+function pUpd(){if(!pReady)return;const c=CEN[PS.cen],T=pT_(PS.a,c),r=Math.hypot(pPos(PS.a,PS.e,PS.Man).x,pPos(PS.a,PS.e,PS.Man).y);
+ kpi("pK",[["große Halbachse a",pFmtA(PS.a)],["Exzentrizität e",fnum(PS.e,3)],["Umlaufzeit T",pFmtT(T)],["Abstand jetzt",pFmtA(r)],["Tempo jetzt",de(pVel(r)/1e3,3)+" km/s"],
+  lvl()>1&&["v im Perihel",de(pVel(PS.a*(1-PS.e))/1e3,3)+" km/s"],lvl()>1&&["v im Aphel",de(pVel(PS.a*(1+PS.e))/1e3,3)+" km/s"],
+  lvl()>1&&["T² / a³",PS.cen=="sonne"?fnum((T/YEAR)**2/PS.a**3,3)+" a²/AE³":sci((T/DAY)**2/(PS.a*1000)**3,3)+" d²/km³"]]);pG.redraw()}
+LVLCB.push(()=>{if(lvl()<3&&PS.cen!="sonne")pCen("sonne");pUpd()});
+mkCheck("pChk",[{lv:3,label:"Masse des Zentralkörpers M = 4π² a³ / (G T²) – aus den Daten des gewählten Körpers",unit:"kg (z. B. 2e30)",tol:[.02,.08],
+ truth:()=>PS.i>=0?CEN[PS.cen].M:null,none:"Wähle einen echten Himmelskörper aus der Liste.",show:()=>{if(PS.i<0)return"Wähle einen echten Himmelskörper aus der Liste.";const c=CEN[PS.cen],a=PS.a*c.au,T=pT_(PS.a,c);return`M = 4π² · (${sci(a,4)} m)³ / (6,674·10⁻¹¹ · (${sci(T,4)} s)²) ≈ ${sci(c.M,4)} kg`}}]);
+tasks("kepler",[
+ {l:1,h:"Wo steht die Sonne?",p:"Wähle den Halleyschen Kometen. Steht die Sonne in der Mitte der Ellipse? Beschreibe, wo sie steht.",set:()=>{pCen("sonne");pPick(6);$("#p1").checked=true}},
+ {l:1,h:"Schnell und langsam",p:"Schalte den Geschwindigkeitspfeil ein und beobachte den Kometen. Wo ist er am schnellsten, wo am langsamsten?",set:()=>{pCen("sonne");pPick(6);$("#pV").checked=true}},
+ {l:1,h:"Fast ein Kreis",p:"Wähle die Erde. Ist ihre Bahn eine Ellipse? Erhöhe die Exzentrizität langsam und beobachte, wie sich die Bahn verändert.",set:()=>{pCen("sonne");pPick(2)}},
+ {l:2,h:"Flächensatz prüfen",p:"Wähle Merkur oder eine eigene Bahn mit e = 0,6. Halte eine Fläche in Sonnennähe und eine in Sonnenferne fest. Vergleiche Form und Größe.",set:()=>{pCen("sonne");pPick(0);PS.e=.6;pSE(.6);pOwn();$("#p2").checked=true;$("#p2box").hidden=false}},
+ {l:2,h:"T² = a³",p:"Prüfe mit der Tabelle, dass T²/a³ für alle Planeten gleich ist. Wie lange bräuchte ein Planet mit a = 4 AE für einen Umlauf? Stelle ihn ein und prüfe.",set:()=>{pCen("sonne");pPick(3)}},
+ {l:2,h:"Innen schneller",p:"Lass alle Planeten mitlaufen. Welche Planeten überholen die anderen? Wie oft umrundet Merkur die Sonne, während die Erde es einmal tut?",set:()=>{pCen("sonne");pPick(2);$("#pAll").checked=true}},
+ {l:3,h:"Jupiter wiegen",p:"Wähle Jupiter und seinen Mond Io. Bestimme aus a und T die Masse des Jupiter. Vergleiche mit der Masse der Erde.",set:()=>{pCen("jupiter");pPick(0)}},
+ {l:3,h:"Die Erde mit dem Mond wiegen",p:"Bestimme die Masse der Erde aus der Bahn des Mondes. Prüfe mit der ISS: Ergibt sich dieselbe Masse?",set:()=>{pCen("erde");pPick(3)}}]);
+pFill();pReady=true;pPick(2);$("#pT").innerHTML=pTable();
+
+/* ===================== Station: Gezeiten ===================== */
+const TSID=23.9345,TMOON=27.3217*24,DM0=3.844e8,MM=7.342e22,MSUN=1.989e30,DSUN=1.496e11,AM0=.535,AS0=.246;
+const ZS={t:0,run:true,arr:2,sun:false,ex:true,df:1,warp:1.5,tr:[],hw:[],win:3,lastS:-1};
+const zPhi=t=>2*Math.PI*t/TSID+Math.PI*.5,zMoon=t=>2*Math.PI*t/TMOON+Math.PI*.15;
+function zLevel(th,t){/* Pegel in m bei Länge th (Winkel im Raum) */const m=zMoon(t);let z=AM0/ZS.df**3*(Math.cos(th-m)**2-1/3);if(ZS.sun)z+=AS0*(Math.cos(th)**2-1/3);return z}
+const zC=canv("zC",zDraw),zG=canv("zG",zGraph);
+bindRange("zS","zSo",v=>{ZS.warp=.2*10**(v/100*2.2);return"1 s ≙ "+(ZS.warp<1?de(ZS.warp*60,2)+" min":de(ZS.warp,2)+" h")},()=>{});
+bindRange("zD","zDo",v=>fx(v,2)+" × ("+de(DM0/1e3*v,3)+" km)",v=>{ZS.df=v;zUpd()});
+const zAS=seg("zArr",v=>{ZS.arr=+v});seg("zWin",v=>{ZS.win=+v;zG.redraw()});
+$("#zSun").onchange=e=>{ZS.sun=e.target.checked;zUpd()};$("#zEx").onchange=e=>ZS.ex=e.target.checked;
+$("#zGo").onclick=()=>{ZS.run=!ZS.run;$("#zGo").textContent=ZS.run?"Pause":"Weiter"};
+$("#zRe").onclick=()=>zReset();
+function zReset(){ZS.t=0;ZS.tr=[];ZS.hw=[];ZS.lastS=-1;zUpd()}
+function zStep(dt){if(!ZS.run)return;let T=dt*ZS.warp;while(T>0){const h=Math.min(T,.05);ZS.t+=h;T-=h;
+ if(ZS.t-ZS.lastS>=.1){ZS.lastS=ZS.t;const z=zLevel(zPhi(ZS.t),ZS.t);ZS.tr.push([ZS.t,z]);const n=ZS.tr.length;
+  if(n>3&&ZS.tr[n-2][1]>ZS.tr[n-3][1]&&ZS.tr[n-2][1]>=z){ZS.hw.push(ZS.tr[n-2][0]);if(ZS.hw.length>200)ZS.hw.shift()}
+  if(n>9000)ZS.tr.splice(0,n-9000)}}}
+function zAcc(px,py,t,sun){/* Beschleunigung durch Mond (+Sonne) am Ort (px,py) in m */const m=zMoon(t),D=DM0*ZS.df,mx=D*Math.cos(m),my=D*Math.sin(m);let dx=mx-px,dy=my-py,r=Math.hypot(dx,dy),k=GRAV*MM/r**3;let ax=k*dx,ay=k*dy;
+ if(sun){dx=DSUN-px;dy=-py;r=Math.hypot(dx,dy);k=GRAV*MSUN/r**3;ax+=k*dx;ay+=k*dy}return[ax,ay]}
+function zDraw(o){const x=o.x,w=o.w,h=o.h,t=ZS.t;x.clearRect(0,0,w,h);const cx=w*.42,cy=h/2,R=Math.min(w,h)*.17;
+ /* Sonnenlicht */
+ for(let i=0;i<5;i++){const y=h*(.15+.175*i);arrow(x,w-8,y,w-46,y,"rgba(255,214,102,.75)",2,8)}txt(x,"Sonnenlicht",w-10,h*.08,{a:"right",size:12,c:"#ffd166",w:600});
+ /* Mondbahn & Mond */
+ const m=zMoon(t),Dp=Math.min(w-cx-70,cx-30,h/2-26)*Math.min(1,.62+.38*(ZS.df-.5)/1.5)/1;const mx=cx+Dp*Math.cos(m),my=cy-Dp*Math.sin(m);
+ x.strokeStyle="rgba(255,255,255,.18)";x.setLineDash([3,5]);x.beginPath();x.arc(cx,cy,Dp,0,7);x.stroke();x.setLineDash([]);
+ const mr=R*.27;x.fillStyle="#2b2e36";x.beginPath();x.arc(mx,my,mr,0,7);x.fill();x.fillStyle="#d9d9d4";x.beginPath();x.arc(mx,my,mr,-Math.PI/2,Math.PI/2);x.fill();
+ txt(x,"Mond",mx,my+mr+12,{a:"center",size:12,c:"#ddd",w:600});
+ /* Wasser */
+ const k=ZS.ex?R*.32/AM0:R/6.371e6;x.fillStyle="rgba(60,140,230,.75)";x.beginPath();for(let i=0;i<=180;i++){const a=i/180*2*Math.PI,r=R*1.06+k*(zLevel(a,t)+.18);i?x.lineTo(cx+r*Math.cos(a),cy-r*Math.sin(a)):x.moveTo(cx+r*Math.cos(a),cy-r*Math.sin(a))}x.closePath();x.fill();
+ /* Erde (Land) mit Kontinenten, dreht sich */
+ const ph=zPhi(t);x.fillStyle="#2a5d8f";x.beginPath();x.arc(cx,cy,R*1.02,0,7);x.fill();
+ x.save();x.beginPath();x.arc(cx,cy,R*1.02,0,7);x.clip();x.fillStyle="#6b8f4e";for(const [a,d,s] of[[0,.6,.24],[1.9,.55,.28],[3.6,.62,.2],[4.9,.3,.16]]){const A=a+ph-Math.PI*.5;x.beginPath();x.arc(cx+R*d*Math.cos(A),cy-R*d*Math.sin(A),R*s,0,7);x.fill()}
+ x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.arc(cx,cy,R*1.03,Math.PI/2,Math.PI*1.5);x.fill();x.restore();
+ x.fillStyle="#f2f2f2";x.beginPath();x.arc(cx,cy,3,0,7);x.fill();txt(x,"N",cx+5,cy-6,{size:10,c:"#eee"});
+ /* Hafenstadt */
+ const hr=R*1.06+k*(zLevel(ph,t)+.18);x.fillStyle="#ff5a4a";x.beginPath();x.arc(cx+R*1.02*Math.cos(ph),cy-R*1.02*Math.sin(ph),5,0,7);x.fill();
+ x.strokeStyle="#ff5a4a";x.lineWidth=2;x.beginPath();x.moveTo(cx+R*1.02*Math.cos(ph),cy-R*1.02*Math.sin(ph));x.lineTo(cx+(hr+10)*Math.cos(ph),cy-(hr+10)*Math.sin(ph));x.stroke();
+ pill(x,"Hafen",cx+(hr+14)*Math.cos(ph)+(Math.cos(ph)<0?-50:4),cy-(hr+14)*Math.sin(ph),{size:11,bg:"rgba(0,0,0,.5)",c:"#fff"});
+ /* Pfeile */
+ if(ZS.arr){const Re=6.371e6,pts=[];for(let i=0;i<16;i++){const a=i/16*2*Math.PI;pts.push([Math.cos(a),Math.sin(a)])}for(let i=0;i<8;i++){const a=i/8*2*Math.PI+.39;pts.push([.55*Math.cos(a),.55*Math.sin(a)])}pts.push([0,0]);
+  const a0=zAcc(0,0,t,ZS.sun),ref=Math.hypot(...a0),tref=2*GRAV*MM*Re/DM0**3;
+  for(const [u,v] of pts){const a=zAcc(u*Re,v*Re,t,ZS.sun);let ax,ay,L;if(ZS.arr==1){ax=a[0]/ref*R*.4;ay=a[1]/ref*R*.4}else{ax=(a[0]-a0[0])/tref*R*.3;ay=(a[1]-a0[1])/tref*R*.3}
+   if(Math.hypot(ax,ay)>1.5)arrow(x,cx+u*R,cy-v*R,cx+u*R+ax,cy-v*R-ay,ZS.arr==1?"#ffd166":"#ff8fa3",2,7)}
+  pill(x,ZS.arr==1?"Pfeile: Anziehung"+(ZS.sun?" durch Mond und Sonne":" durch den Mond"):"Pfeile: Gezeitenkraft (Unterschied zum Erdmittelpunkt)",10,h-16,{size:12,bg:"rgba(0,0,0,.5)",c:"#fff"})}
+ const d=Math.floor(t/24),hh=t%24;pill(x,"Tag "+(d+1)+", "+String(Math.floor(hh)).padStart(2,"0")+":"+String(Math.floor(hh%1*60)).padStart(2,"0"),10,16,{size:13,bg:"rgba(0,0,0,.5)",c:"#fff"});
+ if(!ZS.ex)pill(x,"maßstabsgetreu: Flutberge unsichtbar flach",10,40,{size:12,bg:"rgba(0,0,0,.5)",c:"#fff"})}
+function zPhase(){let a=((zMoon(ZS.t))%(2*Math.PI)+2*Math.PI)%(2*Math.PI)/(2*Math.PI);const N=["Neumond","zunehmende Sichel","zunehmender Halbmond","zunehmender Mond","Vollmond","abnehmender Mond","abnehmender Halbmond","abnehmende Sichel"];return N[Math.round(a*8)%8]}
+function zGraph(o){const W=ZS.win*24,t1=Math.max(ZS.t,W),t0=t1-W,dd=ZS.win>3;const P=ZS.tr.filter(p=>p[0]>=t0).map(p=>[dd?p[0]/24:p[0],p[1]*100]);
+ chart(o,{x0:dd?t0/24:t0,x1:dd?t1/24:t1,y0:-50,y1:60,xl:dd?"Zeit in Tagen":"Zeit in Stunden",yl:"Pegel in cm",sx:dd?5:12,xf:v=>de(v,3),
+  series:[{pts:P,line:true,c:"--acc"}],extra:(x,X,Y)=>{x.strokeStyle=col("--grid");x.beginPath();x.moveTo(X(dd?t0/24:t0),Y(0));x.lineTo(X(dd?t1/24:t1),Y(0));x.stroke();if(!dd)for(const t of ZS.hw)if(t>=t0){x.strokeStyle=alpha(col("--hot"),.5);x.setLineDash([3,3]);x.beginPath();x.moveTo(X(t),Y(-50));x.lineTo(X(t),Y(60));x.stroke();x.setLineDash([])}}})}
+const zClock=t=>{const d=Math.floor(t/24),h=t%24;return"Tag "+(d+1)+", "+String(Math.floor(h)).padStart(2,"0")+":"+String(Math.floor(h%1*60)).padStart(2,"0")};
+function zUpd(){const z=zLevel(zPhi(ZS.t),ZS.t),n=ZS.hw.length,dh=n>1?ZS.hw[n-1]-ZS.hw[n-2]:null;let hub=null;const rec=ZS.tr.filter(p=>p[0]>ZS.t-24.84);if(ZS.t>25&&rec.length){const v=rec.map(p=>p[1]);hub=Math.max(...v)-Math.min(...v)}
+ const Re=6.371e6,am=2*GRAV*MM*Re/(DM0*ZS.df)**3,as=2*GRAV*MSUN*Re/DSUN**3;
+ kpi("zK",[["Pegel im Hafen",fnum(z*100,0)+" cm"],["letztes Hochwasser",n?zClock(ZS.hw[n-1]).replace(/^Tag \d+, /,"")+" Uhr":"–"],["Abstand zum vorigen",dh?Math.floor(dh)+" h "+String(Math.round(dh%1*60)).padStart(2,"0")+" min":"–"],["Mondphase",zPhase()],
+  lvl()>1&&["Tidenhub (letzter Tag)",hub!=null?fnum(hub*100,0)+" cm":"–"],lvl()>2&&["Gezeitenbeschl. Mond",sci(am,3)+" m/s²"],lvl()>2&&["Gezeitenbeschl. Sonne",sci(as,3)+" m/s²"],lvl()>2&&["Verhältnis Sonne/Mond",fnum(as/am,2)]])}
+LVLCB.push(zUpd);
+tasks("gezeiten",[
+ {l:1,h:"Zwei Flutberge",p:"Beobachte die Erde einen Tag lang. Wie oft ist im Hafen Flut, wie oft Ebbe? Wo liegen die beiden Flutberge im Vergleich zum Mond?",set:()=>{zReset();$("#zSun").checked=false;ZS.sun=false}},
+ {l:1,h:"Gezeitenkraft",p:"Vergleiche die Pfeile „Anziehung durch den Mond“ und „Gezeitenkraft“. Warum zeigen die Gezeitenpfeile auf der mondabgewandten Seite vom Mond weg?",set:()=>{ZS.arr=1;zAS(1)}},
+ {l:1,h:"Jeden Tag später",p:"Lies die Zeiten der Hochwasser ab. Um wie viel später kommt die Flut jeden Tag? Woran liegt das?",set:()=>{zReset()}},
+ {l:2,h:"Springflut und Nippflut",p:"Schalte die Sonne dazu und schau dir die letzten 30 Tage an. Bei welcher Mondphase ist der Tidenhub am größten, bei welcher am kleinsten?",set:()=>{zReset();$("#zSun").checked=true;ZS.sun=true;ZS.win=30;$$("#zWin button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v=="30"));$("#zS").value=85;$("#zS").dispatchEvent(new Event("input"))}},
+ {l:2,h:"12 Stunden 25 Minuten",p:"Bestimme mit dem Diagramm möglichst genau die Zeit zwischen zwei Hochwassern. Berechne daraus, wie lange es dauert, bis der Mond wieder an derselben Stelle am Himmel steht.",set:()=>{zReset();$("#zSun").checked=false;ZS.sun=false}},
+ {l:3,h:"Die dritte Potenz",p:"Verdopple den Mondabstand. Um welchen Faktor wird der Tidenhub kleiner? Vergleiche mit 1/d² für die Anziehung selbst.",set:()=>{$("#zD").value=2;$("#zD").dispatchEvent(new Event("input"));zReset()}},
+ {l:3,h:"Mond gegen Sonne",p:"Die Sonne zieht die Erde etwa 180-mal stärker an als der Mond. Warum erzeugt sie trotzdem nur etwa halb so starke Gezeiten? Rechne mit a = 2GMR/d³ nach.",set:()=>{ZS.arr=1;zAS(1);$("#zSun").checked=true;ZS.sun=true;zUpd()}}]);
+zUpd();
+
+/* ===================== Station: Corioliskraft ===================== */
+const OMEGA_E=7.2921e-5;
+const CS={mode:"kar",rpm:8,who:"mitte",v:4,aim:0,alpha:0,balls:[],slow:false,forces:true,
+ lat:48.2,fwarp:1400,frun:true,ft:0,psi:0,strokes:[],sw:0,
+ wt:"T",wlat:48,wfr:true,wnoE:false,wwarp:3000,parts:[]};
+const RK=4;
+const cOm=()=>CS.rpm*2*Math.PI/60;
+const cvA=canv("cA",o=>cDrawKar(o,false)),cvB=canv("cB",o=>cDrawKar(o,true)),cvF=canv("cF",cDrawFou),cvW=canv("cW",cDrawWind);
+bindRange("cO","cOo",v=>v==0?"steht still":Math.abs(v)+" U/min "+(v>0?"↺":"↻"),v=>{CS.rpm=v;cUpd()});
+const cWS_=seg("cWho",v=>{CS.who=v;cUpd()});
+bindRange("cV","cVo",v=>fx(v,1)+" m/s",v=>CS.v=v);
+const cDS=bindRange("cD","cDo",v=>(v>0?"+":"")+v+"°",v=>CS.aim=v);
+$("#cThrow").onclick=()=>cThrow();$("#cClr").onclick=()=>{CS.balls=[];cUpd()};
+$("#cF2").onchange=e=>CS.forces=e.target.checked;$("#cSlow").onchange=e=>CS.slow=e.target.checked;
+function rot(p,a){const c=Math.cos(a),s=Math.sin(a);return[c*p[0]-s*p[1],s*p[0]+c*p[1]]}
+function cThrower(){return CS.who=="mitte"?[0,0]:[-RK,0]}
+function cThrow(){const w=cOm(),P0r=cThrower(),dir=CS.aim*Math.PI/180;const vr=[CS.v*Math.cos(dir),CS.v*Math.sin(dir)];
+ const P0=rot(P0r,CS.alpha),vi0=rot(vr,CS.alpha),V=[vi0[0]-w*P0[1],vi0[1]+w*P0[0]];
+ CS.balls.push({P0,V,a0:CS.alpha,t:0,ti:[P0],tr:[P0r],done:false,w,who:CS.who});if(CS.balls.length>5)CS.balls.shift();cUpd()}
+function cStepKar(dt){const s=dt/(CS.slow?4:1),w=cOm();CS.alpha+=w*s;
+ for(const b of CS.balls){if(b.done)continue;b.t+=s;const P=[b.P0[0]+b.V[0]*b.t,b.P0[1]+b.V[1]*b.t];const Pr=rot(P,-(b.a0+b.w*b.t));
+  b.ti.push(P);b.tr.push(Pr);const r=Math.hypot(...P);
+  if(b.miss==null&&r>=RK&&(b.who=="mitte"||b.t>.1)){const ang=Math.atan2(Pr[1],Pr[0]);b.miss=RK*ang;b.tf=b.t;cUpd()}
+  if(r>RK*1.35||b.t>8)b.done=true}}
+function cDrawKar(o,rotating){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const sc=Math.min(w,h)/2/(RK*1.4),cx=w/2,cy=h/2;
+ const view=rotating?-CS.alpha:0;/* Drehung, mit der Weltkoordinaten gezeichnet werden */
+ const T=(p,a)=>{const q=rot(p,a);return[cx+q[0]*sc,cy-q[1]*sc]};
+ /* Umgebung */
+ x.fillStyle=isDark()?"#1c2a1c":"#cfe3c2";x.fillRect(0,0,w,h);
+ for(const [a,d,k] of[[.3,1.25,"tree"],[1.4,1.3,"tree"],[2.4,1.22,"house"],[3.6,1.3,"tree"],[4.7,1.25,"tree"],[5.5,1.32,"bench"]]){const [X,Y]=T([RK*d*Math.cos(a),RK*d*Math.sin(a)],view);
+  if(k=="tree"){x.fillStyle="#5b8c3a";x.beginPath();x.arc(X,Y,sc*.35,0,7);x.fill();x.fillStyle="#3e6b26";x.beginPath();x.arc(X+sc*.08,Y-sc*.08,sc*.2,0,7);x.fill()}
+  else if(k=="house"){x.save();x.translate(X,Y);x.rotate(-(view+a));x.fillStyle="#b5654a";x.fillRect(-sc*.4,-sc*.3,sc*.8,sc*.6);x.restore()}
+  else{x.save();x.translate(X,Y);x.rotate(-(view+a));x.fillStyle="#8a6a45";x.fillRect(-sc*.35,-sc*.1,sc*.7,sc*.2);x.restore()}}
+ /* Karussell */
+ const disk=rotating?0:CS.alpha;const [dx,dy]=[cx,cy];x.fillStyle=isDark()?"#3a3f4a":"#e8dcc4";x.beginPath();x.arc(dx,dy,RK*sc,0,7);x.fill();x.strokeStyle=isDark()?"#7a8494":"#9a8a6a";x.lineWidth=2;x.stroke();
+ for(let i=0;i<8;i++){const a=disk+i*Math.PI/4;x.strokeStyle=i%2?"rgba(150,120,80,.35)":"rgba(190,60,60,.45)";x.lineWidth=i%2?2:5;x.beginPath();x.moveTo(dx,dy);x.lineTo(dx+RK*sc*Math.cos(a),dy-RK*sc*Math.sin(a));x.stroke()}
+ /* Kinder (rotieren mit der Scheibe) */
+ const kid=(p,c,lab)=>{const [X,Y]=T(p,disk);x.fillStyle=c;x.beginPath();x.arc(X,Y,sc*.22,0,7);x.fill();x.fillStyle="#f1c9a5";x.beginPath();x.arc(X,Y,sc*.11,0,7);x.fill();txt(x,lab,X,Y+sc*.38,{a:"center",size:11,w:700})};
+ kid(cThrower(),"#3b6fd8","wirft");kid([RK,0],"#e07b28","Freund");
+ /* Bälle */
+ const cols=["#d7301f","#7b2cbf","#0a9396","#bb3e03","#555"];
+ CS.balls.forEach((b,i)=>{const tr=rotating?b.tr:b.ti;x.strokeStyle=cols[i%5];x.lineWidth=2.5;x.beginPath();tr.forEach((p,k)=>{const [X,Y]=T(p,0);k?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
+  const p=tr[tr.length-1],[X,Y]=T(p,0);x.fillStyle=cols[i%5];x.beginPath();x.arc(X,Y,6,0,7);x.fill()});
+ /* Scheinkräfte */
+ const b=CS.balls[CS.balls.length-1];if(rotating&&b&&!b.done&&lvl()>1&&CS.forces&&b.w){const w=b.w,P=[b.P0[0]+b.V[0]*b.t,b.P0[1]+b.V[1]*b.t],th=b.a0+w*b.t,p=rot(P,-th),v=rot([b.V[0]+w*P[1],b.V[1]-w*P[0]],-th);
+  const ac=[2*w*v[1],-2*w*v[0]],az=[w*w*p[0],w*w*p[1]];const [X,Y]=T(p,0);
+  const L=a=>{const m=Math.hypot(...a),l=Math.min(110,m*sc*.35);return m?[a[0]/m*l,a[1]/m*l]:[0,0]},A=L(ac),Z=L(az);
+  arrow(x,X,Y,X+A[0],Y-A[1],"#2563eb",3,9);arrow(x,X,Y,X+Z[0],Y-Z[1],"#ea580c",3,9);
+  pill(x,"Corioliskraft",X+A[0]+4,Y-A[1],{size:11,c:"#2563eb"});pill(x,"Zentrifugalkraft",X+Z[0]+4,Y-Z[1]+16,{size:11,c:"#ea580c"})}
+ pill(x,rotating?"mitdrehende Kamera":"ruhende Kamera",8,14,{size:12})}
+/* ---------- Foucault ---------- */
+const cLS=bindRange("cL","cLo",v=>fnum(Math.abs(v),1)+"° "+(v>0?"N":v<0?"S":""),v=>{CS.lat=v;cUpd()});
+$("#cLoc").onchange=()=>{const v=$("#cLoc").value;if(v!="x"){CS.lat=+v;cLS(+v);cFRe()}};
+$("#cL").addEventListener("input",()=>$("#cLoc").value="x");
+bindRange("cFS","cFSo",v=>{CS.fwarp=60*10**(v/100*2.5);const m=CS.fwarp/60;return"1 s ≙ "+(m<90?de(m,2)+" min":de(m/60,2)+" h")},()=>{});
+$("#cFGo").onclick=()=>{CS.frun=!CS.frun;$("#cFGo").textContent=CS.frun?"Pause":"Weiter"};
+function cFRe(){CS.ft=0;CS.psi=0;CS.strokes=[];cUpd()}$("#cFRe").onclick=cFRe;
+function cStepFou(dt){if(!CS.frun)return;const s=dt*CS.fwarp;CS.ft+=s;CS.psi=-OMEGA_E*Math.sin(CS.lat*Math.PI/180)*CS.ft;CS.sw+=dt;
+ if(CS.sw>=1){CS.sw-=1;CS.strokes.push(CS.psi);if(CS.strokes.length>500)CS.strokes.shift()}}
+function cDrawFou(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const cx=w/2,cy=h/2+6,R=Math.min(w,h)*.4;
+ x.fillStyle=isDark()?"#3b3326":"#efe4cc";x.beginPath();x.arc(cx,cy,R*1.08,0,7);x.fill();x.strokeStyle=col("--mut");x.lineWidth=1;x.stroke();
+ for(let i=0;i<72;i++){const a=i*5*Math.PI/180,l=i%18==0?14:i%2?4:8;x.beginPath();x.moveTo(cx+R*1.08*Math.cos(a),cy-R*1.08*Math.sin(a));x.lineTo(cx+(R*1.08-l)*Math.cos(a),cy-(R*1.08-l)*Math.sin(a));x.stroke()}
+ [["N",Math.PI/2],["O",0],["S",-Math.PI/2],["W",Math.PI]].forEach(([s,a])=>txt(x,s,cx+(R*1.08+12)*Math.cos(a),cy-(R*1.08+12)*Math.sin(a),{a:"center",size:13,w:700,c:col("--mut")}));
+ const n=CS.strokes.length;CS.strokes.forEach((p,i)=>{const a=Math.PI/2+p;x.strokeStyle=alpha(col("--acc"),.08+.5*i/n);x.lineWidth=1.5;x.beginPath();x.moveTo(cx-R*Math.cos(a),cy+R*Math.sin(a));x.lineTo(cx+R*Math.cos(a),cy-R*Math.sin(a));x.stroke()});
+ const a=Math.PI/2+CS.psi,ph=Math.sin(performance.now()/1000*Math.PI)*R*.95;const bx=cx+ph*Math.cos(a),by=cy-ph*Math.sin(a);
+ x.strokeStyle=col("--mut");x.lineWidth=1;x.beginPath();x.moveTo(cx,cy);x.lineTo(bx,by);x.stroke();x.fillStyle="#b08a3e";x.beginPath();x.arc(bx,by,11,0,7);x.fill();x.fillStyle="rgba(255,255,255,.5)";x.beginPath();x.arc(bx-3,by-3,3,0,7);x.fill();
+ x.fillStyle=col("--ink");x.beginPath();x.arc(cx,cy,3,0,7);x.fill();
+ pill(x,"Blick von oben auf den Boden unter dem Pendel",8,14,{size:12})}
+/* ---------- Wind ---------- */
+seg("cHT",v=>{CS.wt=v;cWRe()});
+bindRange("cWL","cWLo",v=>Math.abs(v)+"° "+(v>0?"N":v<0?"S":"(Äquator)"),v=>{CS.wlat=v;cUpd()});
+$("#cWR").onchange=e=>CS.wfr=e.target.checked;$("#cWE").onchange=e=>{CS.wnoE=e.target.checked;cUpd()};
+bindRange("cWS","cWSo",v=>{CS.wwarp=1000*10**(v/100*2);const m=CS.wwarp/60;return"1 s ≙ "+(m<90?de(m,2)+" min":de(m/60,2)+" h")},()=>{});
+const WR=1.5e6;
+function cSpawn(){const a=Math.random()*2*Math.PI,r=CS.wt=="T"?WR*(.85+.12*Math.random()):WR*(.06+.06*Math.random());return{x:r*Math.cos(a),y:r*Math.sin(a),vx:0,vy:0,age:0,tr:[]}}
+function cWRe(){CS.parts=[...Array(60)].map(()=>{const p=cSpawn();p.age=-Math.random()*6e4;return p});cUpd()}$("#cWRe").onclick=cWRe;
+const cWf=()=>CS.wnoE?0:2*OMEGA_E*Math.sin(CS.wlat*Math.PI/180);
+function cStepWind(dt){let T=dt*CS.wwarp;const f=cWf(),k=CS.wfr?4e-5:0,ap=2e-3,sgn=CS.wt=="T"?-1:1;
+ while(T>0){const h=Math.min(T,120);T-=h;for(const p of CS.parts){p.age+=h;if(p.age<0)continue;const r=Math.hypot(p.x,p.y)||1,g=ap*Math.min(1,r/2e5);
+  const ax=sgn*g*p.x/r+f*p.vy-k*p.vx,ay=sgn*g*p.y/r-f*p.vx-k*p.vy;p.vx+=ax*h;p.vy+=ay*h;p.x+=p.vx*h;p.y+=p.vy*h}}
+ for(let i=0;i<CS.parts.length;i++){const p=CS.parts[i];if(p.age<0)continue;p.tr.push([p.x,p.y]);if(p.tr.length>70)p.tr.shift();const r=Math.hypot(p.x,p.y);
+  if((CS.wt=="T"&&r<6e4)||r>WR*1.3||p.age>5*86400)CS.parts[i]=cSpawn()}}
+function cWSense(){let L=0,n=0;for(const p of CS.parts){if(p.age<=0)continue;L+=p.x*p.vy-p.y*p.vx;n++}if(!n||Math.abs(L)/n<5e5)return"keine Drehung";return L>0?"gegen den Uhrzeigersinn":"im Uhrzeigersinn"}
+function cDrawWind(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const cx=w/2,cy=h/2,sc=Math.min(w,h)/2/(WR*1.15);
+ x.fillStyle=isDark()?"#13202e":"#e3eef8";x.fillRect(0,0,w,h);
+ for(let i=1;i<=6;i++){x.strokeStyle=alpha(col("--mut"),.45);x.lineWidth=1;x.beginPath();x.arc(cx,cy,WR*sc*i/6*1.1,0,7);x.stroke();const p=CS.wt=="T"?985+i*5:1040-i*5;txt(x,p+" hPa",cx+WR*sc*i/6*1.1*.71+2,cy-WR*sc*i/6*1.1*.71,{size:10,c:col("--mut")})}
+ txt(x,CS.wt,cx,cy,{a:"center",size:30,w:700,c:CS.wt=="T"?"#d7301f":"#2f62c9"});
+ for(const p of CS.parts){if(p.age<=0||p.tr.length<2)continue;x.strokeStyle=alpha(col("--acc"),.75);x.lineWidth=1.6;x.beginPath();p.tr.forEach((q,i)=>i?x.lineTo(cx+q[0]*sc,cy-q[1]*sc):x.moveTo(cx+q[0]*sc,cy-q[1]*sc));x.stroke();
+  x.fillStyle=col("--acc");x.beginPath();x.arc(cx+p.x*sc,cy-p.y*sc,2.5,0,7);x.fill()}
+ pill(x,(CS.wlat>0?"Nordhalbkugel":CS.wlat<0?"Südhalbkugel":"Äquator")+(CS.wnoE?" · ohne Erddrehung":""),8,14,{size:12});txt(x,"1000 km",14,h-14,{size:11,c:col("--mut")});x.strokeStyle=col("--mut");x.lineWidth=2;x.beginPath();x.moveTo(14,h-24);x.lineTo(14+1e6*sc,h-24);x.stroke()}
+/* ---------- Modus & Kennzahlen ---------- */
+const cMS=seg("cMode",v=>cMode(v));
+function cMode(v){CS.mode=v;cMS(v);$("#cKarF").hidden=v!="kar";$("#cKarC").hidden=v!="kar";$("#cFouF").hidden=v!="fou";$("#cFouC").hidden=v!="fou";$("#cWinF").hidden=v!="wind";$("#cWinC").hidden=v!="wind";if(v=="wind"&&!CS.parts.length)cWRe();cUpd();setTimeout(()=>REG.forEach(o=>o.fit()),10)}
+function cUpd(){if(CS.mode=="kar"){const w=cOm(),b=CS.balls[CS.balls.length-1];let res="–";if(b&&b.miss!=null){const m=b.miss;res=Math.abs(m)<.3?"gefangen!":fnum(Math.abs(m),1)+" m "+(m>0?"links":"rechts")+" vorbei"}
+  kpi("cK",[["Winkelgeschw. ω",fnum(Math.abs(w),2)+" 1/s"],["Tempo am Rand",fnum(Math.abs(w)*RK,1)+" m/s"],["Ergebnis (vom Werfer aus gesehen)",res],
+   lvl()>2&&["Coriolisbeschl. 2ωv",fnum(2*Math.abs(w)*CS.v,1)+" m/s²"],lvl()>2&&["Zentrifugalbeschl. am Rand",fnum(w*w*RK,1)+" m/s²"]])}
+ else if(CS.mode=="fou"){const s=Math.sin(CS.lat*Math.PI/180),per=Math.abs(s)<1e-3?null:2*Math.PI/OMEGA_E/Math.abs(s)/3600;
+  kpi("cK",[["vergangene Zeit",hhmm(CS.ft)],["Drehung der Ebene",fnum(Math.abs(CS.psi)*180/Math.PI%360,1)+"° "+(s>0?"im Uhrzeigersinn":s<0?"gegen den Uhrzeigersinn":"")],["volle Drehung dauert",per?(per<100?fnum(per,1)+" h":"etwa "+de(per/24,2)+" Tage"):"nie (Äquator)"],lvl()>1&&["Drehung pro Stunde",fnum(15.04*Math.abs(s),2)+"°"]])}
+ else{const f=cWf();kpi("cK",[["Drehsinn der Luft",cWSense()],["Ablenkung",f>0?"nach rechts":f<0?"nach links":"keine"],lvl()>2&&["Coriolisparameter f",sci(Math.abs(f),3)+" 1/s"]])}}
+LVLCB.push(cUpd);
+tasks("coriolis",[
+ {l:1,h:"Daneben!",p:"Das Kind in der Mitte wirft den Ball genau auf seinen Freund am Rand. Warum fängt der Freund ihn nicht? Vergleiche beide Kameras.",set:()=>{cMode("kar");CS.balls=[];cWS_("mitte");CS.who="mitte";cDS(0);CS.aim=0;cThrow()}},
+ {l:1,h:"Andersherum",p:"Lass das Karussell im Uhrzeigersinn drehen. Auf welche Seite wird der Ball jetzt abgelenkt?",set:()=>{cMode("kar");$("#cO").value=-8;$("#cO").dispatchEvent(new Event("input"));CS.balls=[];cThrow()}},
+ {l:1,h:"Karussell steht",p:"Halte das Karussell an und wirf. Was siehst du in den beiden Kameras? Was folgt daraus für die Corioliskraft?",set:()=>{cMode("kar");$("#cO").value=0;$("#cO").dispatchEvent(new Event("input"));CS.balls=[];cThrow()}},
+ {l:1,h:"Tiefdruckgebiet",p:"Schau dir an, wie die Luft in ein Tief strömt – auf der Nordhalbkugel, am Äquator und auf der Südhalbkugel. In welche Richtung dreht sich der Wirbel?",set:()=>{cMode("wind");$("#cWL").value=48;$("#cWL").dispatchEvent(new Event("input"));cWRe()}},
+ {l:2,h:"Doch noch treffen",p:"Finde die Zielrichtung, mit der der Ball beim Freund ankommt. Muss man vor oder hinter ihn zielen? Hängt das von der Wurfgeschwindigkeit ab?",set:()=>{cMode("kar");$("#cO").value=8;$("#cO").dispatchEvent(new Event("input"));CS.balls=[]}},
+ {l:2,h:"Foucault in Wien",p:"Wie lange braucht die Schwingungsebene in Wien für eine volle Drehung? Vergleiche mit dem Nordpol und dem Äquator.",set:()=>{cMode("fou");$("#cLoc").value="48.2";CS.lat=48.2;cLS(48.2);cFRe()}},
+ {l:3,h:"Corioliskraft berechnen",p:"Berechne für 8 U/min und einen Wurf mit 4 m/s die Coriolisbeschleunigung 2ωv und vergleiche sie mit g. Bei welcher Drehzahl wäre sie so groß wie g?",set:()=>{cMode("kar");$("#cO").value=8;$("#cO").dispatchEvent(new Event("input"));$("#cV").value=4;$("#cV").dispatchEvent(new Event("input"))}},
+ {l:3,h:"Wind ohne Reibung",p:"Schalte die Reibung ab. In welche Richtung weht der Wind jetzt im Vergleich zu den Isobaren? Erkläre mit dem Gleichgewicht aus Druckkraft und Corioliskraft.",set:()=>{cMode("wind");$("#cWR").checked=false;CS.wfr=false;cWRe()}}]);
+cUpd();
+/* ===================== Schleife ===================== */
+let last=performance.now(),slow=0;
+function loop(now){const dt=clamp((now-last)/1000,0,.05);last=now;uT+=dt;
+ if(cur=="schwere"){gStep(dt);if(GS.drop||GS.jump)gC.redraw()}
+ else if(cur=="gesetz"){if(!$("#nDreh").hidden){tick(DS,dt);dC.redraw();if((slow+=dt)>.3){slow=0;dG.redraw();dUpd()}}}
+ else if(cur=="bahnen"){kStep(dt);kC.redraw();if((slow+=dt)>.3){slow=0;kUpd();if(lvl()>2)kG.redraw()}}
+ else if(cur=="kepler"){pStep(dt);pC.redraw();if((slow+=dt)>.25){slow=0;pUpd()}}
+ else if(cur=="gezeiten"){zStep(dt);zC.redraw();if((slow+=dt)>.3){slow=0;zG.redraw();zUpd()}}
+ else if(cur=="coriolis"){if(CS.mode=="kar"){cStepKar(dt);cvA.redraw();cvB.redraw()}else if(CS.mode=="fou"){cStepFou(dt);cvF.redraw()}else{cStepWind(dt);cvW.redraw()}if((slow+=dt)>.3){slow=0;cUpd()}}
+ requestAnimationFrame(loop)}
+try{const l=localStorage.getItem("gravlvl");if(l)setLvl(l)}catch(e){}
+route();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
