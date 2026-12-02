@@ -113,6 +113,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric
     <button role="tab" data-mode="fahren">Selbst fahren</button>
     <button role="tab" data-mode="momentan">Momentane Änderungsrate</button>
     <button role="tab" data-mode="ableitung">Ableitungsfunktion</button>
+    <button role="tab" data-mode="eigene">Eigene Funktion</button>
   </nav>
   <div class="lvl" role="group" aria-label="Niveau"><button data-lvl="1">Einfach</button><button data-lvl="2">Mittel</button><button data-lvl="3">Anspruchsvoll</button></div>
   <button class="btn" id="bFull">Vollbild</button>
@@ -171,7 +172,10 @@ function axesN(pl,c){const W=pl.x1-pl.x0,H=pl.y1-pl.y0,tx=ticks(pl.xmin,pl.xmax,
 function curve(pl,f,col,w=2.5,a=pl.xmin,b=pl.xmax,dash){if(b<=a)return;ctx.save();ctx.beginPath();ctx.rect(pl.x0,pl.y0-2,pl.x1-pl.x0,pl.y1-pl.y0+4);ctx.clip();
   ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();
   const N=Math.max(2,Math.ceil((pl.X(b)-pl.X(a))/1.5)),span=(pl.ymax-pl.ymin)*20;let pen=false;
-  for(let i=0;i<=N;i++){const x=a+(b-a)*i/N,v=f(x);if(!Number.isFinite(v)||Math.abs(v-pl.ymin)>span){pen=false;continue}const px=pl.X(x),py=pl.Y(v);if(pen)ctx.lineTo(px,py);else{ctx.moveTo(px,py);pen=true}}
+  const H=pl.y1-pl.y0;let pv=0,px0=0,ppy=0;
+  for(let i=0;i<=N;i++){const x=a+(b-a)*i/N,v=f(x);if(!Number.isFinite(v)||Math.abs(v-pl.ymin)>span){pen=false;continue}const px=pl.X(x),py=pl.Y(v);
+    if(pen&&Math.abs(py-ppy)>H){const vm=f((x+px0)/2);if(!Number.isFinite(vm)||vm<Math.min(v,pv)-1e-9||vm>Math.max(v,pv)+1e-9)pen=false}
+    if(pen)ctx.lineTo(px,py);else{ctx.moveTo(px,py);pen=true}pv=v;px0=x;ppy=py}
   ctx.stroke();ctx.restore()}
 function clip(pl,fn){ctx.save();ctx.beginPath();ctx.rect(pl.x0,pl.y0,pl.x1-pl.x0,pl.y1-pl.y0);ctx.clip();fn();ctx.restore()}
 
@@ -663,6 +667,147 @@ function bUpd(){const c=CX[AB.ctx],x=AB.x,k=der(c,x);syncRange('bX',x);setOut('b
   setTxt('bD',AB.reveal?(c.fn?(Math.abs(k)<.005?'Hier ist die Tangente waagrecht: f′(x) = 0.':`f ${k>0?'steigt':'fällt'} hier, also ist f′(x) ${k>0?'positiv':'negativ'}.`):deut(c,x,x,k,true)):'Aufdecken zeigt die Steigungen.')}
 MODES.ableitung={enter(){if(!AB.init){AB.init=true;bLoad(0)}else{bTools();bPanel();renderLib('Versuche: Ableitungsfunktion (7. Klasse)',BP,AB.pi,bLoad)}},panel:bPanel,
   frame(dt){if(AB.play){const c=CX[AB.ctx];AB.x+=dt*(c.x1-c.x0)/7;if(AB.x>=c.x1){AB.x=c.x1;AB.play=false;bTools()}}},draw:bDraw,upd:bUpd,down:bDown,move:bMove,up(){AB.drag=0;AB.paint={}},key(){return false}};
+
+/* =====================================================================
+   STATION 6: EIGENE FUNKTION (beliebiger Term)
+   ===================================================================== */
+const FNS={sin:Math.sin,cos:Math.cos,tan:Math.tan,arcsin:Math.asin,arccos:Math.acos,arctan:Math.atan,sqrt:Math.sqrt,wurzel:Math.sqrt,exp:Math.exp,abs:Math.abs,ln:Math.log,lg:Math.log10,log:Math.log10};
+const NAMES=['arcsin','arccos','arctan','wurzel','sqrt','sin','cos','tan','exp','abs','ln','lg','log','pi','x','a','b','c','e'];
+function tokenize(s){s=s.replace(/²/g,'^2').replace(/³/g,'^3').replace(/[−–]/g,'-').replace(/[·×]/g,'*').replace(/[÷:]/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt ').toLowerCase();
+  const t=[];let i=0;while(i<s.length){const ch=s[i];if(/\s/.test(ch)){i++;continue}
+    if(/[0-9.,]/.test(ch)){let j=i;while(j<s.length&&/[0-9.,]/.test(s[j]))j++;const raw=s.slice(i,j).replace(',','.');if(!/^(\d+\.?\d*|\.\d+)$/.test(raw))throw 'Zahl nicht lesbar: „'+s.slice(i,j)+'“';t.push({k:'n',v:parseFloat(raw)});i=j;continue}
+    if(/[a-z]/.test(ch)){let j=i;while(j<s.length&&/[a-z]/.test(s[j]))j++;let w=s.slice(i,j);while(w){const n=NAMES.find(q=>w.startsWith(q));if(!n)throw 'Unbekannt: „'+w+'“. Erlaubt sind x, a, b, c, pi, e und Funktionen wie sin, cos, tan, sqrt, ln, lg, exp, abs.';t.push(FNS[n]?{k:'f',v:n}:{k:'id',v:n});w=w.slice(n.length)}i=j;continue}
+    if('+-*/^()|'.includes(ch)){t.push({k:ch});i++;continue}
+    throw 'Zeichen nicht erlaubt: „'+ch+'“'}
+  return t}
+function parseTerm(str){const T=tokenize(str.replace(/^\s*(f\s*\(\s*x\s*\)|y)\s*=/i,''));if(!T.length)throw 'Bitte gib einen Term ein, z. B. x^2 − 3x.';let p=0,absD=0;
+  const peek=()=>T[p],eat=k=>{if(T[p]&&T[p].k===k){p++;return true}return false},starts=t=>t&&(t.k==='n'||t.k==='id'||t.k==='f'||t.k==='('||(t.k==='|'&&absD===0));
+  function expr(){let a=term();for(;;){if(eat('+')){const l=a,r=term();a=(x,P)=>l(x,P)+r(x,P)}else if(eat('-')){const l=a,r=term();a=(x,P)=>l(x,P)-r(x,P)}else return a}}
+  function term(){let a=unary();for(;;){if(eat('*')){const l=a,r=unary();a=(x,P)=>l(x,P)*r(x,P)}else if(eat('/')){const l=a,r=unary();a=(x,P)=>l(x,P)/r(x,P)}else if(starts(peek())){const l=a,r=power();a=(x,P)=>l(x,P)*r(x,P)}else return a}}
+  function unary(){if(eat('-')){const u=unary();return (x,P)=>-u(x,P)}if(eat('+'))return unary();return power()}
+  function power(){const b=primary();if(eat('^')){const e=unary();return (x,P)=>Math.pow(b(x,P),e(x,P))}return b}
+  function primary(){const t=T[p];if(!t)throw 'Der Term ist unvollständig.';
+    if(t.k==='n'){p++;const v=t.v;return ()=>v}
+    if(t.k==='id'){p++;const n=t.v;if(n==='x')return x=>x;if(n==='pi')return ()=>PI;if(n==='e')return ()=>Math.E;return (x,P)=>P[n]}
+    if(t.k==='f'){p++;const fn=FNS[t.v];let arg;if(eat('(')){arg=expr();if(!eat(')'))throw 'Eine Klammer „)“ fehlt.'}else{if(!starts(peek())&&!(peek()&&peek().k==='-'))throw t.v+' braucht ein Argument, z. B. '+t.v+'(x).';arg=unary()}return (x,P)=>fn(arg(x,P))}
+    if(t.k==='('){p++;const e=expr();if(!eat(')'))throw 'Eine Klammer „)“ fehlt.';return e}
+    if(t.k==='|'){p++;absD++;const e=expr();absD--;if(!eat('|'))throw 'Ein Betragsstrich „|“ fehlt.';return (x,P)=>Math.abs(e(x,P))}
+    throw 'An dieser Stelle passt „'+t.k+'“ nicht.'}
+  const f=expr();if(p<T.length)throw T[p].k===')'?'Eine Klammer „)“ ist zu viel.':'Der Term ist nicht vollständig lesbar (Rechenzeichen vergessen?).';
+  return {f,used:['a','b','c'].filter(n=>T.some(t=>t.k==='id'&&t.v===n))}}
+
+const EG={pi:0,init:false,term:'x^3-3x',fn:null,err:'',used:[],P:{a:1,b:0,c:0},x0:-3,x1:3,yAuto:true,y0:-5,y1:5,A:-2,B:1,X:1.5,sek:true,tan:true,der:false,spec:false,tab:false,drag:null,custom:false,sp:null};
+const EX=[['x²','x^2',-3,3],['x³ − 3x','x^3-3x',-3,3],['sin x','sin(x)',0,6.3],['2ˣ','2^x',-3,4],['√x','sqrt(x)',0,9],['1/x','1/x',-4,4],['|x|','|x|',-3,3],['e^(−x²)','e^(-x^2)',-3,3],['a·x² + b·x + c','a*x^2+b*x+c',-4,4]];
+const EP=[
+ {g:'Ausprobieren',t:'Eigene Funktion eingeben',d:'Beliebigen Term untersuchen',s:{term:'x^3-3x',x0:-3,x1:3,A:-2,B:1,X:1.5},
+  obs:'Tippe rechts einen Term ein, z. B. 0,5x^3 − 2x oder sin(2x). Ziehe A, B und P im Bild. Schalte die Ableitung und die besonderen Punkte dazu.',
+  why:'Schreibweise: Malzeichen mit * oder einfach 2x, Potenz mit ^ (x^2), Wurzel sqrt(x), Betrag |x| oder abs(x), e^x, ln(x), sin(x) im Bogenmaß, π als pi. Ein Dezimalkomma ist erlaubt. Die Ableitung berechnet das Programm numerisch, also mit einem sehr kleinen h, so wie in der Station „Momentane Änderungsrate“.'},
+ {g:'Parameter',t:'Parabel mit Parametern',d:'f(x) = a·x² + b·x + c',s:{term:'a*x^2+b*x+c',P:{a:1,b:0,c:-2},x0:-4,x1:4,yAuto:false,y0:-6,y1:10,der:true,A:-3,B:1,X:1},
+  obs:'Verändere a, b und c mit den Reglern. Wie verändert sich der Graph von f′? Welcher Parameter ändert f′ gar nicht?',
+  why:'Die Ableitung ist f′(x) = 2a·x + b, also eine Gerade mit der Steigung 2a. Der Parameter c verschiebt die Parabel nur nach oben oder unten. Das ändert keine einzige Steigung, deshalb fällt c beim Ableiten weg.'},
+ {g:'Parameter',t:'Schneller schwingen: sin(a·x)',d:'Wie steil wird es?',s:{term:'sin(a*x)',P:{a:1,b:0,c:0},x0:0,x1:6.3,yAuto:false,y0:-3.2,y1:3.2,der:true,A:0,B:1.5,X:0},
+  obs:'Verdopple a. Wie verändert sich die größte Steigung der Kurve? Lies f′(0) ab.',
+  why:'Es gilt f′(x) = a · cos(a·x). Schwingt die Kurve doppelt so schnell, sind ihre Flanken doppelt so steil: f′(0) = a. Diese Regel (innere Ableitung) heißt Kettenregel.'},
+ {g:'Besonderheiten',t:'Knick: f(x) = |x|',d:'Keine eindeutige Tangente',s:{term:'|x|',x0:-3,x1:3,A:-1,B:2,X:0},
+  obs:'Setze P genau auf x = 0. Gibt es dort eine Tangente? Vergleiche die Steigung knapp links und knapp rechts von 0.',
+  why:'Links von 0 ist die Steigung −1, rechts +1. Der Differenzenquotient hat bei h → 0 keinen gemeinsamen Grenzwert: Von links kommt −1 heraus, von rechts +1. Die Funktion ist bei 0 stetig, aber nicht differenzierbar.'},
+ {g:'Besonderheiten',t:'Polstelle: f(x) = 1/x',d:'Definitionslücke bei 0',s:{term:'1/x',x0:-4,x1:4,yAuto:false,y0:-6,y1:6,der:true,A:-1,B:1,X:1},
+  obs:'Ist die Steigung irgendwo positiv? Lege A auf −1 und B auf 1. Was ergibt die mittlere Änderungsrate?',
+  why:'Es gilt f′(x) = −1/x², die Steigung ist überall negativ. Trotzdem ist f(1) = 1 größer als f(−1) = −1, die Sekante steigt. Das ist kein Widerspruch: Zwischen −1 und 1 liegt die Definitionslücke, dort springt der Graph.'},
+ {g:'Besonderheiten',t:'Senkrechte Tangente: √x',d:'Steigung wird unendlich',s:{term:'sqrt(x)',x0:0,x1:4,A:0,B:4,X:1},
+  obs:'Schiebe P langsam Richtung 0. Was passiert mit f′(x₀) und mit der Tangente?',
+  why:'Es gilt f′(x) = 1 : (2√x). Für x → 0 wird die Steigung beliebig groß, die Tangente wird senkrecht. Bei x = 0 ist √x deshalb nicht differenzierbar, obwohl die Funktion dort definiert ist.'},
+ {g:'Kurvendiskussion',t:'Hoch-, Tief- und Wendepunkte',d:'f′ = 0 und f″ = 0',s:{term:'0,25x^4-2x^2+1',x0:-3.2,x1:3.2,yAuto:false,y0:-4,y1:5,der:true,spec:true,A:-2,B:0,X:-1},
+  obs:'Schalte „Besondere Punkte“ ein (ab Niveau Mittel). Wo ist f′ null? Wo hat f′ selbst einen Hoch- oder Tiefpunkt, und was ist dort mit f?',
+  why:'Extremstellen: f′(x) = 0 und f′ wechselt das Vorzeichen. Wendestellen: Die Steigung von f ist dort am größten oder kleinsten, also hat f′ ein Extremum und es gilt f″(x) = 0. Hier: f′(x) = x³ − 4x, Extremstellen bei −2, 0 und 2.'},
+ {g:'Kurvendiskussion',t:'Sattelpunkt: f(x) = x³',d:'f′ = 0, aber kein Extremum',s:{term:'x^3',x0:-2,x1:2,yAuto:false,y0:-5,y1:5,der:true,spec:true,A:-1,B:1,X:0},
+  obs:'Bei x = 0 ist die Tangente waagrecht. Ist dort ein Hoch- oder ein Tiefpunkt?',
+  why:'f′(x) = 3x² ist links und rechts von 0 positiv, wechselt also nicht das Vorzeichen. f steigt vorher und nachher: kein Extremum, sondern ein Sattelpunkt (Terrassenpunkt). f′(x) = 0 allein reicht für ein Extremum nicht.'}
+];
+function eCompile(){try{const r=parseTerm(EG.term);EG.used=r.used;const g=r.f,P=EG.P;EG.fn=x=>{const v=g(x,P);return Number.isFinite(v)?v:NaN};EG.err=''}catch(e){EG.err=typeof e==='string'?e:'Der Term ist nicht lesbar.';EG.fn=null}
+  try{localStorage.setItem('aend-eigene',JSON.stringify({term:EG.term,x0:EG.x0,x1:EG.x1}))}catch(_){}eAutoY();EG.sp=null}
+function robust(v){v.sort((a,b)=>a-b);const q=t=>v[clamp(Math.round(t*(v.length-1)),0,v.length-1)],q1=q(.25),q3=q(.75),iq=Math.max(q3-q1,1e-9*(1+Math.abs(q1)));return [Math.max(q(.02),q1-4*iq),Math.min(q(.98),q3+4*iq)]}
+function eAutoY(){if(!EG.yAuto||!EG.fn)return;const v=[];for(let i=0;i<=400;i++){const y=EG.fn(EG.x0+(EG.x1-EG.x0)*i/400);if(Number.isFinite(y))v.push(y)}if(!v.length){EG.y0=-5;EG.y1=5;return}
+  let [lo,hi]=robust(v);if(hi-lo<1e-9){lo-=1;hi+=1}const s=hi-lo;if(lo>0&&lo<.4*s)lo=0;if(hi<0&&-hi<.4*s)hi=0;const pd=(hi-lo)*.12;EG.y0=lo-pd;EG.y1=hi+pd}
+const eh=()=>(EG.x1-EG.x0)*1e-5;
+function eD(x){const f=EG.fn,h=eh(),v=(f(x+h)-f(x-h))/(2*h);return Number.isFinite(v)?v:NaN}
+function eD2(x){const f=EG.fn,h=(EG.x1-EG.x0)*1e-3,v=(f(x+h)-2*f(x)+f(x-h))/(h*h);return Number.isFinite(v)?v:NaN}
+function eSides(x){const f=EG.fn,h=(EG.x1-EG.x0)*1e-5,l=(f(x)-f(x-h))/h,r=(f(x+h)-f(x))/h;const kn=Number.isFinite(l)&&Number.isFinite(r)&&Math.abs(l-r)>.02*(1+Math.abs(l)+Math.abs(r))&&Math.abs(l-r)>1e-3;return {l,r,kn}}
+function eRoots(g,N=800){const a=EG.x0,b=EG.x1,out=[];let px=a,pv=g(a);if(pv===0)out.push(a);for(let i=1;i<=N;i++){const x=a+(b-a)*i/N,v=g(x);
+    if(Number.isFinite(pv)&&Number.isFinite(v)){if(v===0)out.push(x);else if(pv*v<0){let lo=px,hi=x,gl=pv;for(let k=0;k<60;k++){const m=(lo+hi)/2,gm=g(m);if(!Number.isFinite(gm))break;if(gm*gl<=0)hi=m;else{lo=m;gl=gm}}const r=(lo+hi)/2;out.push(r)}}px=x;pv=v}
+  return out.filter((r,i)=>!out.slice(0,i).some(q=>Math.abs(q-r)<(b-a)*1e-4)).slice(0,10)}
+function eSpecial(){if(EG.sp)return EG.sp;const f=EG.fn,scale=Math.max(1e-9,EG.y1-EG.y0),cont=x=>{const v=f(x);return Number.isFinite(v)&&Math.abs(v)<scale*1e-4};
+  const zeros=eRoots(f).filter(cont);const ext=[];
+  for(const r of eRoots(eD)){const d=(EG.x1-EG.x0)*2e-3,l=eD(r-d),rr=eD(r+d),y=f(r);if(!Number.isFinite(y))continue;if(l>0&&rr<0)ext.push({x:r,y,t:'Hochpunkt'});else if(l<0&&rr>0)ext.push({x:r,y,t:'Tiefpunkt'})}
+  let m2=0;for(let i=0;i<=200;i++){const v=Math.abs(eD2(EG.x0+(EG.x1-EG.x0)*i/200));if(Number.isFinite(v))m2=Math.max(m2,v)}
+  const wp=m2<1e-6?[]:eRoots(x=>{const v=eD2(x);return Math.abs(v)<m2*1e-6?0:v},400).filter(x=>{const d=(EG.x1-EG.x0)*3e-3;return eD2(x-d)*eD2(x+d)<0&&Number.isFinite(f(x))}).map(x=>({x,y:f(x),sat:Math.abs(eD(x))<1e-4*(1+scale)}));
+  EG.sp={zeros,ext,wp};return EG.sp}
+function eLoad(i){EG.pi=i;const s=EP[i].s;Object.assign(EG,{yAuto:true,der:false,spec:false,custom:false},JSON.parse(JSON.stringify(s)));if(!s.P)EG.P={a:1,b:0,c:0};eCompile();eTools();ePanel();renderLib('Versuche: Eigene Funktion',EP,i,eLoad)}
+function eTools(){TL.innerHTML=`<button class="btn" id="eFit">y-Bereich anpassen</button><button class="btn" id="eDer" aria-pressed="${EG.der}">f′ zeigen</button>`;
+  TL.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='eFit'){EG.yAuto=true;eAutoY();EG.sp=null;ePanel()}else if(b.id==='eDer'){EG.der=!EG.der;eTools();ePanel()}};
+  $('#status').textContent='Ziehe A und B (Sekante) oder P (Tangente). Den Term und den Bereich stellst du rechts ein.'}
+function eGeo(){const L=CW<520?46:60,c={xl:'x',yl:'f(x)'};if(!EG.der||!EG.fn)return {top:plot(L,26,CW-18,CH-34,EG.x0,EG.x1,EG.y0,EG.y1),bot:null};const mid=CH*.55;
+  let lo=0,hi=0;const v=[];for(let i=0;i<=300;i++){const d=eD(EG.x0+(EG.x1-EG.x0)*i/300);if(Number.isFinite(d))v.push(d)}if(v.length){const r=robust(v);lo=Math.min(0,r[0]);hi=Math.max(0,r[1])}if(hi-lo<1e-9){lo-=1;hi+=1}const pd=(hi-lo)*.12;
+  return {top:plot(L,26,CW-18,mid-14,EG.x0,EG.x1,EG.y0,EG.y1),bot:plot(L,mid+20,CW-18,CH-30,EG.x0,EG.x1,lo-pd,hi+pd)}}
+const eSnap=v=>{const st=nice((EG.x1-EG.x0)/400);return clamp(Math.round(v/st)*st,EG.x0,EG.x1)};
+const eF=(v,d=3)=>Number.isFinite(v)?F(v,d):'nicht definiert';
+function eDraw(){bg();const {top,bot}=eGeo(),{X,Y}=top,f=EG.fn;axesN(top,{xl:'x',yl:'f(x)'});
+  if(!f){txt('Der Term kann nicht gelesen werden:',top.x0+14,top.y0+34,cs('red'),'left',15,true);txt(EG.err,top.x0+14,top.y0+56,cs('red'),'left',14);return}
+  curve(top,f,cs('blue'),3.2);const sp=lvlShow(2)&&EG.spec?eSpecial():null;
+  if(EG.sek){const a=EG.A,b=EG.B,fa=f(a),fb=f(b);if(Number.isFinite(fa)&&Number.isFinite(fb)&&Math.abs(b-a)>1e-12){const m=(fb-fa)/(b-a);curve(top,x=>fa+m*(x-a),cs('red',.35),1.6);clip(top,()=>{line(X(a),Y(fa),X(b),Y(fb),cs('red'),3);line(X(a),Y(fa),X(b),Y(fa),cs('amb'),2.2);line(X(b),Y(fa),X(b),Y(fb),cs('amb'),2.2)})}
+    for(const [x,v,n] of [[a,fa,'A'],[b,fb,'B']]){if(Number.isFinite(v)){dot(X(x),Y(v),8,cs('ink'),true);txt(n,X(x)+(n==='A'?-10:10),Y(v)-10,cs('ink'),n==='A'?'right':'left',15,true)}else{ringDot(X(x),top.y1-8,7,cs('mut'));txt(n+': nicht definiert',X(x),top.y1-20,cs('mut'),'center',12,true)}}}
+  if(EG.tan){const x=EG.X,y=f(x);if(Number.isFinite(y)){const s=eSides(x),half=(EG.x1-EG.x0)*.22;
+      if(s.kn){curve(top,t=>y+s.l*(t-x),cs('vio'),2.6,x-half,x);curve(top,t=>y+s.r*(t-x),cs('vio'),2.6,x,x+half);txt('Knick: keine eindeutige Tangente',X(x),Y(y)+26,cs('vio'),'center',13,true)}
+      else{const k=eD(x);if(Number.isFinite(k))curve(top,t=>y+k*(t-x),cs('vio'),2.6);else txt('Tangente senkrecht oder nicht definiert',X(x),Y(y)+26,cs('vio'),'center',13,true)}
+      dot(X(x),Y(y),8,cs('vio'),true);txt('P',X(x)+10,Y(y)+18,cs('vio'),'left',15,true)}}
+  if(sp){for(const z of sp.zeros)ringDot(X(z),Y(0),5,cs('blue'));for(const e of sp.ext){dot(X(e.x),Y(e.y),6,cs('amb'),true);txt(e.t==='Hochpunkt'?'H':'T',X(e.x),Y(e.y)+(e.t==='Hochpunkt'?-12:22),cs('amb'),'center',14,true)}
+    if(lvlShow(2))for(const w of sp.wp){ringDot(X(w.x),Y(w.y),6,cs('vio'));txt(w.sat?'S':'W',X(w.x)+9,Y(w.y)-8,cs('vio'),'left',14,true)}}
+  const lab=[];if(EG.sek){const fa=f(EG.A),fb=f(EG.B);if(Number.isFinite(fa)&&Number.isFinite(fb)&&EG.A!==EG.B)lab.push(['mittlere Änderungsrate = '+F((fb-fa)/(EG.B-EG.A),3),'red'])}
+  if(EG.tan&&Number.isFinite(f(EG.X))){const s=eSides(EG.X);lab.push([s.kn?`f′(x₀) existiert nicht (links ${F(s.l,2)}, rechts ${F(s.r,2)})`:'f′(x₀) = '+eF(eD(EG.X)),'vio'])}
+  lab.forEach(([t,c],i)=>txt(t,top.x0+10,top.y0+30+i*20,cs(c),'left',15,true));
+  if(bot){axesN(bot,{xl:'x',yl:'f′(x)'});curve(bot,eD,cs('vio'),3);if(EG.tan){const k=eD(EG.X);if(Number.isFinite(k)&&Number.isFinite(f(EG.X))){line(X(EG.X),Y(f(EG.X)),bot.X(EG.X),bot.Y(k),cs('mut',.5),1.2,[4,4]);dot(bot.X(EG.X),bot.Y(k),7,cs('vio'),true)}}
+    if(sp)for(const e of sp.ext)ringDot(bot.X(e.x),bot.Y(0),5,cs('amb'));txt('f′',bot.x0+10,bot.y0+14,cs('vio'),'left',14,true)}}
+function eDown(x,y){if(!EG.fn)return;const {top,bot}=eGeo();if(bot&&y>bot.y0-10){if(EG.tan){EG.drag='X';eMove(x,y)}return}
+  const f=EG.fn,c=[];if(EG.sek){c.push(['A',EG.A],['B',EG.B])}if(EG.tan)c.push(['X',EG.X]);let best=null,bd=1e9;for(const [k,v] of c){const fy=f(v),py=Number.isFinite(fy)?top.Y(fy):top.y1-8,d=Math.hypot(top.X(v)-x,clamp(py,top.y0,top.y1)-y);if(d<bd){bd=d;best=k}}EG.drag=best;eMove(x,y)}
+function eMove(x){if(!EG.drag)return;const {top}=eGeo();EG[EG.drag]=eSnap(top.ix(x))}
+function eSetRange(){const a=parseNum($('#eX0').value),b=parseNum($('#eX1').value);if(!(Number.isFinite(a)&&Number.isFinite(b)&&b>a)){setTxt('eErr','Der x-Bereich braucht einen Anfang, der kleiner ist als das Ende.');return}
+  EG.x0=a;EG.x1=b;for(const k of ['A','B','X'])EG[k]=clamp(EG[k],a,b);if(!EG.yAuto){const c=parseNum($('#eY0').value),d=parseNum($('#eY1').value);if(Number.isFinite(c)&&Number.isFinite(d)&&d>c){EG.y0=c;EG.y1=d}}eCompile();ePanel()}
+function eParHTML(){return EG.used.map(n=>range('eP'+n,'Parameter '+n,-5,5,.1,EG.P[n])).join('')}
+function ePanel(){const p=EG.custom?{t:'Eigene Funktion',obs:'Ziehe A und B (Sekante) und P (Tangente). Schalte f′ und die besonderen Punkte dazu.',why:EP[0].why}:EP[EG.pi],st=nice((EG.x1-EG.x0)/400);
+  PN.innerHTML=infoCard(p)+`<div class="card"><h3>Funktion</h3><div class="ans"><label for="eT" style="align-self:center;font-weight:700">f(x) =</label><input class="inp" id="eT" value="${EG.term.replace(/"/g,'&quot;')}" autocomplete="off" spellcheck="false" style="flex:1 1 12em"></div><p class="res no" id="eErr">${EG.err}</p>
+     <div class="seg">${EX.map((e,i)=>`<button data-ex="${i}">${e[0]}</button>`).join('')}</div><div id="ePar">${eParHTML()}</div>
+     <div class="grid2" style="margin-top:6px"><span>x von … bis</span><input class="inp" id="eX0" inputmode="decimal" value="${nf(EG.x0)}" aria-label="x von"><input class="inp" id="eX1" inputmode="decimal" value="${nf(EG.x1)}" aria-label="x bis">
+     ${EG.yAuto?'':`<span class="eyr">y von … bis</span><input class="inp eyr" id="eY0" inputmode="decimal" value="${nf(EG.y0)}" aria-label="y von"><input class="inp eyr" id="eY1" inputmode="decimal" value="${nf(EG.y1)}" aria-label="y bis">`}</div>
+     <div class="ans"><button class="btn" id="eRg">Bereich übernehmen</button></div><div class="chk">${chk('eYA','y-Bereich automatisch',EG.yAuto)}</div></div>
+   <div class="card"><h3>Anzeigen</h3><div class="chk">${chk('eSk','Sekante A–B',EG.sek)}${chk('eTa','Tangente in P',EG.tan)}${chk('eDe','Graph von f′',EG.der)}${lvlShow(2)?chk('eSp','Besondere Punkte',EG.spec):''}${chk('eTb','Wertetabelle',EG.tab)}</div></div>
+   ${EG.sek?`<div class="card"><h3>Mittlere Änderungsrate</h3>${range('eA','Punkt A',EG.x0,EG.x1,st,EG.A)}${range('eB','Punkt B',EG.x0,EG.x1,st,EG.B)}<div class="kv" id="eSK"></div><div class="formel" id="eSF"></div></div>`:''}
+   ${EG.tan?`<div class="card"><h3>Momentane Änderungsrate</h3>${range('eXp','Stelle x₀ (Punkt P)',EG.x0,EG.x1,st,EG.X)}<div class="kv" id="eTK"></div><div class="formel" id="eTF"></div></div>`:''}
+   ${lvlShow(2)&&EG.spec?'<div class="card"><h3>Besondere Punkte</h3><div class="kv" id="eSP"></div><p class="small">Numerisch gesucht im sichtbaren Bereich, gerundet.</p></div>':''}
+   ${EG.tab?'<div class="card"><h3>Wertetabelle</h3><table class="tb" id="eTab"></table></div>':''}`;
+  PN.oninput=e=>{const id=e.target.id;
+    if(id==='eT'){EG.term=e.target.value;EG.custom=true;if(!EG.yAuto){EG.yAuto=true;const c=$('#eYA');if(c)c.checked=true;$$('.eyr').forEach(n=>n.style.display='none')}const before=EG.used.join();eCompile();setTxt('eErr',EG.err);if(EG.used.join()!==before)setHTML('ePar',eParHTML());return}
+    if(id.startsWith('eP')&&id.length===3){EG.P[id[2]]=+e.target.value;eAutoY();EG.sp=null;return}
+    const m={eA:'A',eB:'B',eXp:'X'}[id];if(m)EG[m]=+e.target.value};
+  PN.onchange=e=>{const id=e.target.id,v=e.target.checked;const m={eSk:'sek',eTa:'tan',eDe:'der',eSp:'spec',eTb:'tab',eYA:'yAuto'}[id];if(m){EG[m]=v;if(m==='yAuto'&&v)eAutoY();EG.sp=null;eTools();ePanel()}};
+  PN.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ex){const x=EX[+b.dataset.ex];Object.assign(EG,{term:x[1],x0:x[2],x1:x[3],yAuto:true,custom:true});for(const k of ['A','B','X'])EG[k]=clamp(EG[k],x[2],x[3]);eCompile();ePanel()}else if(b.id==='eRg')eSetRange()};
+  for(const id of ['eX0','eX1','eY0','eY1']){const el=$('#'+id);if(el)el.onkeydown=e=>{if(e.key==='Enter')eSetRange()}}}
+function eUpd(){if(!EG.fn){['eSK','eSF','eTK','eTF','eSP','eTab'].forEach(i=>setHTML(i,''));return}const f=EG.fn;
+  for(const n of EG.used){syncRange('eP'+n,EG.P[n]);setOut('eP'+n,F(EG.P[n],1))}
+  if(EG.sek){const a=EG.A,b=EG.B,fa=f(a),fb=f(b),r=(fb-fa)/(b-a);syncRange('eA',a);syncRange('eB',b);setOut('eA','x = '+nf(a));setOut('eB','x = '+nf(b));
+    setHTML('eSK',`<span>f(${nf(a)})</span><b>${eF(fa)}</b><span>f(${nf(b)})</span><b>${eF(fb)}</b><span>Δx</span><b>${F(b-a,3)}</b><span>Δy</span><b>${eF(fb-fa)}</b><span class="r">Differenzenquotient</span><b class="r">${a===b?'–':eF(r)}</b>`);
+    setHTML('eSF',Number.isFinite(r)?`(f(b) − f(a)) : (b − a) = (${F(fb,3)} − ${F(fa,3)}) : (${nf(b)} − ${nf(a)}) = <b>${F(r,3)}</b>`:'An A oder B ist f nicht definiert.')}
+  if(EG.tan){const x=EG.X,y=f(x),k=eD(x),s=eSides(x);syncRange('eXp',x);setOut('eXp','x₀ = '+nf(x));
+    let h=`<span>f(x₀)</span><b>${eF(y)}</b><span class="v">${lvlShow(2)?'f′(x₀)':'Steigung der Tangente'}</span><b class="v">${!Number.isFinite(y)?'–':s.kn?'existiert nicht':eF(k)}</b>`;if(lvlShow(3)&&Number.isFinite(y))h+=`<span>Steigung von links / rechts</span><b>${eF(s.l,2)} / ${eF(s.r,2)}</b><span>f″(x₀)</span><b>${eF(eD2(x),2)}</b>`;setHTML('eTK',h);
+    let t;if(!Number.isFinite(y))t='Bei x₀ ist f nicht definiert.';else if(s.kn)t=`Hier ist ein Knick: Der Differenzenquotient geht von links gegen ${F(s.l,2)}, von rechts gegen ${F(s.r,2)}. Es gibt keinen gemeinsamen Grenzwert, f ist hier nicht differenzierbar.`;
+    else if(!Number.isFinite(k)||Math.abs(k)>1e6)t='Die Tangente ist (fast) senkrecht, die Steigung wächst über alle Grenzen.';
+    else{const d=y-k*x;t=`f′(x₀) = lim (f(x₀ + h) − f(x₀)) : h ≈ ${F(k,4)}`;if(lvlShow(2))t+=`<br>Tangente: t(x) = ${F(k,3)}·x ${d>=0?'+':'−'} ${F(Math.abs(d),3)}`;t+=`<br>${Math.abs(k)<1e-6?'Die Tangente ist waagrecht.':k>0?'f steigt hier.':'f fällt hier.'}`}setHTML('eTF',t)}
+  if($('#eSP')){const sp=eSpecial(),r=[];sp.zeros.forEach(z=>r.push(['Nullstelle',`x ≈ ${F(z,3)}`]));sp.ext.forEach(e=>r.push([e.t,`(${F(e.x,3)} | ${F(e.y,3)})`]));sp.wp.forEach(w=>r.push([w.sat?'Sattelpunkt':'Wendepunkt',`(${F(w.x,3)} | ${F(w.y,3)})`]));
+    setHTML('eSP',r.length?r.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join(''):'<span>Keine im sichtbaren Bereich.</span><b></b>')}
+  if($('#eTab')){const n=10,rows=[];for(let i=0;i<=n;i++){const x=EG.x0+(EG.x1-EG.x0)*i/n;rows.push(`<tr><td>${F(x,2)}</td><td>${eF(f(x))}</td><td>${eF(eD(x))}</td></tr>`)}setHTML('eTab','<tr><th>x</th><th>f(x)</th><th>f′(x)</th></tr>'+rows.join(''))}}
+MODES.eigene={enter(){if(!EG.init){EG.init=true;let st=null;try{st=JSON.parse(localStorage.getItem('aend-eigene')||'null')}catch(_){}
+      if(st&&typeof st.term==='string'&&st.x1>st.x0){eLoad(0);Object.assign(EG,{term:st.term,x0:st.x0,x1:st.x1,custom:st.term!==EP[0].s.term});for(const k of ['A','B','X'])EG[k]=clamp(EG[k],st.x0,st.x1);eCompile();ePanel()}else eLoad(0)}
+    else{eTools();ePanel();renderLib('Versuche: Eigene Funktion',EP,EG.pi,eLoad)}},panel:ePanel,
+  frame(){},draw:eDraw,upd:eUpd,down:eDown,move:eMove,up(){EG.drag=null},key(){return false}};
 
 /* =====================================================================
    Start, Umschalten, Schleife

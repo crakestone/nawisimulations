@@ -44,7 +44,7 @@ Schlagwörter. Ist nicht klar, in welches Fach eine neue Simulation gehört: nac
 | `Zellteilung/` | `Zellteilungslabor.html` | **Biologie:** Mitose und Meiose Schritt für Schritt (auch selbst ordnen und trennen), Vergleich, Vielfalt der Keimzellen und Geschwister, Nondisjunktion und Karyogramm-Rätsel, Zwiebelwurzelspitze mit Mitoseindex |
 | `Vererbung/` | `Vererbungslabor.html` | **Biologie:** Erbsengarten (P, F1, F2, Rückkreuzung, Klassenstatistik), Kreuzungsschema zum Selbstausfüllen (ein/zwei Merkmale, Blutgruppen), Zufall und Chi-Quadrat, Fantasiewesen züchten mit Zuchtauftrag und Testkreuzung, Detektiv-Rätsel, Stammbaumanalyse |
 | `Mathematik/` | `Trigonometrielabor.html` | **Mathematik:** Einheitskreis (sin, cos, tan, Vorzeichen, Symmetrien, Bogenmaß, exakte Werte), vom Kreis zur Kurve (Gleichungen sin x = k), rechtwinkeliges Dreieck mit Sachaufgaben und Aufgabengenerator, Sinusfunktion a · sin(b(x − c)) + d mit Rätsel und Ton, Sinus- und Kosinussatz mit Vermessung |
-| `Mathematik/` | `Aenderungslabor.html` | **Mathematik:** absolute und relative Änderung (Säulen mit 10-%-Stücken, Vergleich, Prozent-Falle, Zinseszins), mittlere Änderungsrate mit Sekante und Ersatzbewegung, selbst fahren (Tacho, Radar, Section Control, Graph nachfahren), momentane Änderungsrate mit h → 0 und Lupe, Ableitungsfunktion mit „erst skizzieren, dann aufdecken“ |
+| `Mathematik/` | `Aenderungslabor.html` | **Mathematik:** absolute und relative Änderung (Säulen mit 10-%-Stücken, Vergleich, Prozent-Falle, Zinseszins), mittlere Änderungsrate mit Sekante und Ersatzbewegung, selbst fahren (Tacho, Radar, Section Control, Graph nachfahren), momentane Änderungsrate mit h → 0 und Lupe, Ableitungsfunktion mit „erst skizzieren, dann aufdecken“, eigene Funktion frei eingeben und untersuchen |
 | `Informatik/` | `Binaerlabor.html` | **Informatik:** Zahlensysteme (Bits, Hex, Oktal, Divisionsverfahren, Rätsel), Logikgatter mit Wahrheitstafeln (DIN/US, Schaltermodell, Tafel ausfüllen, geheimes Gatter), Schaltungsbaukasten mit automatischer Wahrheitstafel und Aufgaben, Halb-/Volladdierer und Addierwerk, Zweierkomplement und Subtrahierwerk, schriftliches Rechnen im Zweiersystem |
 
 ## Stoßprozesse – Stoss-Simulation.html
@@ -509,7 +509,7 @@ schalten alle Gatter gleichzeitig mit einer Gatterlaufzeit von 0,35 s.
 
 ## Mathematik – Aenderungslabor.html
 
-Fünf Stationen (auch direkt über `#aenderung`, `#mittel`, `#fahren`, `#momentan`, `#ableitung`), drei Niveaustufen.
+Sechs Stationen (auch direkt über `#aenderung`, `#mittel`, `#fahren`, `#momentan`, `#ableitung`, `#eigene`), drei Niveaustufen.
 Gleiche Farben überall: Graph blau, Sekante rot, Tangente violett, Steigungsdreieck orange.
 
 - **Absolut & relativ:** zwei Säulen zum Ziehen, Ausgangswert in 10-%-Stücke geteilt; absolute und relative Änderung, Änderungsfaktor;
@@ -523,4 +523,8 @@ Gleiche Farben überall: Graph blau, Sekante rot, Tangente violett, Steigungsdre
 - **Momentane Änderungsrate (7. Klasse):** P und Q, „h → 0“-Animation, Tabelle der Differenzenquotienten, Tangente, Lupe (×1 bis ×1000),
   Tangente selbst schätzen; ab „Anspruchsvoll“ h < 0 und die algebraische Rechnung für x² und x³ − 3x.
 - **Ableitungsfunktion (7. Klasse):** Tangente fährt die Kurve ab und zeichnet f′; Hoch- und Tiefpunkte; f′ erst selbst skizzieren, dann aufdecken.
+- **Eigene Funktion:** beliebigen Term eingeben (z. B. `0,5x^3 - 2x`, `sin(2x)`, `|x|`, `sqrt(x)`, `e^(-x^2)`, mit Dezimalkomma und `2x` ohne Malzeichen),
+  Parameter a, b, c mit Schiebereglern, x- und y-Bereich; Sekante A–B, Tangente in P mit Tangentengleichung, Graph von f′ (numerisch),
+  Nullstellen, Hoch-, Tief-, Wende- und Sattelpunkte, Wertetabelle; erkennt Knick (|x|), Polstellen und senkrechte Tangenten.
+  Der zuletzt eingegebene Term bleibt im Browser gespeichert.
 
