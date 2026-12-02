@@ -1171,5 +1171,6 @@ try{const l=localStorage.getItem("waermelvl");if(l)setLvl(l)}catch(e){}
 addEventListener("keydown",e=>{if(e.target.closest("input,select,textarea"))return;if(e.code=="Space"){const b={teilchen:"#pGo",leitung:"#lGo",stroemung:"#sGo",oberflaechen:null,treibhaus:"#gGo",daemmen:"#dGo"}[cur];if(b){e.preventDefault();$(b).click()}}});
 route();requestAnimationFrame(loop);
 </script>
+<footer class="nawi-copy" style="text-align:center;font:13px/1.4 system-ui,-apple-system,sans-serif;opacity:.65;padding:18px 12px 26px">© 2026 Benedikt Hochleitner · <a href="../index.html" style="color:inherit">NaWi zum Ausprobieren</a></footer>
 </body>
 </html>

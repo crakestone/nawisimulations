@@ -635,5 +635,6 @@ document.body.addEventListener("click",e=>{if(e.target.closest(".lvl")){kG.redra
 addEventListener("keydown",e=>{if(e.target.closest("input,select,textarea"))return;if(e.code=="Space"){const b={modell:"#mGo",energie:"#eGo",temperatur:"#tGo",konzentration:"#kGo",hemmung:"#hGo",katalase:"#cGo"}[cur];if(b){e.preventDefault();$(b).click()}}});
 route();hLeg();eUpd();mUpd();kFitTxt();cUpd();requestAnimationFrame(loop);
 </script>
+<footer class="nawi-copy" style="text-align:center;font:13px/1.4 system-ui,-apple-system,sans-serif;opacity:.65;padding:18px 12px 26px">© 2026 Benedikt Hochleitner · <a href="../index.html" style="color:inherit">NaWi zum Ausprobieren</a></footer>
 </body>
 </html>
