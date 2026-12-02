@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klimalabor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE: sachliches Laborheft, ruhig und genau
+   IDEA: Das Klimasystem zum Anfassen – Lichtteilchen im Treibhaus, Föhn über den Alpen, Wassertropfen auf Reisen, ein Förderband im Atlantik und Zukunftspfade
+   COLOUR and TYPE: Weiß bzw. Nacht; Himmel und Meer, Akzent Petrol; Archivo + Source Sans 3
+   LAYOUT: Stationsleiste, Versuchsaufbau groß links, Bedienfeld rechts, darunter Kurve, Messtabelle, Auswertung */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111419);--ink:light-dark(#15181d,#e9ecf1);--mut:light-dark(#566170,#9ea8b5);
+--line:light-dark(#d8dde4,#2d343e);--soft:light-dark(#f5f3f1,#1b1917);--card:light-dark(#ffffff,#161b21);
+--acc:light-dark(#0f766e,#5eead4);--accink:light-dark(#ffffff,#04201d);
+--hot:#d7301f;--cold:#2f62c9;--sun:#f2b705;--ir:#c0392b;--lei:#8a5a2b;--str:#2b8a8a;--rad:#d0461c;
+--grid:light-dark(#ebe7e3,#2a2725)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px;margin-bottom:6px}
+header{padding:18px max(4vw,14px) 0;border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top p{margin:4px 0 0;color:var(--mut);max-width:66ch}
+.tr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lvl{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:10px}
+.lvl button{border:0;background:none;color:var(--ink);padding:8px 12px;border-radius:7px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer;min-height:40px}
+.lvl button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+nav.scroll{display:flex;gap:2px;margin-top:14px;overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;padding:10px 14px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--ink);border-color:var(--acc)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.st{display:none;padding:22px max(4vw,14px) 40px;max-width:1500px;margin:0 auto}
+.st.on{display:block}
+.lead{color:var(--mut);max-width:78ch;margin:6px 0 16px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media(max-width:980px){.work{grid-template-columns:minmax(0,1fr)}}
+.stage{display:grid;gap:12px}
+.fig{position:relative;min-height:220px;background:var(--soft);border-radius:12px;overflow:hidden;touch-action:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{height:min(64vh,540px)}.fig.mid{height:300px}.fig.low{height:230px}
+.ctrl{display:grid;gap:12px;background:var(--soft);padding:14px;border-radius:12px}
+.ctrl .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl label{font-weight:600;font-size:15px}
+.lab{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.ctrl .lab output{font-weight:400;color:var(--mut);white-space:nowrap}
+button.b,select{font:600 15px "Source Sans 3",sans-serif;min-height:44px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.b.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+button.b.sm{min-height:36px;padding:5px 10px;font-size:14px}
+button.b[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.b:disabled{opacity:.5;cursor:default}
+select{font-weight:400;font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:30px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400!important;cursor:pointer;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kpi span{display:block;font-size:13px;color:var(--mut)}.kpi b{font:700 21px/1.15 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid rgba(0,0,0,.2)}
+.msg{padding:10px 12px;border-radius:10px;font-weight:600;background:var(--soft)}
+.msg.warn{background:rgba(215,48,31,.13)}.msg.ok{background:rgba(58,164,92,.15)}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:20px}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.task p{margin:0;font-size:15.5px}
+.task .lv{font-size:13px;font-weight:700;color:var(--mut)}
+.task button{align-self:flex-start;margin-top:auto}
+.expl{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}
+details summary{cursor:pointer;font-weight:700;padding:10px 0;font-family:Archivo,sans-serif;font-size:18px}
+details .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 28px}
+details p{margin:0 0 10px;max-width:70ch}
+body[data-lvl="1"] .l2,body[data-lvl="1"] .l3,body[data-lvl="2"] .l3{display:none!important}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.mut{color:var(--mut)}.small{font-size:14px}
+.eq{font-family:Archivo,sans-serif;font-size:19px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:10px;flex-wrap:wrap}
+.seg button{flex:1;border:0;background:none;color:var(--ink);min-height:40px;border-radius:7px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer;padding:4px 8px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.slots{display:grid;gap:8px}
+.slots .sl{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.slots .sl b{font-family:Archivo,sans-serif;text-align:center}
+.quiz{display:grid;gap:8px}
+.qi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.qi .qb{display:flex;gap:4px}
+.qi .qb button{min-height:36px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 14px "Source Sans 3",sans-serif;cursor:pointer}
+.qi .qb button.y{background:rgba(58,164,92,.25);border-color:#3aa45c}.qi .qb button.n{background:rgba(215,48,31,.18);border-color:var(--hot)}
+.qi .fb{grid-column:1/-1;font-size:14px;color:var(--mut)}
+.qi .fb:empty{display:none}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;color:#fff;vertical-align:1px}
+@media(max-width:600px){.qi{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.sw{font:700 34px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.grp{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp h3{font-size:15px;margin:0}
+.tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.tbl table{font-size:14px}.tbl th{position:sticky;top:0;background:var(--card)}
+.chk2{display:grid;gap:8px}
+.chk2 .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chk2 input[type=number]{width:140px;font:16px "Source Sans 3",sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.res{font-weight:600;font-size:15px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+body[data-lvl="2"] .l1only,body[data-lvl="3"] .l1only{display:none!important}
+[hidden]{display:none!important}
+.seg button{white-space:normal;min-width:0}
+h1{hyphens:auto;overflow-wrap:break-word}
+
+.fig.space{background:light-dark(#0f1630,#070a16)}
+.dual{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+</style>
+</head>
+<body data-lvl="1">
+<header>
+ <div class="top">
+  <div><h1><a id="home" href="../index.html" style="color:inherit;text-decoration:none" title="Zur Startseite">Klimalabor</a></h1><p>Wie die Sonne die Erde wärmt und Treibhausgase sie warm halten, warum es Jahreszeiten, Wetter und Föhn gibt, wie das Wasser reist und das Meer Wärme verteilt – und wohin sich das Klima entwickelt.</p></div>
+  <div class="tr"><div class="lvl" role="group" aria-label="Niveau"><button data-l="1" aria-pressed="true">Einfach</button><button data-l="2" aria-pressed="false">Mittel</button><button data-l="3" aria-pressed="false">Anspruchsvoll</button></div><button class="b sm" id="fs" title="Vollbild">⛶ Vollbild</button></div>
+ </div>
+ <nav class="scroll" id="nav"><a href="#strahlung">Treibhauseffekt</a><a href="#jahreszeiten">Jahreszeiten &amp; Klimazonen</a><a href="#wetter">Wetter</a><a href="#wasser">Wasserkreislauf</a><a href="#meer">Meeresströmungen</a><a href="#wandel">Klimawandel</a><a href="#rechner">CO₂-Rechner</a></nav>
+</header>
+
+<!-- ========== STRAHLUNG ========== -->
+<section class="st" id="st-strahlung">
+ <h2>Strahlungsbilanz und Treibhauseffekt</h2>
+ <p class="lead">Die Sonne schickt Licht zur Erde. Der Boden wird warm und strahlt selbst – aber unsichtbar, als Wärmestrahlung (Infrarot). Treibhausgase wie CO₂ und Wasserdampf halten einen Teil dieser Wärmestrahlung zurück. Ohne sie wäre es auf der Erde eisig kalt.</p>
+ <div class="work">
+  <div class="stage">
+   <div class="fig tall"><canvas id="sbC"></canvas></div>
+   <div class="kpi" id="sbK"></div>
+   <div class="card l2"><h3>Temperatur im Lauf der Zeit</h3><div class="fig low"><canvas id="sbG"></canvas></div><p class="note">Die Erde erwärmt sich nicht sofort: Vor allem das Meer braucht Jahrzehnte, bis es die neue Temperatur erreicht.</p></div>
+  </div>
+  <div class="ctrl">
+   <label for="sbPre">Zeitpunkt</label>
+   <select id="sbPre"><option value="190">Höhepunkt der letzten Eiszeit (190 ppm)</option><option value="280">vor der Industrialisierung (280 ppm)</option><option value="425" selected>heute (425 ppm)</option><option value="560">doppelt so viel CO₂ (560 ppm)</option><option value="1120">vierfach (1120 ppm)</option></select>
+   <div class="lab"><span>CO₂ in der Luft</span><output id="sbCo"></output></div><input type="range" id="sbCO" min="150" max="1600" step="5" value="425">
+   <div class="lab"><span>Rückstrahlung (Albedo)</span><output id="sbAo"></output></div><input type="range" id="sbA" min="0.15" max="0.6" step="0.01" value="0.3">
+   <div class="l2"><div class="lab"><span>Leistung der Sonne</span><output id="sbSo"></output></div><input type="range" id="sbS" min="90" max="110" step="0.5" value="100"></div>
+   <label class="chk l2"><input type="checkbox" id="sbWV" checked> Wasserdampf-Verstärkung</label>
+   <label class="chk"><input type="checkbox" id="sbNo"> alle Treibhausgase entfernen</label>
+   <label class="chk l2"><input type="checkbox" id="sbNum"> Energieflüsse in W/m² zeigen</label>
+   <div class="lab"><span>Zeitraffer</span><output id="sbTo"></output></div><input type="range" id="sbT" min="0" max="100" step="1" value="50">
+   <button class="b sm" id="sbRe">Temperatur auf vorindustriell zurücksetzen</button>
+  </div>
+ </div>
+ <div class="tasks" id="tk-strahlung"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Licht hinein, Wärme hinaus:</b> Etwa 30 % des Sonnenlichts werden von Wolken, Eis und hellen Flächen gleich wieder ins All zurückgeworfen (Albedo). Der Rest erwärmt Boden, Meer und Luft. Die warme Erde strahlt Wärmestrahlung ab. Im Gleichgewicht geht genauso viel Energie hinaus wie hereinkommt.</p>
+  <p><b>Treibhausgase</b> (Wasserdampf, CO₂, Methan, Lachgas) lassen das Sonnenlicht fast ungehindert durch, verschlucken aber Wärmestrahlung und senden sie in alle Richtungen wieder aus – auch zurück zum Boden. Dadurch ist die Erde im Mittel etwa +15 °C warm statt −18 °C. Das ist der <b>natürliche Treibhauseffekt</b>. Zusätzliches CO₂ aus Kohle, Öl und Gas verstärkt ihn.</p>
+  <p class="l2"><b>Wasserdampf verstärkt:</b> Wärmere Luft kann mehr Wasserdampf aufnehmen (etwa 7 % pro Grad). Mehr Wasserdampf verstärkt den Treibhauseffekt weiter. Diese Rückkopplung verdoppelt bis verdreifacht die Erwärmung durch CO₂ allein. Wasserdampf ist dabei nicht der Auslöser – er folgt der Temperatur.</p>
+  <p class="l3"><b>Rechnung:</b> Stefan-Boltzmann-Gesetz P = σ T⁴ mit σ = 5,67·10⁻⁸ W/(m² K⁴). Ohne Atmosphäre: S(1−α)/4 = σ T⁴ ergibt mit S = 1361 W/m² und α = 0,3 die Temperatur 255 K = −18 °C. Zusätzliches CO₂ wirkt als Strahlungsantrieb ΔF ≈ 5,35 W/m² · ln(C/C₀), bei Verdopplung 3,7 W/m². Mit der Klimasensitivität λ ≈ 0,8 K pro W/m² folgt etwa +3 °C pro CO₂-Verdopplung. Das Modell hier ist ein nulldimensionales Energiebilanzmodell mit einer Antwortzeit von einigen Jahrzehnten.</p>
+ </div></details>
+</section>
+
+<!-- ========== JAHRESZEITEN ========== -->
+<section class="st" id="st-jahreszeiten">
+ <h2>Jahreszeiten und Klimazonen</h2>
+ <p class="lead">Im Sommer ist die Erde nicht näher an der Sonne – im Jänner ist sie ihr sogar am nächsten! Der Grund für die Jahreszeiten ist die schräge Erdachse: Mal fällt das Sonnenlicht steiler auf unsere Halbkugel, mal flacher.</p>
+ <div class="work">
+  <div class="stage">
+   <div class="two">
+    <div class="fig mid space"><canvas id="jzO"></canvas></div>
+    <div class="fig mid space"><canvas id="jzE"></canvas></div>
+   </div>
+   <div class="two">
+    <div class="fig low"><canvas id="jzL"></canvas></div>
+    <div class="kpi" id="jzK"></div>
+   </div>
+   <div class="card l2"><h3>Sonnenenergie pro Tag im Jahreslauf</h3><div class="fig mid"><canvas id="jzG"></canvas></div><p class="note">Tagesmittel der Einstrahlung oben auf der Atmosphäre in W/m².</p></div>
+  </div>
+  <div class="ctrl">
+   <div class="lab"><span>Datum</span><output id="jzDo"></output></div><input type="range" id="jzD" min="1" max="365" step="1" value="172">
+   <div class="row"><button class="b" id="jzPlay">▶ Jahr abspielen</button></div>
+   <label for="jzLoc">Ort</label>
+   <select id="jzLoc"><option value="48.2" selected>Wien (48° N)</option><option value="90">Nordpol</option><option value="66.6">Polarkreis (66,6° N)</option><option value="23.4">Wendekreis (23,4° N)</option><option value="0">Äquator</option><option value="-33.9">Sydney (34° S)</option><option value="x">eigene Breite</option></select>
+   <div class="lab"><span>Geographische Breite</span><output id="jzBo"></output></div><input type="range" id="jzB" min="-90" max="90" step="0.5" value="48.2">
+   <div class="l3"><div class="lab"><span>Neigung der Erdachse</span><output id="jzTo"></output></div><input type="range" id="jzT" min="0" max="90" step="0.5" value="23.44"></div>
+   <label class="chk"><input type="checkbox" id="jzZ" checked> Klimazonen einfärben</label>
+  </div>
+ </div>
+ <div class="tasks" id="tk-jahreszeiten"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Steil oder flach:</b> Eine Taschenlampe, die senkrecht auf den Tisch leuchtet, macht einen kleinen, hellen Fleck. Schräg gehalten verteilt sich dasselbe Licht auf eine größere Fläche – jede Stelle bekommt weniger ab. Genauso ist es mit dem Sonnenlicht: Je höher die Sonne steht, desto stärker wärmt sie.</p>
+  <p><b>Schräge Achse:</b> Die Erdachse ist um 23,4° geneigt und zeigt immer in dieselbe Richtung (zum Polarstern). Im Juni ist die Nordhalbkugel der Sonne zugeneigt: Die Sonne steht hoch und die Tage sind lang – Sommer. Im Dezember ist es umgekehrt.</p>
+  <p><b>Klimazonen:</b> Zwischen den Wendekreisen steht die Sonne zweimal im Jahr senkrecht – die Tropen sind immer warm. Jenseits der Polarkreise gibt es Polartag und Polarnacht. Dazwischen liegen die Subtropen und die gemäßigte Zone mit ausgeprägten Jahreszeiten, in der Österreich liegt.</p>
+  <p class="l3"><b>Formeln:</b> Mittagshöhe der Sonne h = 90° − |φ − δ| mit der Breite φ und der Deklination δ (Breite, an der die Sonne mittags im Zenit steht). Tageslänge aus cos ω₀ = −tan φ · tan δ. Tagesmittel der Einstrahlung Q = (S/π)(r₀/r)² (ω₀ sin φ sin δ + cos φ cos δ sin ω₀). Ohne Achsneigung gäbe es keine Jahreszeiten; bei 90° Neigung wäre der Pol im Sommer der heißeste Ort.</p>
+ </div></details>
+</section>
+
+<!-- ========== WETTER ========== -->
+<section class="st" id="st-wetter">
+ <h2>Wetter: Wolken, Föhn, Hoch und Tief</h2>
+ <p class="lead">Wetter ist das, was die Luft gerade tut: Sie steigt auf und bildet Wolken, sie strömt vom Hoch ins Tief, warme und kalte Luftmassen schieben sich übereinander. Klima ist das mittlere Wetter über viele Jahre.</p>
+ <div class="seg" id="weMode" style="max-width:620px;margin-bottom:14px"><button data-v="foehn" aria-pressed="true">Wolken &amp; Föhn</button><button data-v="druck" aria-pressed="false">Hoch &amp; Tief</button><button data-v="front" aria-pressed="false">Ein Tief zieht durch</button></div>
+ <div class="work">
+  <div class="stage">
+   <div id="weFo"><div class="fig tall"><canvas id="weF"></canvas></div><div class="card l2" style="margin-top:12px"><h3>Temperatur und Höhe des Luftpakets</h3><div class="fig mid"><canvas id="weG"></canvas></div></div></div>
+   <div id="weDr" hidden><div class="fig tall"><canvas id="weP"></canvas></div></div>
+   <div id="weFr" hidden><div class="fig tall"><canvas id="weZ"></canvas></div><div class="card" style="margin-top:12px"><h3>Wetterstation</h3><div class="fig mid"><canvas id="weS"></canvas></div></div></div>
+   <div class="kpi" id="weK"></div>
+  </div>
+  <div class="ctrl">
+   <div id="weFoC" style="display:grid;gap:10px">
+    <div class="lab"><span>Temperatur im Tal (Luv)</span><output id="weT0o"></output></div><input type="range" id="weT0" min="0" max="30" step="0.5" value="15">
+    <div class="lab"><span>Relative Luftfeuchte</span><output id="weRHo"></output></div><input type="range" id="weRH" min="30" max="100" step="1" value="70">
+    <div class="lab"><span>Höhe des Gebirges</span><output id="weHo"></output></div><input type="range" id="weH" min="800" max="4000" step="50" value="3000">
+    <label class="chk"><input type="checkbox" id="weRain" checked> Regen fällt aus der Wolke</label>
+    <p class="note">Die Luft strömt von links nach rechts über die Alpen. Luv = die dem Wind zugewandte Seite, Lee = die abgewandte Seite.</p>
+   </div>
+   <div id="weDrC" hidden style="display:grid;gap:10px">
+    <p class="note">Ziehe das <b>H</b> und das <b>T</b> mit der Maus. Die kleinen Punkte zeigen, wie die Luft strömt.</p>
+    <div class="lab"><span>Stärke der Druckgebilde</span><output id="wePAo"></output></div><input type="range" id="wePA" min="5" max="35" step="1" value="20">
+    <label class="chk"><input type="checkbox" id="weCor" checked> Erddrehung (Corioliskraft)</label>
+    <label class="chk l2"><input type="checkbox" id="weHigh"> in der Höhe (ohne Bodenreibung)</label>
+    <label class="chk"><input type="checkbox" id="weArr" checked> Windpfeile</label>
+   </div>
+   <div id="weFrC" hidden style="display:grid;gap:10px">
+    <div class="lab"><span>Zeitraffer</span><output id="weZSo"></output></div><input type="range" id="weZS" min="0" max="100" step="1" value="50">
+    <div class="row"><button class="b" id="weZGo">Pause</button><button class="b sm" id="weZRe">von vorne</button></div>
+    <p class="note">Schnitt durch ein Tiefdruckgebiet von West (links) nach Ost (rechts). Das Tief zieht mit dem Westwind über die Wetterstation hinweg.</p>
+   </div>
+  </div>
+ </div>
+ <div class="tasks" id="tk-wetter"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Aufsteigende Luft kühlt ab</b>, etwa 1 °C pro 100 m. Kalte Luft kann weniger Wasserdampf halten. Ist sie gesättigt, kondensiert der Wasserdampf zu winzigen Tröpfchen: Eine Wolke entsteht. Ab hier kühlt die Luft nur mehr um etwa 0,5–0,7 °C pro 100 m ab, weil beim Kondensieren Wärme frei wird.</p>
+  <p><b>Föhn:</b> Regnet die Luft auf der Luvseite ab, sinkt sie auf der Leeseite trocken ab und erwärmt sich dabei um 1 °C pro 100 m. Sie kommt wärmer und trockener im Tal an als sie gestartet ist. Bei Südföhn in Innsbruck oder Salzburg wird es oft ungewöhnlich warm und sehr klar.</p>
+  <p><b>Hoch und Tief:</b> Luft strömt vom hohen zum tiefen Luftdruck – das ist Wind. Durch die Erddrehung wird sie auf der Nordhalbkugel nach rechts abgelenkt: Um ein Tief weht der Wind gegen den Uhrzeigersinn, um ein Hoch im Uhrzeigersinn. Im Tief steigt Luft auf – Wolken und Regen. Im Hoch sinkt sie ab – oft schönes Wetter.</p>
+  <p class="l2"><b>Fronten:</b> Bei einer Warmfront gleitet warme Luft langsam auf kalte auf: Schichtwolken, lang anhaltender Landregen. Bei einer Kaltfront schiebt sich kalte Luft keilförmig unter die warme und hebt sie schnell an: Quellwolken, Schauer, Gewitter, danach wird es kühler und klar.</p>
+  <p class="l3"><b>Feuchtadiabate:</b> Der feuchtadiabatische Temperaturgradient wird hier mit Γ<sub>f</sub> = g (1 + L r/(R T)) / (c<sub>p</sub> + L² r ε/(R T²)) berechnet (r = Sättigungsmischungsverhältnis, Sättigungsdampfdruck nach Magnus). Das Kondensationsniveau liegt etwa 125 m pro Grad Taupunktdifferenz über dem Startpunkt. Auf der Druckkarte weht der Wind ohne Reibung parallel zu den Isobaren (geostrophisch), am Boden um etwa 30° ins Tief hinein.</p>
+ </div></details>
+</section>
+
+<!-- ========== WASSER ========== -->
+<section class="st" id="st-wasser">
+ <h2>Der Wasserkreislauf</h2>
+ <p class="lead">Die Sonne lässt Wasser verdunsten, der Wind trägt es übers Land, es regnet oder schneit, fließt in Flüssen zurück ins Meer oder versickert ins Grundwasser. Folge einzelnen Wassertropfen auf ihrer Reise!</p>
+ <div class="work">
+  <div class="stage">
+   <div class="fig tall"><canvas id="wkC"></canvas></div>
+   <div class="kpi" id="wkK"></div>
+   <div class="card"><h3>Reise des markierten Tropfens</h3><p id="wkLog" class="note" style="min-height:2.6em;font-size:14px"></p></div>
+   <div class="card l2"><h3>Wo ist das Wasser der Erde?</h3><div class="tbl" id="wkT"></div></div>
+   <div class="card l3"><h3>Wie viel Wasserdampf kann die Luft aufnehmen?</h3><div class="fig low"><canvas id="wkG"></canvas></div></div>
+  </div>
+  <div class="ctrl">
+   <div class="lab"><span>Erwärmung gegenüber heute</span><output id="wkWo"></output></div><input type="range" id="wkW" min="0" max="4" step="0.5" value="0">
+   <div class="lab"><span>Wind vom Meer</span><output id="wkVo"></output></div><input type="range" id="wkV" min="0" max="3" step="0.1" value="1.2">
+   <label class="chk"><input type="checkbox" id="wkWald" checked> Wald und Wiesen (sonst versiegelter Boden)</label>
+   <div class="row"><button class="b" id="wkMark">Neuen Tropfen markieren</button></div>
+   <div class="lab"><span>Tempo</span><output id="wkSo"></output></div><input type="range" id="wkS" min="0.25" max="3" step="0.25" value="1">
+   <p class="note">Jeder Punkt steht für eine riesige Wassermenge. Die Mengen in Meer, Eis und Grundwasser sind hier viel zu klein gezeichnet.</p>
+  </div>
+ </div>
+ <div class="tasks" id="tk-wasser"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Verdunsten und Kondensieren:</b> Die Sonnenwärme lässt Wasser aus Meeren, Seen, Böden und Pflanzen verdunsten. Der unsichtbare Wasserdampf steigt mit der Luft auf, kühlt ab und kondensiert zu Wolken. Werden die Tröpfchen groß genug, fallen sie als Regen, in der Kälte als Schnee.</p>
+  <p><b>Abfließen und Versickern:</b> Auf versiegelten Flächen fließt Regen schnell ab – Überschwemmungen werden wahrscheinlicher. Im Wald und auf Wiesen versickert mehr Wasser ins Grundwasser, und die Pflanzen geben Wasser über ihre Blätter wieder an die Luft ab.</p>
+  <p class="l2"><b>Speicher und Verweilzeit:</b> Etwa 97 % des Wassers ist Salzwasser im Meer. Vom Süßwasser steckt das meiste im Eis und im Grundwasser. In der Luft ist nur ein winziger Teil – er wird aber im Mittel alle 8–10 Tage ausgetauscht. Ein Wassermolekül bleibt dagegen im Schnitt etwa 3000 Jahre im Meer.</p>
+  <p class="l3"><b>Klimawandel:</b> Nach der Clausius-Clapeyron-Gleichung steigt der Sättigungsdampfdruck um etwa 7 % pro Grad. Wärmere Luft kann also mehr Wasser aufnehmen – und bei Starkregen auch mehr abgeben. Zugleich steigt die Schneefallgrenze, Gletscher schmelzen, und in Trockenphasen verdunstet mehr aus dem Boden. Der Kreislauf wird intensiver.</p>
+ </div></details>
+</section>
+
+<!-- ========== MEER ========== -->
+<section class="st" id="st-meer">
+ <h2>Meeresströmungen</h2>
+ <p class="lead">Das Meer ist die größte Wärmeheizung der Welt. Warmes Wasser strömt von den Tropen nach Norden – der Golfstrom macht Europa milder. Angetrieben wird diese Umwälzung unter anderem davon, dass kaltes, salziges Wasser schwer ist und absinkt.</p>
+ <div class="seg" id="mrMode" style="max-width:520px;margin-bottom:14px"><button data-v="becken" aria-pressed="true">Versuch: schweres Wasser</button><button data-v="foerder" aria-pressed="false">Golfstrom &amp; Förderband</button></div>
+ <div class="work">
+  <div class="stage">
+   <div id="mrBe"><div class="fig tall"><canvas id="mrB"></canvas></div></div>
+   <div id="mrFo" hidden><div class="fig tall"><canvas id="mrF"></canvas></div><div class="card l2" style="margin-top:12px"><h3>Stärke der Umwälzung und Süßwasser</h3><div class="fig mid"><canvas id="mrG"></canvas></div><p class="note l3">Durchgezogen: stabile Zustände, gestrichelt: instabil. Zwischen den Kipppunkten gibt es zwei mögliche Zustände (Hysterese).</p></div></div>
+   <div class="kpi" id="mrK"></div>
+  </div>
+  <div class="ctrl">
+   <div id="mrBeC" style="display:grid;gap:10px">
+    <label for="mrTank">Wasser im Becken</label>
+    <select id="mrTank"><option value="suess">Leitungswasser, 15 °C</option><option value="meer">Meerwasser (35 g Salz pro Liter), 15 °C</option><option value="schicht" selected>geschichtetes Meer: oben warm, unten kalt</option></select>
+    <div class="lab"><span>Farbiges Wasser: Temperatur</span><output id="mrTo"></output></div><input type="range" id="mrT" min="-1" max="40" step="1" value="0">
+    <div class="lab"><span>Farbiges Wasser: Salzgehalt</span><output id="mrSo"></output></div><input type="range" id="mrS" min="0" max="40" step="1" value="35">
+    <div class="row"><button class="b pri" id="mrDrop">Farbiges Wasser einfüllen</button><button class="b sm" id="mrClr">Becken leeren</button></div>
+   </div>
+   <div id="mrFoC" hidden style="display:grid;gap:10px">
+    <div class="lab"><span>Süßwasser im Nordatlantik</span><output id="mrEo"></output></div><input type="range" id="mrE" min="0" max="0.4" step="0.005" value="0.12">
+    <div class="lab"><span>Zeitraffer</span><output id="mrVo"></output></div><input type="range" id="mrV" min="0" max="100" step="1" value="50">
+    <button class="b sm" id="mrRe">Umwälzung wieder starten (heutiger Zustand)</button>
+    <p class="note">Ein stark vereinfachtes Zwei-Kasten-Modell (nach Stommel). Ob und wann die echte Atlantikumwälzung kippen könnte, ist in der Forschung unsicher.</p>
+   </div>
+  </div>
+ </div>
+ <div class="tasks" id="tk-meer"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Dichte:</b> Kaltes Wasser ist schwerer als warmes, salziges schwerer als süßes. Schweres Wasser sinkt nach unten, leichtes schwimmt oben. Darum ist das Meer meist geschichtet: oben warm, unten kalt (in der Tiefe oft nur 2–4 °C).</p>
+  <p><b>Förderband:</b> Im Nordatlantik kühlt das salzige Wasser des Golfstroms stark ab, wird schwer und sinkt bei Grönland in die Tiefe. In der Tiefe fließt es nach Süden, an der Oberfläche strömt warmes Wasser nach. So transportiert das Meer riesige Wärmemengen nach Norden – Westeuropa ist dadurch deutlich milder als Orte gleicher Breite in Kanada.</p>
+  <p class="l2"><b>Gefahr durch Süßwasser:</b> Schmilzt das Grönlandeis und regnet es mehr, wird das Wasser im Nordatlantik süßer und leichter. Es sinkt schlechter ab, die Umwälzung wird schwächer. Messungen und Modelle deuten auf eine Abschwächung hin.</p>
+  <p class="l3"><b>Stommel-Modell:</b> Die Strömung q ist proportional zum Dichteunterschied, q ~ α ΔT − β ΔS. Der Salzunterschied wächst durch Süßwasserzufuhr F und wird durch die Strömung selbst abgebaut. Das ergibt eine positive Rückkopplung (schwächere Strömung → weniger Salznachschub → noch schwächere Strömung) und einen Kipppunkt mit Hysterese: Ist die Umwälzung einmal zusammengebrochen, springt sie erst bei viel weniger Süßwasser wieder an.</p>
+ </div></details>
+</section>
+
+<!-- ========== WANDEL ========== -->
+<section class="st" id="st-wandel">
+ <h2>Klimawandel: Wohin geht die Reise?</h2>
+ <p class="lead">Seit der Industrialisierung ist es weltweit im Mittel etwa 1,4 °C wärmer geworden. Wie warm es noch wird, hängt vor allem davon ab, wie viel CO₂ die Menschheit noch ausstößt. Probiere verschiedene Zukunftspfade aus.</p>
+ <div class="work">
+  <div class="stage">
+   <div class="fig mid"><canvas id="kwV"></canvas></div>
+   <div class="kpi" id="kwK"></div>
+   <div class="card"><h3>Erwärmung gegenüber 1850–1900</h3><div class="fig mid"><canvas id="kwG2"></canvas></div><p class="note">Punkte: gemessene Werte (Jahrzehnte bzw. ab 2020 einzelne Jahre, gerundet). Linie: Modell.</p></div>
+   <div class="card l2"><h3>CO₂-Ausstoß und CO₂ in der Luft</h3><div class="fig mid"><canvas id="kwG1"></canvas></div></div>
+  </div>
+  <div class="ctrl">
+   <label for="kwSc">Zukunftspfad ab 2026</label>
+   <select id="kwSc"><option value="null2050">Netto-Null bis 2050</option><option value="mittel" selected>langsamer Rückgang (Netto-Null erst 2100)</option><option value="bisher">weiter wie bisher (leichter Anstieg)</option><option value="stopp">Gedankenexperiment: ab 2026 kein CO₂ mehr</option><option value="eigen">eigener Pfad</option></select>
+   <div id="kwOwn" hidden style="display:grid;gap:8px">
+    <div class="lab"><span>Ausstoß steigt noch bis</span><output id="kwPo"></output></div><input type="range" id="kwP" min="2026" max="2070" step="1" value="2030">
+    <div class="lab"><span>Netto-Null erreicht im Jahr</span><output id="kwZo"></output></div><input type="range" id="kwZ" min="2030" max="2150" step="1" value="2060">
+   </div>
+   <div class="lab"><span>Jahr anzeigen</span><output id="kwYo"></output></div><input type="range" id="kwY" min="1850" max="2200" step="1" value="2025">
+   <button class="b" id="kwPlay">▶ Zeit abspielen</button>
+   <label>Rückkopplungen</label>
+   <label class="chk"><input type="checkbox" id="kwF1" checked> Wasserdampf</label>
+   <label class="chk"><input type="checkbox" id="kwF2" checked> Eis-Albedo (schmelzendes Eis wirft weniger Licht zurück)</label>
+   <label class="chk l2"><input type="checkbox" id="kwF3" checked> Wolken</label>
+   <label class="chk l2"><input type="checkbox" id="kwF4"> Permafrost taut (setzt CO₂ und Methan frei)</label>
+  </div>
+ </div>
+ <div class="tasks" id="tk-wandel"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>CO₂ bleibt lange:</b> Ein Teil des ausgestoßenen CO₂ wird von Meer und Pflanzen aufgenommen, aber ein großer Teil bleibt Jahrhunderte bis Jahrtausende in der Luft. Darum zählt für die Erwärmung vor allem die <b>Gesamtmenge</b> an CO₂, die wir noch ausstoßen. Erst bei Netto-Null hört die Erwärmung ungefähr auf.</p>
+  <p><b>Folgen:</b> Hitzewellen und Starkregen werden häufiger, Gletscher und Meereis schmelzen, der Meeresspiegel steigt – auch noch lange, nachdem die Temperatur nicht mehr steigt. In den Alpen ist es schon jetzt etwa doppelt so viel wärmer geworden wie im weltweiten Mittel.</p>
+  <p class="l2"><b>Rückkopplungen</b> verstärken (oder dämpfen) eine Erwärmung: Wasserdampf und schmelzendes Eis verstärken sie, Wolken vermutlich auch etwas. Tauender Permafrost setzt zusätzliche Treibhausgase frei. Schalte sie ab, um zu sehen, wie viel sie ausmachen.</p>
+  <p class="l3"><b>Modell:</b> Emissionen → CO₂-Konzentration über eine Impulsantwort des Kohlenstoffkreislaufs (Joos et al. 2013), Strahlungsantrieb 5,35·ln(C/C₀) plus andere Treibhausgase und Aerosole (vereinfacht 20 % Zuschlag), Zwei-Schichten-Modell (obere Schicht + Tiefsee) für die Temperatur, Gleichgewichtsklimasensitivität ≈ 3,4 °C mit allen Rückkopplungen. Meeresspiegel halbempirisch nach Rahmstorf (3,4 mm/Jahr pro °C), Meereis aus dem beobachteten Zusammenhang mit der Temperatur. Restbudget für 1,5 °C (50 % Wahrscheinlichkeit): etwa 130 Gt CO₂ ab Anfang 2026 (Forster et al., Indicators of Global Climate Change 2025). Alle Werte sind grobe Abschätzungen, keine Vorhersage.</p>
+ </div></details>
+</section>
+
+<!-- ========== RECHNER ========== -->
+<section class="st" id="st-rechner">
+ <h2>CO₂-Rechner: Mein Fußabdruck</h2>
+ <p class="lead">Wie viel CO₂ verursacht dein Alltag in einem Jahr? Stelle ein, wie du (oder deine Familie) lebt, und vergleiche mit dem österreichischen Durchschnitt und dem Ziel. Alle Werte sind grobe Faustwerte.</p>
+ <div class="work">
+  <div class="stage">
+   <div class="fig mid"><canvas id="crC"></canvas></div>
+   <div class="kpi" id="crK"></div>
+   <div class="card"><h3>Was bringt am meisten?</h3><div id="crTips"></div></div>
+   <div class="card l3"><h3>Das 1,5-Grad-Budget</h3><div id="crBud"></div></div>
+  </div>
+  <div class="ctrl">
+   <h3 style="margin:0">Unterwegs</h3>
+   <div class="lab"><span>Autokilometer pro Jahr (dein Anteil)</span><output id="crKmo"></output></div><input type="range" id="crKm" min="0" max="30000" step="500" value="6000">
+   <select id="crCar" aria-label="Antrieb"><option value="benzin" selected>Benziner</option><option value="diesel">Diesel</option><option value="e">E-Auto (österr. Strom)</option></select>
+   <div class="lab"><span>Bus und Bahn pro Woche</span><output id="crOeo"></output></div><input type="range" id="crOe" min="0" max="400" step="10" value="60">
+   <div class="lab"><span>Flüge in Europa (hin und zurück) pro Jahr</span><output id="crF1o"></output></div><input type="range" id="crF1" min="0" max="8" step="1" value="1">
+   <div class="lab"><span>Fernreisen mit dem Flugzeug pro Jahr</span><output id="crF2o"></output></div><input type="range" id="crF2" min="0" max="4" step="1" value="0">
+   <label class="chk l2"><input type="checkbox" id="crRFI"> Kondensstreifen-Effekt mitrechnen (× 2)</label>
+   <h3 style="margin:8px 0 0">Wohnen</h3>
+   <div class="lab"><span>Wohnfläche pro Person</span><output id="crM2o"></output></div><input type="range" id="crM2" min="10" max="100" step="5" value="40">
+   <select id="crHaus" aria-label="Gebäude"><option value="180">Altbau, nicht gedämmt</option><option value="100" selected>teilweise saniert</option><option value="50">Neubau</option><option value="15">Passivhaus</option></select>
+   <select id="crHeiz" aria-label="Heizung"><option value="0.25">Heizöl</option><option value="0.21" selected>Erdgas</option><option value="0.12">Fernwärme</option><option value="0.04">Wärmepumpe</option><option value="0.03">Pellets / Holz</option></select>
+   <div class="lab"><span>Strom pro Person und Jahr</span><output id="crElo"></output></div><input type="range" id="crEl" min="300" max="4000" step="100" value="1300">
+   <label class="chk"><input type="checkbox" id="crOeko"> Ökostrom</label>
+   <h3 style="margin:8px 0 0">Essen und Einkaufen</h3>
+   <select id="crEat" aria-label="Ernährung"><option value="1.0">vegan</option><option value="1.3">vegetarisch</option><option value="1.6">wenig Fleisch</option><option value="2.0" selected>Mischkost</option><option value="2.6">viel Fleisch</option></select>
+   <label class="chk"><input type="checkbox" id="crReg"> meist regional und saisonal, wenig wegwerfen</label>
+   <select id="crKons" aria-label="Konsum"><option value="1.8">sparsam (wenig Neues kaufen)</option><option value="3.0" selected>durchschnittlich</option><option value="4.8">viel (Kleidung, Elektronik, Hobbys)</option></select>
+   <label class="chk"><input type="checkbox" id="crSec"> oft gebraucht kaufen und reparieren</label>
+  </div>
+ </div>
+ <div class="tasks" id="tk-rechner"></div>
+ <details class="expl"><summary>Erklärung</summary><div class="cols">
+  <p><b>Fußabdruck:</b> Gerechnet wird in CO₂-Äquivalenten – auch Methan und Lachgas (z. B. aus der Landwirtschaft) sind eingerechnet. Zum persönlichen Teil kommt ein fester Anteil für Dinge, die alle gemeinsam nutzen: Straßen, Schulen, Spitäler, Verwaltung.</p>
+  <p><b>Österreich:</b> Im Inland werden pro Person etwa 7,5 t CO₂-Äquivalente ausgestoßen. Rechnet man auch ein, was für in Österreich gekaufte Waren im Ausland ausgestoßen wird, sind es etwa 11 t (rund 100 Millionen Tonnen für ganz Österreich).</p>
+  <p class="l2"><b>Ziel:</b> Für das Pariser Klimaziel müssen die Emissionen bis etwa 2050 auf netto null sinken. Pro Person bleibt dann höchstens etwa 1 t, die durch Wälder oder Technik wieder aus der Luft geholt werden muss. Das schafft niemand allein durch eigenes Verhalten – es braucht auch Ökostrom, gedämmte Häuser, gute Öffis und klimafreundliche Industrie.</p>
+  <p class="l3"><b>Faustwerte:</b> Benzin 2,8 kg CO₂ pro Liter (mit Vorkette, 7 l/100 km), Diesel 3,1 kg/l (6 l/100 km), E-Auto 18 kWh/100 km plus Akku-Herstellung, Bus/Bahn 0,04 kg/km, Flug 0,15 kg/km (Europa) bzw. 0,12 kg/km (Langstrecke) ohne Kondensstreifen-Effekt, Strom österreichischer Mix etwa 0,12 kg/kWh, Ökostrom 0,02 kg/kWh, Wärmepumpe mit Jahresarbeitszahl 3. Echte Rechner (z. B. vom Umweltbundesamt) fragen viel genauer.</p>
+ </div></details>
+</section>
+
+<script>
+/* ===================== Grundlagen ===================== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const de=(x,p=3)=>Number(Number(x).toPrecision(p)).toLocaleString("de-AT",{maximumFractionDigits:10});
+const fx=(x,d=1)=>Number(x).toLocaleString("de-AT",{minimumFractionDigits:d,maximumFractionDigits:d});
+const SUPD="⁰¹²³⁴⁵⁶⁷⁸⁹";const sup=n=>String(n).replace(/-/g,"⁻").replace(/\d/g,d=>SUPD[d]);
+function sci(x,p=2){if(x===0)return"0";const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<5)return de(x,p);return de(x/10**e,p)+" · 10"+sup(e)}
+const degC=(T,d=0)=>(Math.abs(T)<.5/10**d?0:T).toLocaleString("de-AT",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−")+" °C";
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const lerp=(a,b,t)=>a+(b-a)*t;
+const SIG=5.670e-8,K0=273.15;
+const probe=document.createElement("i");probe.style.display="none";document.body.appendChild(probe);let CC={};
+function col(v){if(CC[v])return CC[v];probe.style.color=v.startsWith("var")||v.startsWith("#")||v.startsWith("rgb")?v:`var(${v})`;return CC[v]=getComputedStyle(probe).color}
+function alpha(c,a){const m=c.match(/[\d.]+/g);return m?`rgba(${m[0]},${m[1]},${m[2]},${a})`:c}
+const isDark=()=>{const c=col("--bg").match(/\d+/g);return c&&(+c[0]+ +c[1]+ +c[2])<200};
+/* Farbskalen: kalt-warm und Wärmebild (Eisen) */
+const CW=[[0,[40,70,190]],[.25,[110,160,240]],[.5,[226,226,222]],[.75,[245,150,110]],[1,[185,20,30]]];
+const IRON=[[0,[10,6,40]],[.16,[62,14,125]],[.36,[150,30,145]],[.54,[220,62,42]],[.72,[246,150,32]],[.88,[255,224,90]],[1,[255,255,236]]];
+function cA(t,S=CW){t=clamp(isFinite(t)?t:0,0,1);for(let i=1;i<S.length;i++)if(t<=S[i][0]){const a=S[i-1],b=S[i],u=(t-a[0])/(b[0]-a[0]);return[a[1][0]+(b[1][0]-a[1][0])*u,a[1][1]+(b[1][1]-a[1][1])*u,a[1][2]+(b[1][2]-a[1][2])*u]}return S[S.length-1][1]}
+const cS=(t,S=CW,a=1)=>{const c=cA(t,S);return`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`};
+const REG=[];
+function canv(id,draw){const c=document.getElementById(id);const o={c,draw,x:null,w:0,h:0};const fit=()=>{const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);o.w=r.width;o.h=r.height;o.x=c.getContext("2d");o.x.setTransform(d,0,0,d,0,0);draw(o)};o.fit=fit;o.redraw=()=>{if(o.x&&o.w)draw(o)};new ResizeObserver(fit).observe(c);REG.push(o);return o}
+const redrawAll=()=>{CC={};REG.forEach(o=>o.redraw())};
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","class","style"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redrawAll);
+function txt(x,s,X,Y,o={}){x.font=`${o.w||400} ${o.size||13}px "Source Sans 3",system-ui,sans-serif`;x.fillStyle=o.c||col("--ink");x.textAlign=o.a||"left";x.textBaseline=o.b||"middle";x.fillText(s,X,Y)}
+function pill(x,s,X,Y,o={}){x.font=`${o.w||700} ${o.size||13}px "Source Sans 3",system-ui,sans-serif`;const tw=x.measureText(s).width,pw=tw+12,ph=(o.size||13)+9;let x0=o.a=="center"?X-pw/2:o.a=="right"?X-pw:X;x.fillStyle=o.bg||alpha(col("--card"),.9);x.beginPath();x.roundRect(x0,Y-ph/2,pw,ph,6);x.fill();if(o.bc){x.strokeStyle=o.bc;x.lineWidth=1.5;x.stroke()}txt(x,s,x0+6,Y+.5,{size:o.size||13,w:o.w||700,c:o.c||col("--ink")})}
+function arrow(x,x1,y1,x2,y2,c,wd=3,head=10){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;head=Math.min(Math.max(head,wd*2.2),L*.6);x.strokeStyle=c;x.fillStyle=c;x.lineWidth=wd;x.lineCap="round";x.beginPath();x.moveTo(x1,y1);x.lineTo(x2-Math.cos(a)*head*.7,y2-Math.sin(a)*head*.7);x.stroke();x.beginPath();x.moveTo(x2,y2);x.lineTo(x2-Math.cos(a-.45)*head,y2-Math.sin(a-.45)*head);x.lineTo(x2-Math.cos(a+.45)*head,y2-Math.sin(a+.45)*head);x.closePath();x.fill()}
+function wave(x,x1,y1,x2,y2,c,amp=4,wl=12,wd=2,ph=0){const L=Math.hypot(x2-x1,y2-y1);if(L<3)return;const ux=(x2-x1)/L,uy=(y2-y1)/L;x.strokeStyle=c;x.lineWidth=wd;x.beginPath();for(let s=0;s<=L;s+=2){const o=Math.sin(s/wl*2*Math.PI+ph)*amp*Math.min(1,s/6,(L-s)/6+.3);const X=x1+ux*s-uy*o,Y=y1+uy*s+ux*o;s?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+function thermo(x,X,Y,H,T,T0,T1,lab){/* kleines Thermometer, Kugel unten bei (X,Y) */const f=clamp((T-T0)/(T1-T0),0,1),r=7;x.fillStyle=col("--card");x.strokeStyle=col("--mut");x.lineWidth=1.5;x.beginPath();x.roundRect(X-4.5,Y-H,9,H,4.5);x.fill();x.stroke();x.beginPath();x.arc(X,Y+r-2,r,0,7);x.fill();x.stroke();const c=cS(f);x.fillStyle=c;x.beginPath();x.arc(X,Y+r-2,r-2.5,0,7);x.fill();const hh=(H-8)*f+4;x.fillRect(X-2,Y-hh,4,hh+2);if(lab!==false)pill(x,lab||degC(T),X+12,Y-H+8,{size:13})}
+function seg(id,cb){const el=document.getElementById(id);el.querySelectorAll("button").forEach(b=>b.onclick=()=>{el.querySelectorAll("button").forEach(q=>q.setAttribute("aria-pressed",q===b));cb(b.dataset.v)});return v=>{el.querySelectorAll("button").forEach(q=>q.setAttribute("aria-pressed",q.dataset.v==v))}}
+function kpi(id,items){document.getElementById(id).innerHTML=items.filter(Boolean).map(([k,v,c])=>`<div${c?` class="${c}"`:""}><span>${k}</span><b>${v}</b></div>`).join("")}
+const TL=["","einfach","mittel","anspruchsvoll"];
+function tasks(id,list){const el=document.getElementById("tk-"+id);el.innerHTML="";list.forEach(t=>{const d=document.createElement("div");d.className="task"+(t.l==2?" l2":t.l==3?" l3":"");d.innerHTML=`<span class="lv">${TL[t.l]}</span><h3>${t.h}</h3><p>${t.p}</p>`;if(t.set){const b=document.createElement("button");b.className="b sm";b.textContent="Einstellen";b.onclick=()=>{t.set();document.getElementById("st-"+id).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};d.appendChild(b)}el.appendChild(d)})}
+const lvl=()=>+document.body.dataset.lvl;
+const LVLCB=[];
+function setLvl(l){document.body.dataset.lvl=l;$$(".lvl button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==l));try{localStorage.setItem("klimalvl",l)}catch(e){}LVLCB.forEach(f=>f());setTimeout(()=>{REG.forEach(o=>o.fit())},20)}
+$$(".lvl button").forEach(b=>b.onclick=()=>setLvl(b.dataset.l));
+const VIEWS=["strahlung","jahreszeiten","wetter","wasser","meer","wandel","rechner"];let cur="strahlung";
+function route(){const h=location.hash.slice(1);cur=VIEWS.includes(h)?h:"strahlung";$$(".st").forEach(s=>s.classList.toggle("on",s.id=="st-"+cur));$$("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")=="#"+cur));setTimeout(()=>REG.forEach(o=>o.fit()),10)}
+addEventListener("hashchange",route);
+$("#fs").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()};
+function bindRange(id,out,fmt,cb){const r=$("#"+id),o=$("#"+out);const f=()=>{o.textContent=fmt(+r.value);cb&&cb(+r.value)};r.addEventListener("input",f);f();return v=>{r.value=v;o.textContent=fmt(+r.value)}}
+const hhmm=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=Math.floor(s%60);return h?`${h} h ${String(m).padStart(2,"0")} min`:m?`${m} min ${String(sec).padStart(2,"0")} s`:`${sec} s`};
+function ptr(c,cb){/* Zeigerereignisse in CSS-Pixeln */const g=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};c.addEventListener("pointerdown",e=>{const[p,q]=g(e);cb("down",p,q,e)});c.addEventListener("pointermove",e=>{const[p,q]=g(e);cb("move",p,q,e)});c.addEventListener("pointerleave",e=>cb("leave",0,0,e));c.addEventListener("pointerup",e=>{const[p,q]=g(e);cb("up",p,q,e)})}
+
+/* ===================== Diagramm ===================== */
+function nice(r){const e=10**Math.floor(Math.log10(r/5));for(const m of[1,2,2.5,5,10])if(r/(m*e)<=6)return m*e;return 10*e}
+function chart(o,c){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const L=54,R=14,T=14,B=40;
+ const X=v=>L+(v-c.x0)/(c.x1-c.x0)*(w-L-R),Y=v=>h-B-(v-c.y0)/(c.y1-c.y0)*(h-T-B);
+ x.strokeStyle=col("--grid");x.lineWidth=1;
+ const sx=c.sx||nice(c.x1-c.x0),sy=c.sy||nice(c.y1-c.y0);
+ for(let v=Math.ceil(c.x0/sx-1e-9)*sx;v<=c.x1+1e-9;v+=sx){x.beginPath();x.moveTo(X(v),T);x.lineTo(X(v),h-B);x.stroke();txt(x,c.xf?c.xf(v):de(v,3),X(v),h-B+12,{a:"center",c:col("--mut"),size:12})}
+ for(let v=Math.ceil(c.y0/sy-1e-9)*sy;v<=c.y1+1e-9;v+=sy){x.beginPath();x.moveTo(L,Y(v));x.lineTo(w-R,Y(v));x.stroke();txt(x,(c.yf?c.yf(v):de(v,3)).replace("-","−"),L-6,Y(v),{a:"right",c:col("--mut"),size:12})}
+ x.strokeStyle=col("--mut");x.beginPath();x.moveTo(L,T);x.lineTo(L,h-B);x.lineTo(w-R,h-B);x.stroke();
+ txt(x,c.xl,(L+w-R)/2,h-10,{a:"center",c:col("--mut"),size:13,w:600});
+ x.save();x.translate(13,(T+h-B)/2);x.rotate(-Math.PI/2);txt(x,c.yl,0,0,{a:"center",c:col("--mut"),size:13,w:600});x.restore();
+ x.save();x.beginPath();x.rect(L,T,w-L-R,h-T-B);x.clip();
+ (c.extra||(()=>{}))(x,X,Y);
+ for(const s of c.series||[]){const cc=col(s.c);
+  if(s.fn){x.strokeStyle=cc;x.lineWidth=s.lw||2;x.setLineDash(s.dash||[]);x.beginPath();let st=false;for(let i=0;i<=300;i++){const v=c.x0+(c.x1-c.x0)*i/300,y=s.fn(v);if(!isFinite(y)){st=false;continue}st?x.lineTo(X(v),Y(y)):x.moveTo(X(v),Y(y));st=true}x.stroke();x.setLineDash([])}
+  if(s.line&&s.pts&&s.pts.length>1){x.strokeStyle=s.alpha?alpha(cc,s.alpha):cc;x.lineWidth=s.lw||2.2;x.setLineDash(s.dash||[]);x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.setLineDash([])}
+  if(s.pts&&!s.line){x.fillStyle=cc;for(const p of s.pts){x.beginPath();x.arc(X(p[0]),Y(p[1]),s.r||4,0,7);x.fill()}}}
+ (c.after||(()=>{}))(x,X,Y);
+ x.restore();
+ if(c.legend&&c.legend.length){let yy=T+10;x.font='12px "Source Sans 3",sans-serif';const lw=Math.max(...c.legend.map(l=>x.measureText(l[0]).width))+30;x.fillStyle=alpha(col("--card"),.85);x.fillRect(w-R-lw-4,T+1,lw+2,c.legend.length*17+4);for(const [t,cc,d] of c.legend){x.strokeStyle=col(cc);x.lineWidth=2.5;x.setLineDash(d||[]);x.beginPath();x.moveTo(w-R-lw,yy);x.lineTo(w-R-lw+16,yy);x.stroke();x.setLineDash([]);txt(x,t,w-R-lw+21,yy,{size:12,c:col("--ink")});yy+=17}}}
+
+
+let uT=0;
+const SIGMA=5.670e-8;
+function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+
+/* ===================== Laborgeräte (gemeinsam) ===================== */
+const TROOM=21,CWAT=4190,CICE=2100,LF=334000,LV=2257000;
+class Thermo{constructor(tau=4,res=.1,noise=.03){this.T=null;this.tau=tau;this.res=res;this.noise=noise;this.disp=null;this.acc=1}
+ upd(dt,T){if(this.T===null)this.T=T;this.T+=(T-this.T)*(1-Math.exp(-dt/this.tau));this.acc+=dt;if(this.acc>=.5||this.disp===null){this.acc=0;this.disp=Math.round((this.T+gauss()*this.noise)/this.res)*this.res}return this.disp}
+ reset(T){this.T=T;this.disp=Math.round(T/this.res)*this.res}}
+const fmtSW=t=>{const m=Math.floor(t/60),s=t-60*m;return`${m}:${s<10?"0":""}${s.toFixed(1).replace(".",",")}`};
+const fnum=(v,d)=>(Math.abs(v)<1e-9?0:Number(v)).toLocaleString("de-AT",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−");
+function lcd(x,X,Y,W,H,text,lab,o={}){x.fillStyle="#1d2420";x.beginPath();x.roundRect(X,Y,W,H,6);x.fill();x.fillStyle="#2f3a33";x.beginPath();x.roundRect(X+4,Y+4,W-8,H-8,4);x.fill();
+ x.font=`700 ${o.size||Math.min(H*.55,22)}px Archivo,system-ui,sans-serif`;x.fillStyle=o.c||"#a6f2b8";x.textAlign="right";x.textBaseline="middle";x.fillText(text,X+W-9,Y+H/2+1);
+ if(lab)txt(x,lab,X+W/2,Y-9,{a:"center",size:11,w:700,c:col("--mut")})}
+/* Station mit Stoppuhr, Messtabelle, Zeitraffer */
+function mkCommon(S){const p=S.p;const el=document.getElementById(p+"Com");
+ el.innerHTML=`<div class="grp"><h3>Stoppuhr</h3><div class="sw" id="${p}SW">0:00,0</div><div class="row"><button class="b pri sm" id="${p}SWgo">Start</button><button class="b sm" id="${p}SWre">Zurücksetzen</button></div></div>
+ <div class="grp"><h3>Messwerte</h3><label class="chk"><input type="checkbox" id="${p}Auto"> automatisch, solange die Stoppuhr läuft, alle</label>
+ <select id="${p}Ev">${(S.evs||[5,10,15,30,60]).map(v=>`<option value="${v}"${v==(S.ev||10)?" selected":""}>${v<60?v+" s":v/60+" min"}</option>`).join("")}</select>
+ <div class="row"><button class="b sm" id="${p}Rec">Messwert aufnehmen</button><button class="b sm" id="${p}Cp">Tabelle kopieren</button><button class="b sm" id="${p}Cl">Tabelle löschen</button></div></div>
+ <label>Zeitraffer</label><div class="seg" id="${p}Sp">${S.speeds.map((v,i)=>`<button data-v="${v}" aria-pressed="${i==0}">${v}×</button>`).join("")}</div>
+ <button class="b" id="${p}New">↺ Neuer Versuch</button>`;
+ S.spd=S.speeds[0];S.sw={t:0,run:false};S.log={rows:[],next:0};S.trace=[];S.t=0;
+ seg(p+"Sp",v=>S.spd=+v);
+ $(`#${p}SWgo`).onclick=()=>{S.sw.run=!S.sw.run;if(S.sw.run)S.log.next=Math.ceil(S.sw.t/+$(`#${p}Ev`).value-1e-9)*+$(`#${p}Ev`).value;swUpd(S)};
+ $(`#${p}SWre`).onclick=()=>{S.sw.run=false;S.sw.t=0;S.log.next=0;swUpd(S)};
+ $(`#${p}Rec`).onclick=()=>rec(S);$(`#${p}Cl`).onclick=()=>{S.log.rows=[];tbl(S)};
+ $(`#${p}Cp`).onclick=async()=>{const c=S.cols(),csv=[c.map(k=>k[0]).join(";"),...S.log.rows.map(r=>c.map((k,i)=>fnum(r[k[2]??i],k[1]).replace("−","-").replace(/\s/g,"")).join(";"))].join("\n");try{await navigator.clipboard.writeText(csv);flash(S,"Tabelle kopiert – in Excel oder GeoGebra einfügen.","ok")}catch(e){flash(S,"Kopieren ist hier nicht erlaubt. Markiere die Tabelle und kopiere sie mit Strg+C.","warn")}};
+ $(`#${p}New`).onclick=()=>{S.sw.run=false;S.sw.t=0;S.log.rows=[];S.trace=[];S.t=0;S.lastTr=-1e9;S.reset();swUpd(S);tbl(S)};
+ tbl(S);swUpd(S)}
+function swUpd(S){$(`#${S.p}SW`).textContent=fmtSW(S.sw.t);$(`#${S.p}SWgo`).textContent=S.sw.run?"Stopp":"Start"}
+function rec(S){const r=S.sample();S.log.rows.push([S.sw.t,...r]);S.log.ptsT=(S.log.ptsT||[]);S.log.ptsT.push(S.t);tbl(S)}
+function tbl(S){const c=S.cols(),el=$(`#${S.p}T`);if(!S.log.rows.length){el.innerHTML=`<p class="note" style="padding:8px 10px;margin:0">Noch keine Messwerte. Starte die Stoppuhr und nimm Werte auf – von Hand oder automatisch.</p>`;S.log.ptsT=[];return}
+ el.innerHTML=`<table><tr>${c.map(k=>`<th class="n">${k[0]}</th>`).join("")}</tr>${S.log.rows.map(r=>`<tr>${c.map((k,i)=>`<td class="n">${fnum(r[k[2]??i],k[1])}</td>`).join("")}</tr>`).join("")}</table>`;el.scrollTop=el.scrollHeight}
+function flash(S,t,cls=""){const m=$(`#${S.p}Msg`);m.hidden=false;m.className="msg "+cls;m.textContent=t;clearTimeout(S.ft);S.ft=setTimeout(()=>m.hidden=true,6000)}
+function warn(S,t){const m=$(`#${S.p}Msg`);if(!t){if(S.wt){m.hidden=true;S.wt=""}return}if(S.wt==t)return;S.wt=t;m.hidden=false;m.className="msg warn";m.textContent=t}
+function tick(S,dt){/* dt in Echtzeit-Sekunden */const sim=dt*S.spd;const n=Math.max(1,Math.ceil(sim/(S.hmax||.05))),h=sim/n;for(let i=0;i<n;i++){S.step(h);S.t+=h;if(S.sw.run){S.sw.t+=h;const ev=+$(`#${S.p}Ev`).value;if($(`#${S.p}Auto`).checked&&S.sw.t>=S.log.next-1e-9){rec(S);S.log.next+=ev}}
+  if(!S.lastTr||S.t-S.lastTr>=(S.trEvery||1)){S.lastTr=S.t;S.trace.push(S.tr());if(S.trace.length>4000)S.trace.splice(0,S.trace.length-4000)}}
+ swUpd(S)}
+/* Prüfen */
+function mkCheck(id,items){const el=document.getElementById(id);el.innerHTML=`<div class="chk2">${items.map((it,i)=>`<div class="ln${it.lv==2?" l2":it.lv==3?" l3":""}"><label for="${id}i${i}" style="min-width:220px">${it.label}</label><input type="number" step="any" id="${id}i${i}" inputmode="decimal"><span>${it.unit}</span><button class="b sm" data-i="${i}">Prüfen</button><button class="b sm" data-s="${i}">Lösung</button><span class="res" id="${id}r${i}"></span></div>`).join("")}</div><p class="note">Rechne mit deinen eigenen Messwerten aus der Tabelle. „Prüfen“ vergleicht mit dem richtigen Wert.</p>`;
+ el.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,it=items[i],v=parseFloat(String($(`#${id}i${i}`).value).replace(",",".")),r=$(`#${id}r${i}`);if(!isFinite(v)){r.textContent="Bitte eine Zahl eingeben.";return}
+  const tv=it.truth();if(tv==null){r.textContent=it.none||"Noch keine Messung.";return}const dev=Math.abs(v-tv)/Math.abs(it.abs?1:tv);const tol=it.tol||[.05,.12];
+  r.textContent=(it.abs?Math.abs(v-tv)<=tol[0]:dev<=tol[0])?"✓ Sehr gut!":(it.abs?Math.abs(v-tv)<=tol[1]:dev<=tol[1])?"✓ Recht gut – kleine Abweichung (Messfehler, Wärmeverluste).":(v-tv>0?"✗ Zu groß.":"✗ Zu klein.")+" Prüfe Rechnung und Einheiten."});
+ el.querySelectorAll("button[data-s]").forEach(b=>b.onclick=()=>{const i=+b.dataset.s,it=items[i];$(`#${id}r${i}`).textContent=it.show()})}
+function lsq(pts){const n=pts.length;if(n<3)return null;let sx=0,sy=0,sxx=0,sxy=0;for(const[x,y]of pts){sx+=x;sy+=y;sxx+=x*x;sxy+=x*y}const d=n*sxx-sx*sx;if(!d)return null;const k=(n*sxy-sx*sy)/d;return{k,d:(sy-k*sx)/n}}
+function curve(o,S,o2={}){const tr=S.trace,lp=S.log.ptsT||[],rows=S.log.rows;const div=o2.min?60:1;const t1=Math.max(o2.t0||60,(tr.length?tr[tr.length-1][0]:0))/div;let ys=tr.map(p=>p[1]).filter(isFinite);let lo=Math.min(...ys,o2.ylo??20),hi=Math.max(...ys,o2.yhi??25);if(!ys.length){lo=o2.ylo??15;hi=o2.yhi??30}
+ const pad=Math.max(1,(hi-lo)*.08);chart(o,{x0:0,x1:Math.ceil(t1*1.05),y0:Math.floor(lo-pad),y1:Math.ceil(hi+pad),xl:o2.min?"Versuchszeit in min":"Versuchszeit in s",yl:o2.yl||"Temperatur in °C",
+  series:[...(o2.extra||[]),{pts:tr.map(p=>[p[0]/div,p[1]]),line:true,c:o2.c||"--hot"},{pts:lp.map((t,i)=>[t/div,o2.rowY?o2.rowY(rows[i]):NaN]).filter(p=>isFinite(p[1])),c:"--ink",r:3.5}],after:o2.after})}
+
+/* ===================== Station: Strahlungsbilanz & Treibhauseffekt ===================== */
+const S0=1361,A0=S0*.7/4,EPS0=A0/(5.670e-8*287.15**4);
+const SB={C:425,alb:.3,sol:1,wv:true,no:false,num:false,warp:5,T:15.4,t:0,hist:[],ph:[],acc:0,inN:0,outN:0,mol:[]};
+function sbA(){return S0*SB.sol*(1-SB.alb)/4}
+function sbTng(){return Math.pow(sbA()/SIGMA,.25)-273.15}
+function sbF(){return 5.35*Math.log(SB.C/280)}
+function sbG(){return SB.wv?2.68:1}
+function sbTeq(){if(SB.no)return sbTng();const O=A0+sbG()*(sbA()-A0+sbF());const T=O>0?Math.pow(O/(EPS0*SIGMA),.25)-273.15:-273;return Math.max(sbTng(),T)}
+function sbN(){/* Energieungleichgewicht W/m² */const Tk=SB.T+273.15;if(SB.no)return sbA()-SIGMA*Tk**4;return(A0+sbG()*(sbA()-A0+sbF())-EPS0*SIGMA*Tk**4)/sbG()}
+function sbPabs(){if(SB.no)return 0;return clamp(.55+.12*Math.log(SB.C/280)+(SB.wv?.15:0),.05,.95)}
+const sbC=canv("sbC",sbDraw),sbGr=canv("sbG",sbGraph);let sbReady=false;
+const sbSC=bindRange("sbCO","sbCo",v=>v+" ppm",v=>{SB.C=v;sbMol();sbUpd()});
+bindRange("sbA","sbAo",v=>fnum(v*100,0)+" %",v=>{SB.alb=v;sbUpd()});
+bindRange("sbS","sbSo",v=>fnum(v,1)+" %",v=>{SB.sol=v/100;sbUpd()});
+bindRange("sbT","sbTo",v=>{SB.warp=.5*10**(v/50);return"1 s ≙ "+de(SB.warp,2)+" Jahre"},()=>{});
+$("#sbWV").onchange=e=>{SB.wv=e.target.checked;sbMol();sbUpd()};$("#sbNo").onchange=e=>{SB.no=e.target.checked;sbMol();sbUpd()};$("#sbNum").onchange=e=>{SB.num=e.target.checked};
+$("#sbPre").onchange=()=>{const v=+$("#sbPre").value;SB.C=v;sbSC(v);sbMol();sbUpd()};
+$("#sbRe").onclick=()=>{SB.T=14;SB.t=0;SB.hist=[];sbUpd()};
+function sbMol(){const n=SB.no?0:Math.min(70,Math.round(SB.C/22)),m=SB.no||!SB.wv?0:22;SB.mol=[];let s=7;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+ for(let i=0;i<n;i++)SB.mol.push({k:"co2",x:r(),y:r(),a:r()*3});for(let i=0;i<m;i++)SB.mol.push({k:"h2o",x:r(),y:r(),a:r()*3})}
+function sbStep(dt){const yrs=dt*SB.warp,te=sbTeq();SB.T+=(te-SB.T)*(1-Math.exp(-yrs/12));SB.t+=yrs;
+ if(!SB.hist.length||SB.t-SB.hist[SB.hist.length-1][0]>=Math.max(.2,SB.warp/20)){SB.hist.push([SB.t,SB.T]);if(SB.hist.length>600)SB.hist.shift()}
+ /* Lichtteilchen */const o=sbC,W=o.w,H=o.h;if(!W)return;const top=H*.16,gy=H*.8,pa=sbPabs();
+ SB.acc+=dt*26*SB.sol;while(SB.acc>1&&SB.ph.length<700){SB.acc--;SB.ph.push({x:.08*W+Math.random()*.84*W,y:-4,vx:0,vy:230,k:"sw"});SB.inN++}
+ const keep=[];for(const p of SB.ph){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.fl)p.fl-=dt;
+  if(p.k=="sw"&&p.vy>0&&p.y>=gy){if(Math.random()<SB.alb){p.vy=-230;p.k="ref";p.y=gy-1}else{p.k="ir";const a=-Math.PI/2+(Math.random()-.5)*1.6;p.vx=Math.cos(a)*120;p.vy=Math.sin(a)*120;p.y=gy-1;p.ph=Math.random()*6}}
+  else if(p.k=="ir"){if(p.y>=gy){const a=-Math.PI/2+(Math.random()-.5)*1.6;p.vx=Math.cos(a)*120;p.vy=Math.sin(a)*120;p.y=gy-1}
+   else if(p.y>top&&p.y<gy-6){const path=Math.hypot(p.vx,p.vy)*dt,k=-Math.log(1-pa+1e-9)/(gy-top-6);if(Math.random()<1-Math.exp(-k*path)){const a=Math.random()*2*Math.PI;p.vx=Math.cos(a)*120;p.vy=Math.sin(a)*120;p.fl=.25;p.fx=p.x;p.fy=p.y}}}
+  if(p.x<0)p.x+=W;if(p.x>W)p.x-=W;
+  if(p.y<-6){if(p.k!="sw")SB.outN++;continue}keep.push(p)}SB.ph=keep}
+function sbDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const top=h*.16,gy=h*.8,dark=isDark();
+ x.fillStyle="#050816";x.fillRect(0,0,w,top);const g=x.createLinearGradient(0,top,0,gy);g.addColorStop(0,dark?"#16325a":"#7fb2e5");g.addColorStop(1,dark?"#2f5f8f":"#cfe5f7");x.fillStyle=g;x.fillRect(0,top,w,gy-top);
+ txt(x,"Weltall",10,top*.5,{size:12,c:"#9fb3c8",w:600});txt(x,"Atmosphäre",10,top+14,{size:12,c:dark?"#cfe5f7":"#24425f",w:600});
+ const sg=x.createRadialGradient(w*.93,top*.35,2,w*.93,top*.35,34);sg.addColorStop(0,"#fff6c2");sg.addColorStop(.5,"#ffd23f");sg.addColorStop(1,"rgba(255,210,63,0)");x.fillStyle=sg;x.beginPath();x.arc(w*.93,top*.35,34,0,7);x.fill();
+ /* Moleküle */for(const m of SB.mol){const X=m.x*w,Y=top+16+m.y*(gy-top-30),a=m.a+uT*.6;if(m.k=="co2"){x.fillStyle="#2b2b2b";x.beginPath();x.arc(X,Y,3.2,0,7);x.fill();x.fillStyle="#d7301f";for(const s of[-1,1]){x.beginPath();x.arc(X+s*6*Math.cos(a),Y+s*6*Math.sin(a),2.8,0,7);x.fill()}}
+  else{x.fillStyle="#d7301f";x.beginPath();x.arc(X,Y,3,0,7);x.fill();x.fillStyle="#f2f2f2";x.strokeStyle="#777";x.lineWidth=.6;for(const s of[-1,1]){const b=a+s*.9;x.beginPath();x.arc(X+5*Math.cos(b),Y+5*Math.sin(b),2,0,7);x.fill();x.stroke()}}}
+ /* Boden */const ice=clamp((SB.alb-.15)/.45,0,1);x.fillStyle=SB.T<-5?"#8c9aa3":"#5f8a45";x.fillRect(0,gy,w,h-gy);x.fillStyle="#2f6fb0";x.fillRect(0,gy,w*.35,h-gy);
+ x.fillStyle="rgba(250,252,255,.95)";x.fillRect(w*(1-ice*.65)-0,gy,w*ice*.65,h-gy);x.fillRect(0,gy,w*.35*ice,(h-gy)*.5);
+ /* Teilchen */for(const p of SB.ph){if(p.k=="sw"||p.k=="ref"){x.strokeStyle=p.k=="sw"?"#ffcf33":"#fff3b0";x.lineWidth=2.4;x.beginPath();x.moveTo(p.x,p.y-(p.vy>0?12:-12));x.lineTo(p.x,p.y);x.stroke()}
+  else{const L=Math.hypot(p.vx,p.vy);wave(x,p.x-p.vx/L*16,p.y-p.vy/L*16,p.x,p.y,"#e4572e",2.2,6,2,uT*20+(p.ph||0));if(p.fl>0){x.fillStyle=`rgba(255,140,60,${p.fl*3})`;x.beginPath();x.arc(p.fx,p.fy,7,0,7);x.fill()}}}
+ /* Thermometer */thermo(x,w-48,gy-14,gy-top-50,SB.T,-25,35);pill(x,fnum(SB.T,1)+" °C",w-62,top+18,{a:"right",size:14});
+ /* Energieflüsse */if(SB.num&&lvl()>1){const I=340*SB.sol,R=I*SB.alb,Tk=SB.T+273.15,E=SIGMA*Tk**4,Ab=I-R,O=Ab-sbN(),B=E-Ab;const lab=(s,X,Y,c)=>pill(x,s,X,Y,{size:12,bg:"rgba(0,0,0,.6)",c});
+  lab("Sonne "+fnum(I,0),w*.12,top*.5,"#ffd23f");lab("zurückgeworfen "+fnum(R,0),w*.32,top*.5,"#fff3b0");lab("Wärme ins All "+fnum(O,0),w*.56,top*.5,"#ff9a76");
+  lab("Boden strahlt "+fnum(E,0),w*.12,gy-18,"#ff9a76");lab("Gegenstrahlung "+fnum(Math.max(0,B),0),w*.45,gy-18,"#ff9a76");txt(x,"alle Werte in W/m², vereinfacht (ohne Verdunstung und Konvektion)",10,h-10,{size:11,c:"#fff"})}
+ pill(x,"Licht hinein: "+SB.inN+" · Wärmestrahlung hinaus: "+SB.outN,10,h-(SB.num&&lvl()>1?30:12),{size:11,bg:"rgba(0,0,0,.45)",c:"#fff"})}
+function sbGraph(o){const H=SB.hist,t1=Math.max(10,H.length?H[H.length-1][0]:10),t0=Math.max(0,t1-200),te=sbTeq();const ys=H.map(p=>p[1]).concat([te]);
+ chart(o,{x0:t0,x1:t1,y0:Math.floor(Math.min(...ys,10)-1),y1:Math.ceil(Math.max(...ys,18)+1),xl:"Jahre",yl:"Temperatur in °C",
+  series:[{fn:()=>te,c:"--mut",dash:[5,4]},{pts:H,line:true,c:"--hot"}],legend:[["Temperatur","--hot"],["Endtemperatur","--mut",[5,4]]]})}
+function sbUpd(){if(!sbReady)return;const te=sbTeq();
+ kpi("sbK",[["Mittlere Temperatur jetzt",fnum(SB.T,1)+" °C"],["Endtemperatur (Gleichgewicht)",fnum(te,1)+" °C"],["Treibhauseffekt",fnum(te-sbTng(),1)+" °C"],
+  lvl()>1&&["Energie-Ungleichgewicht",(sbN()>=0?"+":"")+fnum(sbN(),2)+" W/m²"],lvl()>2&&["Strahlungsantrieb CO₂",SB.no?"–":fnum(sbF(),2)+" W/m²"],lvl()>2&&["ohne Treibhausgase",fnum(sbTng(),1)+" °C"]]);sbGr.redraw()}
+LVLCB.push(sbUpd);
+const sbSet=(C,a,no,wv)=>{SB.C=C;sbSC(C);SB.alb=a;$("#sbA").value=a;$("#sbA").dispatchEvent(new Event("input"));SB.no=no;$("#sbNo").checked=no;SB.wv=wv;$("#sbWV").checked=wv;sbMol();sbUpd()};
+tasks("strahlung",[
+ {l:1,h:"Ohne Treibhausgase",p:"Entferne alle Treibhausgase und lass die Zeit laufen. Wie kalt wird es? Beobachte die roten Wärmestrahlen: Was ist anders?",set:()=>sbSet(280,.3,true,true)},
+ {l:1,h:"Mehr CO₂",p:"Stelle 280 ppm ein (vor der Industrialisierung) und dann 560 ppm. Wie verändern sich die Wärmestrahlen und die Temperatur?",set:()=>{sbSet(280,.3,false,true);SB.T=14;SB.hist=[]}},
+ {l:1,h:"Hell oder dunkel?",p:"Verändere die Rückstrahlung. Was passiert, wenn mehr Eis und Schnee die Erde bedecken? Warum ist schmelzendes Eis für das Klima doppelt schlecht?",set:()=>sbSet(425,.3,false,true)},
+ {l:1,h:"Eiszeit",p:"In der letzten Eiszeit gab es nur 190 ppm CO₂ und viel mehr Eis. Stelle 190 ppm und eine Rückstrahlung von 32 % ein. Wie kalt war es im Mittel?",set:()=>sbSet(190,.3,false,true)},
+ {l:2,h:"Die Erde braucht Zeit",p:"Setze die Temperatur auf vorindustriell zurück und stelle 560 ppm ein. Wie lange dauert es, bis die Erde ihre neue Temperatur erreicht hat? Was zeigt das Energie-Ungleichgewicht währenddessen?",set:()=>{sbSet(560,.3,false,true);SB.T=14;SB.t=0;SB.hist=[]}},
+ {l:2,h:"Wasserdampf als Verstärker",p:"Vergleiche die Erwärmung bei Verdopplung von 280 auf 560 ppm mit und ohne Wasserdampf-Verstärkung. Um welchen Faktor verstärkt der Wasserdampf?",set:()=>sbSet(560,.3,false,true)},
+ {l:3,h:"−18 °C nachrechnen",p:"Berechne mit S = 1361 W/m², Albedo 0,30 und dem Stefan-Boltzmann-Gesetz die Temperatur einer Erde ohne Treibhauseffekt. Warum steht im Ansatz S/4?",set:()=>sbSet(280,.3,true,true)},
+ {l:3,h:"Klimasensitivität",p:"Bestimme die Erwärmung pro CO₂-Verdopplung (280 → 560 und 560 → 1120 ppm). Warum ist sie beide Male gleich groß? Berechne λ in K pro W/m².",set:()=>sbSet(560,.3,false,true)}]);
+sbMol();sbReady=true;sbUpd();
+
+/* ===================== Station: Jahreszeiten & Klimazonen ===================== */
+const MON=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],MDAY=[31,28,31,30,31,30,31,31,30,31,30,31];
+const JZ={d:172,phi:48.2,tilt:23.44,play:false,zones:true};
+const rad=Math.PI/180;
+function jzDate(d){let m=0;d=Math.round(d);while(m<11&&d>MDAY[m]){d-=MDAY[m];m++}return d+". "+MON[m]}
+const jzDec=d=>-JZ.tilt*Math.cos(2*Math.PI*(d+10)/365.25);
+const jzR=d=>1-.0167*Math.cos(2*Math.PI*(d-3)/365.25);
+function jzH0(phi,dec){const c=-Math.tan(phi*rad)*Math.tan(dec*rad);return c>=1?0:c<=-1?Math.PI:Math.acos(c)}
+function jzQ(phi,d){const dec=jzDec(d),h0=jzH0(phi,dec),r=jzR(d);return S0/Math.PI/r/r*(h0*Math.sin(phi*rad)*Math.sin(dec*rad)+Math.cos(phi*rad)*Math.cos(dec*rad)*Math.sin(h0))}
+const jzNoon=(phi,d)=>90-Math.abs(phi-jzDec(d));
+const jzOc=canv("jzO",jzOrbit),jzEc=canv("jzE",jzSide),jzLc=canv("jzL",jzLamp),jzGc=canv("jzG",jzGraph);let jzReady=false;
+const jzSD=bindRange("jzD","jzDo",v=>jzDate(v),v=>{JZ.d=v;jzUpd()});
+const jzSB=bindRange("jzB","jzBo",v=>fnum(Math.abs(v),1)+"° "+(v>0?"N":v<0?"S":""),v=>{JZ.phi=v;jzUpd()});
+$("#jzB").addEventListener("input",()=>$("#jzLoc").value="x");
+$("#jzLoc").onchange=()=>{const v=$("#jzLoc").value;if(v!="x"){JZ.phi=+v;jzSB(+v);jzUpd()}};
+const jzST=bindRange("jzT","jzTo",v=>fnum(v,1)+"°",v=>{JZ.tilt=v;jzUpd()});
+$("#jzZ").onchange=e=>{JZ.zones=e.target.checked;jzUpd()};
+$("#jzPlay").onclick=()=>{JZ.play=!JZ.play;$("#jzPlay").textContent=JZ.play?"❚❚ anhalten":"▶ Jahr abspielen"};
+function jzStep(dt){if(!JZ.play)return;JZ.d+=dt*30;if(JZ.d>365)JZ.d-=365;jzSD(Math.round(JZ.d));jzUpd()}
+function jzOrbit(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const cx=w/2,cy=h/2+6,rx=w*.38,ry=h*.3;
+ x.strokeStyle="rgba(255,255,255,.35)";x.lineWidth=1.5;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.stroke();
+ const th=d=>Math.PI+2*Math.PI*(d-172)/365.25,P=d=>[cx+rx*Math.cos(th(d)),cy-ry*Math.sin(th(d))];
+ let d0=1;MON.forEach((m,i)=>{const [X,Y]=P(d0);const k=1.16;txt(x,m.slice(0,3),cx+(X-cx)*k,cy+(Y-cy)*k+(Y>cy?6:-2),{a:"center",size:11,c:"rgba(255,255,255,.6)"});d0+=MDAY[i]});
+ const sun=()=>{const g=x.createRadialGradient(cx,cy,2,cx,cy,26);g.addColorStop(0,"#fff6c2");g.addColorStop(.5,"#ffcc33");g.addColorStop(1,"rgba(255,204,51,0)");x.fillStyle=g;x.beginPath();x.arc(cx,cy,26,0,7);x.fill()};
+ const [ex,ey]=P(JZ.d);if(ey>cy)sun();
+ const R=13;x.fillStyle="#3d7fd6";x.beginPath();x.arc(ex,ey,R,0,7);x.fill();const a=Math.atan2(cy-ey,cx-ex);x.fillStyle="rgba(0,0,0,.6)";x.beginPath();x.arc(ex,ey,R,a+Math.PI/2,a+3*Math.PI/2);x.fill();
+ const t=JZ.tilt*rad;x.strokeStyle="#fff";x.lineWidth=2;x.beginPath();x.moveTo(ex-Math.sin(t)*22,ey+Math.cos(t)*22);x.lineTo(ex+Math.sin(t)*22,ey-Math.cos(t)*22);x.stroke();txt(x,"N",ex+Math.sin(t)*28,ey-Math.cos(t)*28,{a:"center",size:11,c:"#fff",w:700});
+ if(ey<=cy)sun();
+ txt(x,"Sonne am nächsten: Anfang Jänner",8,14,{size:11,c:"rgba(255,255,255,.65)"});txt(x,"Erdachse zeigt immer in dieselbe Richtung",8,h-10,{size:11,c:"rgba(255,255,255,.65)"})}
+function jzSide(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const dec=jzDec(JZ.d),cx=w*.52,cy=h/2,R=Math.min(w*.3,h*.42);
+ for(let i=-3;i<=3;i++){const y=cy+i*R*.3;arrow(x,8,y,cx-R*Math.sqrt(Math.max(0,1-(i*.3)**2))-6,y,"rgba(255,214,102,.55)",1.5,7)}
+ const D=p=>[cx-R*Math.cos((p-dec)*rad),cy-R*Math.sin((p-dec)*rad)],N=p=>[cx+R*Math.cos((p+dec)*rad),cy-R*Math.sin((p+dec)*rad)];
+ x.fillStyle="#3d7fd6";x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+ if(JZ.zones){const T=JZ.tilt,Z=[[-90,-90+T,"#bfe3ff"],[-90+T,-T,"#8fc97a"],[-T,T,"#f0a35a"],[T,90-T,"#8fc97a"],[90-T,90,"#bfe3ff"]];
+  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();for(const [a,b,c] of Z){if(b<=a)continue;x.fillStyle=c;x.beginPath();for(let k=0;k<=20;k++){const [X,Y]=D(a+(b-a)*k/20);k?x.lineTo(X,Y):x.moveTo(X,Y)}for(let k=0;k<=20;k++){const [X,Y]=N(b-(b-a)*k/20);x.lineTo(X,Y)}x.closePath();x.fill()}x.restore()}
+ x.strokeStyle="rgba(255,255,255,.55)";x.lineWidth=1;for(const p of[0,JZ.tilt,-JZ.tilt,90-JZ.tilt,-(90-JZ.tilt)]){if(Math.abs(p)>=90)continue;const [a,b]=D(p),[c,d]=N(p);x.setLineDash(p?[4,3]:[]);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()}x.setLineDash([]);
+ x.fillStyle="rgba(0,0,10,.55)";x.beginPath();x.arc(cx,cy,R,-Math.PI/2,Math.PI/2);x.fill();
+ const [nx,ny]=D(90),[sx,sy]=D(-90);x.strokeStyle="#fff";x.lineWidth=2;x.beginPath();x.moveTo(sx+(sx-cx)*.15,sy+(sy-cy)*.15);x.lineTo(nx+(nx-cx)*.15,ny+(ny-cy)*.15);x.stroke();txt(x,"N",nx+(nx-cx)*.25,ny+(ny-cy)*.25,{a:"center",size:12,c:"#fff",w:700});
+ const [px,py]=D(JZ.phi);x.fillStyle="#ff5a4a";x.beginPath();x.arc(px,py,5,0,7);x.fill();arrow(x,px-60,py,px-7,py,"#ffd166",2.5,9);
+ const hn=jzNoon(JZ.phi,JZ.d);pill(x,hn>0?"Mittagssonne "+fnum(hn,0)+"° hoch":"Sonne bleibt unter dem Horizont",8,14,{size:12,bg:"rgba(0,0,0,.5)",c:"#fff"});
+ if(JZ.zones&&lvl()>0){txt(x,"Tropen",cx+R+6,cy,{size:11,c:"#f0a35a",w:700});txt(x,"gemäßigt",cx+R*.9+6,cy-R*.62,{size:11,c:"#8fc97a",w:700});txt(x,"Polarzone",cx+R*.4+8,cy-R*.98,{size:11,c:"#bfe3ff",w:700})}}
+function jzLamp(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const hn=jzNoon(JZ.phi,JZ.d),gy=h-24,W0=Math.min(46,w*.12),cx=w*.42;
+ x.fillStyle=isDark()?"#3a4a2e":"#b7d39a";x.fillRect(0,gy,w,h-gy);
+ if(hn<=0){txt(x,"Polarnacht: Die Sonne geht heute nicht auf.",w/2,h/2,{a:"center",size:13,w:600});return}
+ const a=hn*rad,L=W0/Math.sin(a),dx=Math.cos(a),dy=Math.sin(a),len=Math.min(h*1.2,500);
+ x.fillStyle="rgba(255,204,51,.35)";x.beginPath();x.moveTo(cx-L/2,gy);x.lineTo(cx+L/2,gy);x.lineTo(cx+L/2-dx*len,gy-dy*len);x.lineTo(cx-L/2-dx*len,gy-dy*len);x.closePath();x.fill();
+ x.fillStyle="#ffcc33";x.fillRect(cx-L/2,gy-3,L,6);
+ const px=w*.8,ph=34;x.strokeStyle=col("--ink");x.lineWidth=3;x.beginPath();x.moveTo(px,gy);x.lineTo(px,gy-ph);x.stroke();x.beginPath();x.arc(px,gy-ph-6,6,0,7);x.stroke();
+ const sl=Math.min(w*.4,(ph+12)/Math.tan(a));x.strokeStyle="rgba(0,0,0,.45)";x.lineWidth=5;x.beginPath();x.moveTo(px,gy+1);x.lineTo(px+sl,gy+1);x.stroke();
+ txt(x,"gleich viel Licht, Fleck "+fnum(1/Math.sin(a),2)+"-mal so breit wie senkrecht",8,14,{size:12,w:600});txt(x,"Schatten",px+4,gy+12,{size:11,c:col("--mut")})}
+function jzGraph(o){const L=[[JZ.phi,"--hot","gewählter Ort"],[0,"--acc","Äquator"],[90,"--cold","Nordpol"]];
+ chart(o,{x0:1,x1:365,y0:0,y1:600,xl:"Tag im Jahr",yl:"W/m²",sx:30.4,xf:v=>MON[Math.min(11,Math.floor((v-1)/30.42))].slice(0,3),
+  series:L.map(([p,c])=>({fn:d=>jzQ(p,d),c})).concat([{pts:[[JZ.d,jzQ(JZ.phi,JZ.d)]],c:"--hot",r:5}]),legend:L.map(([p,c,n])=>[n,c])})}
+function jzSeason(d,phi){const s=["Winter","Frühling","Sommer","Herbst"];let i=d<80?0:d<172?1:d<266?2:d<355?3:0;if(phi<0)i=(i+2)%4;return Math.abs(phi)<15?"(kaum Jahreszeiten)":s[i]}
+function jzUpd(){if(!jzReady)return;const d=JZ.d,dec=jzDec(d),len=24*jzH0(JZ.phi,dec)/Math.PI,hn=jzNoon(JZ.phi,d);
+ kpi("jzK",[["Datum",jzDate(d)],["Jahreszeit dort",jzSeason(d,JZ.phi)],["Mittagshöhe der Sonne",hn>0?fnum(hn,1)+"°":"unter dem Horizont"],["Tageslänge",len>=23.99?"24 h (Polartag)":len<=.01?"0 h (Polarnacht)":Math.floor(len)+" h "+String(Math.round(len%1*60)).padStart(2,"0")+" min"],
+  ["Sonnenenergie (Tagesmittel)",fnum(Math.max(0,jzQ(JZ.phi,d)),0)+" W/m²"],["Abstand zur Sonne",de(jzR(d)*149.6,4)+" Mio. km"],lvl()>2&&["Deklination δ",fnum(dec,1)+"°"]]);
+ jzOc.redraw();jzEc.redraw();jzLc.redraw();jzGc.redraw()}
+LVLCB.push(jzUpd);
+const jzSet=(d,phi,t)=>{JZ.d=d;jzSD(d);JZ.phi=phi;jzSB(phi);$("#jzLoc").value=[48.2,90,66.6,23.4,0,-33.9].includes(phi)?String(phi):"x";if(t!=null){JZ.tilt=t;jzST(t)}jzUpd()};
+tasks("jahreszeiten",[
+ {l:1,h:"Sommer und Winter in Wien",p:"Vergleiche den 21. Juni und den 21. Dezember in Wien: Wie hoch steht die Sonne zu Mittag, wie lange ist der Tag?",set:()=>jzSet(172,48.2,23.44)},
+ {l:1,h:"Näher an der Sonne?",p:"Wann ist die Erde der Sonne am nächsten? Ist dann bei uns Sommer? Was ist also der wahre Grund für die Jahreszeiten?",set:()=>jzSet(3,48.2,23.44)},
+ {l:1,h:"Die Taschenlampe",p:"Vergleiche den Lichtfleck am Äquator und in Wien zu Mittag im Dezember. Wo verteilt sich das Licht auf eine größere Fläche?",set:()=>jzSet(355,0,23.44)},
+ {l:1,h:"Polartag und Polarnacht",p:"Wähle den Nordpol. Was passiert im Juni, was im Dezember? Ab welcher Breite gibt es mindestens einen Tag ohne Sonnenuntergang?",set:()=>jzSet(172,90,23.44)},
+ {l:2,h:"Weihnachten am Strand",p:"Wähle Sydney. Welche Jahreszeit ist dort zu Weihnachten? Erkläre mit der Erdachse.",set:()=>jzSet(358,-33.9,23.44)},
+ {l:2,h:"Mehr Sonne am Nordpol?",p:"Vergleiche im Diagramm am 21. Juni den Nordpol und den Äquator. Wer bekommt an diesem Tag mehr Sonnenenergie? Warum ist es am Pol trotzdem kalt?",set:()=>jzSet(172,90,23.44)},
+ {l:3,h:"Gerade Achse",p:"Stelle die Achsneigung auf 0°. Gibt es noch Jahreszeiten? Wie sähen die Klimazonen aus?",set:()=>jzSet(172,48.2,0)},
+ {l:3,h:"Auf dem Uranus",p:"Die Achse des Uranus ist um etwa 98° geneigt. Stelle 90° ein und beschreibe das Jahr am Pol und am Äquator.",set:()=>jzSet(172,60,90)}]);
+jzReady=true;jzUpd();
+
+/* ===================== Station: Wetter ===================== */
+const WE={mode:"foehn",T0:15,RH:70,H:3000,rain:true,z0:500,calc:null,par:[],
+ pA:20,cor:true,high:false,arr:true,cH:[.28,.42],cT:[.7,.55],drag:null,trc:[],
+ zt:0,zrun:true,zwarp:3,zhist:[]};
+const es=T=>6.112*Math.exp(17.62*T/(243.12+T)),pz=z=>1013.25*Math.exp(-z/8400),rsat=(T,p)=>.622*es(T)/(p-es(T));
+function gm(T,p){const Tk=T+273.15,r=rsat(T,p);return 9.81*(1+2.5e6*r/(287*Tk))/(1005+2.5e6**2*r*.622/(287*Tk*Tk))}
+function weCalc(){const z0=WE.z0,H=WE.H,p0=pz(z0);let T=WE.T0,q=WE.RH/100*rsat(T,p0),cw=0,zl=null;const up=[[z0,T]];
+ const e=WE.RH/100*es(WE.T0),Td=243.12*Math.log(e/6.112)/(17.62-Math.log(e/6.112));
+ for(let z=z0;z<H;z+=10){const p=pz(z);if(q<rsat(T,p)){T-=.0098*10}else{if(zl==null)zl=z;T-=gm(T,p)*10;const qn=rsat(T,pz(z+10));cw+=q-qn;q=qn}up.push([z+10,T])}
+ const Ttop=T,qtop=q,cwTop=cw;if(WE.rain)cw=0;const dn=[[H,T]];let zev=null;
+ for(let z=H;z>z0;z-=10){const p=pz(z);if(cw>0){T+=gm(T,p)*10;const qn=rsat(T,pz(z-10));cw-=qn-q;q=qn;if(cw<=0){cw=0;zev=z}}else T+=.0098*10;dn.push([z-10,T])}
+ const RHl=Math.min(100,q/rsat(T,p0)*100);WE.calc={Td,zl,Ttop,Tlee:T,RHl,up,dn,cwTop,zev:cwTop>0?(WE.rain?H:zev||z0):null}}
+const weFc=canv("weF",weFDraw),weGc=canv("weG",weGraph),wePc=canv("weP",wePDraw),weZc=canv("weZ",weZDraw),weSc=canv("weS",weSDraw);let weReady=false;
+bindRange("weT0","weT0o",v=>fnum(v,1)+" °C",v=>{WE.T0=v;weCalc();weUpd()});
+bindRange("weRH","weRHo",v=>v+" %",v=>{WE.RH=v;weCalc();weUpd()});
+bindRange("weH","weHo",v=>de(v,4)+" m",v=>{WE.H=v;weCalc();weUpd()});
+$("#weRain").onchange=e=>{WE.rain=e.target.checked;weCalc();weUpd()};
+const weGeo=o=>{const zmax=Math.max(5000,WE.H+1800),k=(o.h-40)/zmax;return{Y:z=>o.h-26-z*k,ter:X=>WE.z0+(WE.H-WE.z0)*Math.exp(-((((X/o.w)-.5)/.15)**2)),k}};
+function weTat(X,o){/* Temperatur des Luftpakets bei x */const c=WE.calc,{ter}=weGeo(o),z=ter(X)+150,P=X<o.w/2?c.up:c.dn;let best=P[0];for(const p of P)if(Math.abs(p[0]-z)<Math.abs(best[0]-z))best=p;return best[1]}
+const tcol=T=>`hsl(${clamp(220-(T+10)*5.5,0,230)},80%,55%)`;
+function weFDraw(o){const x=o.x,w=o.w,h=o.h,c=WE.calc;x.clearRect(0,0,w,h);const {Y,ter}=weGeo(o);
+ const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,isDark()?"#13294a":"#6aa6de");g.addColorStop(1,isDark()?"#30577f":"#d8ebf8");x.fillStyle=g;x.fillRect(0,0,w,h);
+ /* Wolke im Luv */
+ if(c.zl!=null&&c.zl<WE.H){const xs=[];for(let X=0;X<=w;X+=3)if(ter(X)+150>=c.zl&&(X<w/2+w*.03||(!WE.rain&&ter(X)+150>=c.zev)))xs.push(X);
+  if(xs.length){const x0=xs[0],x1=xs[xs.length-1];x.fillStyle="rgba(250,250,252,.92)";for(let X=x0;X<=x1;X+=9){const zt=Math.max(ter(X),c.zl);const top=Math.min(WE.H+500,Math.max(zt+600,ter(X)+1500));for(let z=zt;z<top;z+=260){x.beginPath();x.arc(X+Math.sin(z+X)*4,Y(z),16+((X*7+z)%9),0,7);x.fill()}}
+   if(WE.rain){x.strokeStyle="rgba(60,110,190,.6)";x.lineWidth=1.2;for(let X=x0;X<Math.min(x1,w/2);X+=7){const zb=Math.max(ter(X),c.zl);for(let z=ter(X)+40;z<zb;z+=220){const yy=Y(z)+((uT*120+X*3)%30);x.beginPath();x.moveTo(X,yy);x.lineTo(X-2,yy+8);x.stroke()}}}
+   WE.lab=[x0,c.zl]}else WE.lab=null}else WE.lab=null;
+ /* Gelände */
+ x.fillStyle=isDark()?"#4d5b3a":"#6f8f4e";x.beginPath();x.moveTo(0,h);for(let X=0;X<=w;X+=3)x.lineTo(X,Y(ter(X)));x.lineTo(w,h);x.closePath();x.fill();
+ if(WE.H>2400){x.fillStyle="#f4f6f8";x.beginPath();let st=false;for(let X=0;X<=w;X+=3){const z=ter(X);if(z>2400){if(!st){x.moveTo(X,Y(2400));st=true}x.lineTo(X,Y(z))}}x.closePath();x.fill()}
+ if(WE.lab)pill(x,"Wolkenuntergrenze "+de(WE.lab[1],3)+" m",Math.max(150,WE.lab[0]-8),Y(WE.lab[1]),{a:"right",size:12});
+ /* Luftpakete */for(const p of WE.par){const X=p*w,T=weTat(X,o);x.fillStyle=tcol(T);x.beginPath();x.arc(X,Y(ter(X)+150)-4,5,0,7);x.fill()}
+ arrow(x,w*.04,22,w*.16,22,col("--ink"),3,10);txt(x,"Wind",w*.17,22,{size:12,w:700});
+ const lab=(X,s)=>pill(x,s,X,Y(ter(X)+150)-26,{a:"center",size:12});
+ lab(w*.08,fnum(WE.T0,1)+" °C · "+WE.RH+" %");lab(w*.5,"Gipfel "+fnum(c.Ttop,1)+" °C");lab(w*.92,fnum(c.Tlee,1)+" °C · "+fnum(c.RHl,0)+" %");
+ txt(x,"Süden (Luv)",8,h-10,{size:12,w:700,c:"#fff"});txt(x,"Norden (Lee), z. B. Innsbruck",w-8,h-10,{a:"right",size:12,w:700,c:"#fff"})}
+function weGraph(o){const c=WE.calc;const all=c.up.concat(c.dn).map(p=>p[1]);
+ chart(o,{x0:Math.floor(Math.min(...all)/5)*5-5,x1:Math.ceil(Math.max(...all)/5)*5+5,y0:0,y1:WE.H+500,xl:"Temperatur in °C",yl:"Höhe in m",
+  series:[{pts:c.up.map(p=>[p[1],p[0]]),line:true,c:"--cold",lw:3},{pts:c.dn.map(p=>[p[1],p[0]]),line:true,c:"--hot",lw:3}],
+  extra:(x,X,Y)=>{if(c.zl!=null&&c.zl<WE.H){x.strokeStyle=col("--mut");x.setLineDash([4,4]);x.beginPath();x.moveTo(X(-100),Y(c.zl));x.lineTo(X(100),Y(c.zl));x.stroke();x.setLineDash([]);txt(x,"Kondensationsniveau",X(c.Tlee)-4,Y(c.zl)-8,{a:"right",size:11,c:col("--mut")})}},
+  legend:[["Aufstieg (Luv)","--cold"],["Abstieg (Lee)","--hot"]]})}
+/* ---- Hoch & Tief ---- */
+bindRange("wePA","wePAo",v=>"± "+v+" hPa",v=>{WE.pA=v;weUpd()});
+$("#weCor").onchange=e=>{WE.cor=e.target.checked;weUpd()};$("#weHigh").onchange=e=>{WE.high=e.target.checked;weUpd()};$("#weArr").onchange=e=>WE.arr=e.target.checked;
+function weP(X,Y,o){const s=Math.min(o.w,o.h)*.42,d=(c)=>((X-c[0]*o.w)**2+(Y-c[1]*o.h)**2)/(s*s);return 1013+WE.pA*Math.exp(-d(WE.cH))-WE.pA*Math.exp(-d(WE.cT))}
+function weWind(X,Y,o){const e=1,gx=(weP(X+e,Y,o)-weP(X-e,Y,o))/2,gy=(weP(X,Y+e,o)-weP(X,Y-e,o))/2;let vx=-gx,vy=-gy;if(WE.cor){const b=(WE.high&&lvl()>1?90:60)*rad,c=Math.cos(b),s=Math.sin(b);[vx,vy]=[vx*c-vy*s,vx*s+vy*c]}return[vx,vy]}
+function weDirName(vx,vy){const a=Math.atan2(-vy,vx)/rad,from=((90-a+180)%360+360)%360;return["Nord","Nordost","Ost","Südost","Süd","Südwest","West","Nordwest"][Math.round(from/45)%8]}
+function wePDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);x.fillStyle=isDark()?"#1b2733":"#eef4f0";x.fillRect(0,0,w,h);
+ const cs=14,nx=Math.ceil(w/cs)+1,ny=Math.ceil(h/cs)+1,P=[];for(let j=0;j<ny;j++){P.push([]);for(let i=0;i<nx;i++)P[j].push(weP(i*cs,j*cs,o))}
+ x.lineWidth=1.2;for(let L=960;L<=1060;L+=4){x.strokeStyle=L==1012?alpha(col("--ink"),.5):alpha(col("--mut"),.55);x.beginPath();
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const v=[P[j][i],P[j][i+1],P[j+1][i+1],P[j+1][i]],pt=[[0,0],[1,0],[1,1],[0,1]],cr=[];
+   for(let k=0;k<4;k++){const a=v[k],b=v[(k+1)%4];if((a-L)*(b-L)<0){const t=(L-a)/(b-a),p1=pt[k],p2=pt[(k+1)%4];cr.push([(i+p1[0]+(p2[0]-p1[0])*t)*cs,(j+p1[1]+(p2[1]-p1[1])*t)*cs])}}
+   for(let k=0;k+1<cr.length;k+=2){x.moveTo(cr[k][0],cr[k][1]);x.lineTo(cr[k+1][0],cr[k+1][1])}}x.stroke()}
+ if(WE.arr){for(let Y=30;Y<h;Y+=48)for(let X=30;X<w;X+=48){const [vx,vy]=weWind(X,Y,o),L=Math.hypot(vx,vy);if(L<.004)continue;const s=Math.min(26,L*260);arrow(x,X-vx/L*s/2,Y-vy/L*s/2,X+vx/L*s/2,Y+vy/L*s/2,alpha(col("--acc"),.75),1.8,7)}}
+ for(const p of WE.trc){x.fillStyle=alpha(col("--ink"),.55);x.fillRect(p.x-1,p.y-1,2.4,2.4)}
+ const [hx,hy]=[WE.cH[0]*w,WE.cH[1]*h],[tx,ty]=[WE.cT[0]*w,WE.cT[1]*h];
+ x.fillStyle="#ffcc33";x.beginPath();x.arc(hx+34,hy-30,11,0,7);x.fill();for(let i=0;i<8;i++){const a=i*Math.PI/4;x.strokeStyle="#ffcc33";x.lineWidth=2;x.beginPath();x.moveTo(hx+34+Math.cos(a)*14,hy-30+Math.sin(a)*14);x.lineTo(hx+34+Math.cos(a)*19,hy-30+Math.sin(a)*19);x.stroke()}
+ x.fillStyle="#9aa3ad";for(const [a,b,r] of[[0,0,12],[12,-6,14],[24,0,11]]){x.beginPath();x.arc(tx+24+a,ty-34+b,r,0,7);x.fill()}x.strokeStyle="#2f62c9";x.lineWidth=1.5;for(let i=0;i<4;i++){x.beginPath();x.moveTo(tx+20+i*8,ty-20);x.lineTo(tx+17+i*8,ty-12);x.stroke()}
+ txt(x,"H",hx,hy,{a:"center",size:34,w:700,c:"#2f62c9"});txt(x,"T",tx,ty,{a:"center",size:34,w:700,c:"#d7301f"});
+ const vx=w*.5,vy=h*.3;x.fillStyle=col("--ink");x.beginPath();x.arc(vx,vy,4,0,7);x.fill();txt(x,"Wien",vx+7,vy-8,{size:12,w:700});
+ pill(x,WE.cor?(WE.high&&lvl()>1?"in der Höhe: Wind entlang der Isobaren":"am Boden: Wind schräg ins Tief"):"ohne Erddrehung: Wind direkt vom Hoch ins Tief",8,14,{size:12})}
+function weTrcStep(dt){const o=wePc;if(!o.w)return;while(WE.trc.length<260)WE.trc.push({x:Math.random()*o.w,y:Math.random()*o.h,a:Math.random()*5});
+ for(const p of WE.trc){const [vx,vy]=weWind(p.x,p.y,o);p.x+=vx*dt*1800;p.y+=vy*dt*1800;p.a+=dt;if(p.a>6||p.x<0||p.y<0||p.x>o.w||p.y>o.h||Math.hypot(vx,vy)<.002||Math.hypot(p.x-WE.cT[0]*o.w,p.y-WE.cT[1]*o.h)<10){p.x=Math.random()*o.w;p.y=Math.random()*o.h;p.a=0}}}
+ptr(wePc.c,(t,X,Y,e)=>{const o=wePc;if(t=="down"){for(const k of["cH","cT"]){if(Math.hypot(X-WE[k][0]*o.w,Y-WE[k][1]*o.h)<34){WE.drag=k;o.c.setPointerCapture(e.pointerId)}}}
+ else if(t=="move"&&WE.drag){WE[WE.drag]=[clamp(X/o.w,.05,.95),clamp(Y/o.h,.08,.95)];weUpd()}else if(t=="up"||t=="leave")WE.drag=null});
+/* ---- Front ---- */
+bindRange("weZS","weZSo",v=>{WE.zwarp=.5*10**(v/50*1.1);return"1 s ≙ "+de(WE.zwarp,2)+" h"},()=>{});
+$("#weZGo").onclick=()=>{WE.zrun=!WE.zrun;$("#weZGo").textContent=WE.zrun?"Pause":"Weiter"};$("#weZRe").onclick=()=>{WE.zt=0;WE.zhist=[];weUpd()};
+const ZW=2400,ZST=1500,ZV=40;/* km, Station, km/h */
+const zFront=t=>{const xw=ZST-650+ZV*t;return{xw,xc:xw-700}};
+function zWeather(s,t){const {xw,xc}=zFront(t),sm=(a,b,v)=>a+(b-a)/(1+Math.exp(-v/40));
+ let T=s>xw?sm(15,8,s-xw):s>xc?15:sm(5,15,s-xc);T+=Math.sin(t/24*2*Math.PI-1.8)*2;
+ const p=1012-15*Math.exp(-(((s-(xc+250))/480)**2))+(s<xc?5*(1-Math.exp((s-xc)/250)):0);
+ let r=0;if(s>xw&&s<xw+320)r=2*(1-(s-xw)/320)+.4;if(s>xc-90&&s<xc+30)r=9;
+ let cl="wolkenlos";if(s>xw+900)cl="wolkenlos";else if(s>xw+550)cl="Schleierwolken (Cirrus)";else if(s>xw+320)cl="dichte Schichtwolken (Altostratus)";else if(s>xw)cl="Regenwolken (Nimbostratus)";else if(s>xc+30)cl="bewölkt, mild";else if(s>xc-90)cl="Gewitterwolken (Cumulonimbus)";else if(s>xc-400)cl="Quellwolken, Schauer";else cl="aufgelockert, klar";
+ const wind=s>xw?"Südost, mäßig":s>xc?"Südwest, mäßig":s>xc-150?"Nordwest, stürmisch":"Nordwest, frisch";return{T,p,r,cl,wind}}
+function weZStep(dt){if(!WE.zrun)return;WE.zt+=dt*WE.zwarp;if(WE.zt>60){WE.zt=60;WE.zrun=false;$("#weZGo").textContent="Weiter"}
+ const n=WE.zhist.length;if(!n||WE.zt-WE.zhist[n-1][0]>=.25){const q=zWeather(ZST,WE.zt);WE.zhist.push([WE.zt,q.T,q.p,q.r])}}
+function weZDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const X=km=>km/ZW*w,gy=h-24,Y=z=>gy-z/10*(gy-20);const {xw,xc}=zFront(WE.zt);
+ /* Luftmassen */x.fillStyle=isDark()?"#203a5c":"#cfe3f7";x.fillRect(0,0,w,gy);
+ x.fillStyle=isDark()?"rgba(190,90,60,.45)":"rgba(255,190,150,.65)";x.beginPath();x.moveTo(X(xc),gy);for(let z=0;z<=10;z+=.5)x.lineTo(X(xc-z*50),Y(z));x.lineTo(X(xw+10*150),Y(10));for(let z=10;z>=0;z-=.5)x.lineTo(X(xw+z*150),Y(z));x.closePath();x.fill();
+ txt(x,"Kaltluft",X(xw+500),Y(1),{a:"center",size:13,w:700,c:"#2f62c9"});txt(x,"Warmluft",X((xw+xc)/2),Y(3),{a:"center",size:13,w:700,c:"#c2410c"});txt(x,"Kaltluft",X(xc-380),Y(1),{a:"center",size:13,w:700,c:"#2f62c9"});
+ /* Wolken */const cloud=(km,z,r,a)=>{x.fillStyle=`rgba(245,246,248,${a})`;x.beginPath();x.arc(X(km),Y(z),r,0,7);x.fill()};
+ for(let k=0;k<900;k+=22){const z0=k/150+.6;const th=k<320?3.5:k<550?1.6:.5;for(let z=z0;z<Math.min(10,z0+th);z+=.6)cloud(xw+k,z,k<550?13:7,k<550?.9:.55)}
+ for(let z=.8;z<10;z+=.5){const wd=z>8.5?170:z>7.5?110:70;for(let k=-wd;k<=wd;k+=18)cloud(xc-40+k*(z>8.5?1:.8)+(z>8.5?60:0),z,14,.95)}
+ x.strokeStyle="rgba(40,90,180,.65)";x.lineWidth=1.3;const rainAt=(a,b,z,d)=>{for(let km=a;km<b;km+=d){const yy=Y(z)+((uT*140+km)%40);for(let q=yy;q<gy;q+=26){x.beginPath();x.moveTo(X(km),q);x.lineTo(X(km)-2,q+8);x.stroke()}}};
+ rainAt(xw,xw+320,1.8,14);rainAt(xc-90,xc+30,1,7);
+ if(Math.sin(uT*3)>.97){x.strokeStyle="#ffe14d";x.lineWidth=2.5;x.beginPath();x.moveTo(X(xc-20),Y(4));x.lineTo(X(xc-5),Y(2.5));x.lineTo(X(xc-25),Y(2));x.lineTo(X(xc-8),gy);x.stroke()}
+ /* Frontsymbole */x.fillStyle="#d7301f";for(let k=0;k<3;k++){x.beginPath();x.arc(X(xw)+8+k*16,gy-2,6,Math.PI,0);x.fill()}x.fillStyle="#2f62c9";for(let k=0;k<3;k++){x.beginPath();x.moveTo(X(xc)-20+k*14,gy-1);x.lineTo(X(xc)-13+k*14,gy-11);x.lineTo(X(xc)-6+k*14,gy-1);x.fill()}
+ txt(x,"Warmfront",X(xw),gy+12,{a:"center",size:11,w:700,c:"#d7301f"});txt(x,"Kaltfront",X(xc),gy+12,{a:"center",size:11,w:700,c:"#2f62c9"});
+ x.fillStyle=isDark()?"#4d5b3a":"#6f8f4e";x.fillRect(0,gy,w,3);
+ const sx=X(ZST);x.fillStyle=col("--ink");x.fillRect(sx-2,gy-30,4,30);x.fillRect(sx-12,gy-34,24,6);txt(x,"Wetterstation",sx,gy-44,{a:"center",size:12,w:700});
+ arrow(x,w-120,18,w-40,18,col("--ink"),2.5,9);txt(x,"Zugrichtung",w-124,18,{a:"right",size:12,w:600});txt(x,"Höhe bis 10 km (stark überhöht)",8,12,{size:11,c:col("--mut")})}
+function weSDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const H=WE.zhist,t1=Math.max(24,WE.zt),t0=Math.max(0,t1-60),L=60,R=12;const X=t=>L+(t-t0)/(t1-t0)*(w-L-R);
+ const pan=[["Temperatur °C",0,20,1,"--hot"],["Luftdruck hPa",992,1016,2,"--acc"],["Niederschlag mm/h",0,10,3,"--cold"]],ph=(h-24)/3;
+ pan.forEach(([n,lo,hi,k,c],i)=>{const top=i*ph+6,bot=top+ph-10,Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);x.strokeStyle=col("--grid");x.strokeRect(L,top,w-L-R,bot-top);txt(x,n,L+6,top+9,{size:11,w:700,c:col("--mut")});txt(x,String(hi),L-4,top+2,{a:"right",size:10,c:col("--mut")});txt(x,String(lo),L-4,bot-2,{a:"right",size:10,c:col("--mut")});
+  x.strokeStyle=col(c);x.fillStyle=col(c);x.lineWidth=2;if(k==3){for(const p of H)if(p[0]>=t0&&p[3]>0){const yy=Y(Math.min(10,p[3]));x.fillRect(X(p[0])-1.5,yy,3,bot-yy)}}else{x.beginPath();H.filter(p=>p[0]>=t0).forEach((p,j)=>j?x.lineTo(X(p[0]),Y(p[k])):x.moveTo(X(p[0]),Y(p[k])));x.stroke()}});
+ for(let t=Math.ceil(t0/6)*6;t<=t1;t+=6)txt(x,t+" h",X(t),h-8,{a:"center",size:11,c:col("--mut")})}
+/* ---- Modus, Kennzahlen ---- */
+const weMS=seg("weMode",v=>weMode(v));
+function weMode(v){WE.mode=v;weMS(v);for(const [k,id] of[["foehn","Fo"],["druck","Dr"],["front","Fr"]]){$("#we"+id).hidden=v!=k;$("#we"+id+"C").hidden=v!=k}setTimeout(()=>REG.forEach(o=>o.fit()),10);weUpd()}
+function weUpd(){if(!weReady)return;const c=WE.calc;
+ if(WE.mode=="foehn"){kpi("weK",[["Taupunkt im Tal",fnum(c.Td,1)+" °C"],["Wolkenuntergrenze",c.zl!=null&&c.zl<WE.H?de(c.zl,3)+" m":"keine Wolke"],["Temperatur am Gipfel",fnum(c.Ttop,1)+" °C"],["Temperatur im Lee",fnum(c.Tlee,1)+" °C"],["Luftfeuchte im Lee",fnum(c.RHl,0)+" %"],["Föhneffekt",(c.Tlee-WE.T0>=0?"+":"")+fnum(c.Tlee-WE.T0,1)+" °C"]]);weFc.redraw();weGc.redraw()}
+ else if(WE.mode=="druck"){const o=wePc,X=o.w*.5,Y=o.h*.3,p=weP(X,Y,o),[vx,vy]=weWind(X,Y,o),L=Math.hypot(vx,vy);
+  kpi("weK",[["Luftdruck in Wien",fnum(p,0)+" hPa"],["Wind in Wien",L<.003?"windstill":weDirName(vx,vy)+"wind"],["Wetter in Wien",p<1004?"bewölkt, Regen":p>1020?"sonnig":"wechselhaft"],["Drehsinn um das Tief",WE.cor?"gegen den Uhrzeigersinn":"keiner"]])}
+ else{const q=zWeather(ZST,WE.zt);kpi("weK",[["Zeit",fnum(WE.zt,0)+" h"],["Wolken",q.cl],["Niederschlag",q.r>0?fnum(q.r,1)+" mm/h":"–"],["Temperatur",fnum(q.T,1)+" °C"],["Luftdruck",fnum(q.p,0)+" hPa"],["Wind aus",q.wind]])}}
+LVLCB.push(weUpd);
+tasks("wetter",[
+ {l:1,h:"Wo entsteht die Wolke?",p:"Beobachte die Luftpakete auf ihrem Weg über die Berge. Ab welcher Höhe bildet sich eine Wolke? Was passiert mit der Wolkenuntergrenze, wenn die Luft feuchter ist?",set:()=>{weMode("foehn")}},
+ {l:1,h:"Föhn in Innsbruck",p:"Vergleiche die Temperatur im Süden (Luv) mit der in Innsbruck (Lee). Ist die Luft auf der Nordseite wärmer oder kälter? Trockener oder feuchter?",set:()=>{weMode("foehn")}},
+ {l:1,h:"Kein Regen – kein Föhn",p:"Schalte „Regen fällt aus“ ab. Wie warm ist es jetzt im Lee? Warum ist der Regen für den Föhn so wichtig?",set:()=>{weMode("foehn");$("#weRain").checked=false;WE.rain=false;weCalc();weUpd()}},
+ {l:1,h:"Vom Hoch ins Tief",p:"Schalte die Erddrehung aus. Wohin strömt die Luft? Schalte sie wieder ein: In welche Richtung dreht sich die Luft um das Tief?",set:()=>{weMode("druck");$("#weCor").checked=false;WE.cor=false;weUpd()}},
+ {l:1,h:"Ein Tief zieht durch",p:"Beobachte die Wetterstation. In welcher Reihenfolge kommen die Wolken? Wann regnet es lange und gleichmäßig, wann kurz und heftig?",set:()=>{weMode("front");WE.zt=0;WE.zhist=[];WE.zrun=true;$("#weZGo").textContent="Pause"}},
+ {l:2,h:"Faustregel 125 m",p:"Berechne aus Temperatur und Taupunkt im Tal, in welcher Höhe die Wolke beginnt (125 m pro Grad Unterschied, Tal auf 500 m). Vergleiche mit der Anzeige.",set:()=>{weMode("foehn")}},
+ {l:2,h:"Kaltfront",p:"Wie ändern sich Temperatur, Luftdruck und Wind an der Wetterstation, wenn die Kaltfront durchzieht?",set:()=>{weMode("front")}},
+ {l:3,h:"Feuchtadiabate",p:"Bestimme im Diagramm, wie stark die Luft oberhalb der Wolkenuntergrenze pro 100 m abkühlt – bei 25 °C und bei 5 °C Starttemperatur. Warum ist der Unterschied so groß?",set:()=>{weMode("foehn");$("#weT0").value=25;$("#weT0").dispatchEvent(new Event("input"))}},
+ {l:3,h:"Geostrophischer Wind",p:"Schalte „in der Höhe“ ein. Wie weht der Wind jetzt im Vergleich zu den Isobaren? Erkläre mit dem Kräftegleichgewicht.",set:()=>{weMode("druck");$("#weHigh").checked=true;WE.high=true;WE.cor=true;$("#weCor").checked=true;weUpd()}}]);
+weCalc();weReady=true;weUpd();
+
+/* ===================== Station: Wasserkreislauf ===================== */
+const WK={W:0,wind:1.2,wald:true,sp:1,P:[],mark:null,log:[]};
+const WKN={sea:"Meer",vap:"Wasserdampf",cloud:"Wolke",rain:"Regentropfen",snow:"Schneeflocke",gl:"Gletscher",run:"Bach und Fluss",gw:"Grundwasser",pl:"Pflanze"};
+const wkC=canv("wkC",wkDraw),wkGc=canv("wkG",wkGraph);let wkReady=false;
+bindRange("wkW","wkWo",v=>"+"+fnum(v,1)+" °C",v=>{WK.W=v;wkUpd()});
+bindRange("wkV","wkVo",v=>v==0?"windstill":fnum(v,1),v=>WK.wind=v);
+bindRange("wkS","wkSo",v=>fnum(v,2)+" ×",v=>WK.sp=v);
+$("#wkWald").onchange=e=>{WK.wald=e.target.checked;wkUpd()};
+const wkSea=o=>o.h*.64,wkCoast=o=>o.w*.36;
+function wkGround(X,o){const f=X/o.w;if(X<wkCoast(o))return o.h*.64+(wkCoast(o)-X)/wkCoast(o)*o.h*.26;return o.h*.64-o.h*.03-o.h*.36*Math.exp(-(((f-.97)/.2)**2))-o.h*.04*(f-.36)/.64}
+const wkSnowY=o=>o.h*.64-o.h*(.25+.035*WK.W);
+function wkSet(p,s){if(p===WK.mark&&p.s!=s){WK.log.push(WKN[s]);if(WK.log.length>14)WK.log.shift()}p.s=s;p.t=0}
+function wkInit(){const o=wkC;if(!o.w)return;WK.P=[];const add=(s,n)=>{for(let i=0;i<n;i++){const p={x:0,y:0,s:"",t:0};wkPlace(p,s,o);WK.P.push(p)}};
+ add("sea",230);add("gl",30);add("gw",22);add("pl",10);add("cloud",14);add("vap",12);WK.mark=null;WK.log=[];wkMark()}
+function wkPlace(p,s,o){p.s=s;p.t=0;const R=Math.random;
+ if(s=="sea"){p.x=R()*wkCoast(o)*.97;p.y=wkSea(o)+6+R()*(wkGround(p.x,o)-wkSea(o)-10)}
+ else if(s=="gl"){let X;for(let k=0;k<30;k++){X=o.w*(.75+R()*.25);if(wkGround(X,o)<wkSnowY(o))break}p.x=X;p.y=wkGround(X,o)-2-R()*5}
+ else if(s=="gw"){p.x=wkCoast(o)+R()*(o.w-wkCoast(o));p.y=wkGround(p.x,o)+14+R()*26}
+ else if(s=="pl"){p.x=o.w*(.44+R()*.22);p.y=wkGround(p.x,o)-14}
+ else if(s=="cloud"){p.x=R()*o.w*.7;p.y=o.h*.2+R()*o.h*.07}
+ else if(s=="vap"){p.x=R()*wkCoast(o);p.y=o.h*.3+R()*o.h*.3}}
+function wkMark(){const c=WK.P.filter(p=>p.s=="sea");WK.mark=c[Math.floor(Math.random()*c.length)]||null;WK.log=WK.mark?["Meer"]:[];wkLog()}
+$("#wkMark").onclick=wkMark;
+function wkLog(){$("#wkLog").textContent=WK.log.join(" → ")}
+function wkStep(dt0){const o=wkC;if(!o.w)return;if(!WK.P.length)wkInit();const dt=dt0*WK.sp,R=Math.random,cc=1.07**WK.W,sy=wkSnowY(o);let ch=false;
+ for(const p of WK.P){p.t+=dt;const s=p.s;
+  if(s=="sea"){p.x+=Math.sin(uT+p.y)*4*dt;if(R()<(p===WK.mark?.08:.018)*cc*dt*(.7+.3*WK.wind/1.2)){wkSet(p,"vap");p.y=wkSea(o)-2;ch=true}}
+  else if(s=="vap"){p.y-=26*dt;p.x+=(WK.wind*22+(R()-.5)*20)*dt;if(p.y<o.h*.27-WK.W*3){wkSet(p,"cloud");ch=true}}
+  else if(s=="cloud"){p.x+=(WK.wind*18+Math.sin(uT*.7+p.y)*5)*dt;p.y+=Math.sin(uT+p.x*.05)*3*dt;const gh=wkSea(o)-wkGround(p.x,o),oro=p.x>wkCoast(o)?gh/(o.h*.36):0;
+   if(p.x>o.w*.985||R()<(.03+.6*oro)*dt*(1+.07*WK.W)){const snow=wkGround(Math.min(p.x,o.w-1),o)<sy+8;if(p.x>o.w-2)p.x=o.w-2;wkSet(p,snow?"snow":"rain");ch=true}}
+  else if(s=="rain"||s=="snow"){p.y+=(s=="rain"?170:60)*dt;p.x+=(s=="snow"?Math.sin(uT*3+p.x)*10:0)*dt;const g=p.x<wkCoast(o)?wkSea(o):wkGround(p.x,o);
+   if(p.y>=g){if(p.x<wkCoast(o)){wkSet(p,"sea");p.y=wkSea(o)+4}else if(s=="snow"){wkSet(p,"gl");p.y=g-2}else{const r=R();const inf=WK.wald?.45:.12,pl=WK.wald?.25:.03;
+     if(r<inf){wkSet(p,"gw");p.y=g+14+R()*22}else if(r<inf+pl){wkSet(p,"pl");p.y=g-14}else{wkSet(p,"run");p.y=g-2}}ch=true}}
+  else if(s=="gl"){const below=wkGround(p.x,o)>sy;if(R()<(below?.12:.025+.012*WK.W)*dt){wkSet(p,"run");ch=true}}
+  else if(s=="run"){p.x-=38*dt;p.y=wkGround(p.x,o)-2;if(p.x<wkCoast(o)){wkSet(p,"sea");p.y=wkSea(o)+4;ch=true}else if(R()<.01*cc*dt){wkSet(p,"vap");ch=true}}
+  else if(s=="gw"){p.x-=6*dt;p.y=clamp(p.y,wkGround(p.x,o)+12,wkGround(p.x,o)+44);if(p.x<wkCoast(o)){wkSet(p,"sea");p.y=wkSea(o)+30;ch=true}else if(R()<.008*dt){wkSet(p,"run");ch=true}}
+  else if(s=="pl"){if(R()<.07*cc*dt*(WK.wald?1:.3)){wkSet(p,"vap");p.y-=18;ch=true}}}
+ if(ch)wkLog()}
+function wkDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);if(!WK.P.length)wkInit();const sea=wkSea(o),cst=wkCoast(o),sy=wkSnowY(o);
+ const g=x.createLinearGradient(0,0,0,sea);g.addColorStop(0,isDark()?"#17304f":"#7cb6ea");g.addColorStop(1,isDark()?"#3a6187":"#e2f0fb");x.fillStyle=g;x.fillRect(0,0,w,h);
+ const sg=x.createRadialGradient(w*.08,h*.09,2,w*.08,h*.09,30);sg.addColorStop(0,"#fff6c2");sg.addColorStop(.5,"#ffcc33");sg.addColorStop(1,"rgba(255,204,51,0)");x.fillStyle=sg;x.beginPath();x.arc(w*.08,h*.09,30,0,7);x.fill();
+ /* Meer */x.fillStyle=isDark()?"#1e5a8c":"#3a86c8";x.beginPath();x.moveTo(0,sea);for(let X=0;X<=cst;X+=4)x.lineTo(X,sea+Math.sin(X*.06+uT*2)*1.5);for(let X=cst;X>=0;X-=4)x.lineTo(X,wkGround(X,o));x.closePath();x.fill();
+ /* Land */x.fillStyle=isDark()?"#5b4a36":"#9b7b55";x.beginPath();x.moveTo(0,h);for(let X=0;X<=w;X+=4)x.lineTo(X,wkGround(X,o));x.lineTo(w,h);x.closePath();x.fill();
+ x.fillStyle=isDark()?"#4d6b3a":"#7ea65a";x.beginPath();for(let X=cst;X<=w;X+=4)x.lineTo(X,wkGround(X,o));for(let X=w;X>=cst;X-=4)x.lineTo(X,wkGround(X,o)+9);x.closePath();x.fill();
+ /* Grundwasser */x.fillStyle="rgba(90,160,235,.38)";x.beginPath();for(let X=cst;X<=w;X+=4)x.lineTo(X,wkGround(X,o)+12);for(let X=w;X>=cst;X-=4)x.lineTo(X,wkGround(X,o)+46);x.closePath();x.fill();txt(x,"Grundwasser",w*.5,wkGround(w*.5,o)+36,{a:"center",size:11,c:"#cfe5f7",w:700});
+ /* Schnee / Gletscher */x.fillStyle="rgba(248,250,252,.95)";x.beginPath();let st=false;for(let X=cst;X<=w;X+=3){const gY=wkGround(X,o);if(gY<sy){if(!st){x.moveTo(X,sy);st=true}x.lineTo(X,gY)}}if(st){x.lineTo(w,sy);x.closePath();x.fill()}
+ x.strokeStyle="rgba(255,255,255,.6)";x.setLineDash([4,4]);x.beginPath();x.moveTo(w*.6,sy);x.lineTo(w,sy);x.stroke();x.setLineDash([]);txt(x,"Schneegrenze",w*.6,sy-8,{size:11,c:"#fff",w:700});
+ /* Fluss */x.strokeStyle="#4a9be0";for(let X=cst;X<w*.8;X+=4){x.lineWidth=2+4*(1-(X-cst)/(w*.8-cst));x.beginPath();x.moveTo(X,wkGround(X,o)-1);x.lineTo(X+4,wkGround(X+4,o)-1);x.stroke()}
+ /* Wald oder Stadt */for(let X=w*.45;X<w*.67;X+=w*.028){const gY=wkGround(X,o);if(WK.wald){x.fillStyle="#6b4a2b";x.fillRect(X-1.5,gY-10,3,10);x.fillStyle="#2f7a3a";x.beginPath();x.moveTo(X,gY-30);x.lineTo(X-8,gY-8);x.lineTo(X+8,gY-8);x.fill()}else{x.fillStyle="#8b9096";x.fillRect(X-8,gY-16,13,16);x.fillStyle="#5f646a";x.fillRect(X-10,gY-1,w*.03,3)}}
+ /* Teilchen */for(const p of WK.P){const s=p.s;let c,r=2.4;if(s=="vap"){c="rgba(255,255,255,.55)";r=2}else if(s=="cloud"){c=null}else if(s=="rain")c="#2f6fd0";else if(s=="snow")c="#ffffff";else if(s=="gl")c="#8fc3ee";else if(s=="sea")c="rgba(200,230,255,.7)";else if(s=="pl")c="#7cd67c";else c="#9fd0ff";
+  if(s=="cloud"){x.fillStyle="rgba(250,250,252,.6)";x.beginPath();x.arc(p.x,p.y,17,0,7);x.fill()}else if(s=="rain"){x.strokeStyle=c;x.lineWidth=2;x.beginPath();x.moveTo(p.x,p.y-7);x.lineTo(p.x,p.y);x.stroke()}else{x.fillStyle=c;x.beginPath();x.arc(p.x,p.y,r,0,7);x.fill()}}
+ const m=WK.mark;if(m){x.strokeStyle="#ff3b30";x.lineWidth=2.5;x.beginPath();x.arc(m.x,m.y-(m.s=="rain"?3:0),9,0,7);x.stroke();pill(x,WKN[m.s],m.x>w-110?m.x-12:m.x+12,m.y-14,{a:m.x>w-110?"right":"left",size:11,bg:"rgba(255,59,48,.85)",c:"#fff"});0&&pill(x,"",0,0,{size:11,bg:"rgba(255,59,48,.85)",c:"#fff"})}
+ arrow(x,w*.2,h*.08,w*.2+20+WK.wind*25,h*.08,"#fff",2.5,8);txt(x,"Wind",w*.2,h*.08-12,{size:11,c:"#fff",w:700})}
+function wkCount(){const n={};for(const k in WKN)n[k]=0;for(const p of WK.P)n[p.s]++;return n}
+function wkGraph(o){chart(o,{x0:0,x1:40,y0:0,y1:60,xl:"Temperatur in °C",yl:"g Wasserdampf pro m³",series:[{fn:T=>es(T)*1e5/(461.5*(T+273.15)),c:"--acc",lw:3},{pts:[[15,es(15)*1e5/(461.5*288.15)],[16,es(16)*1e5/(461.5*289.15)]],c:"--hot",r:5}]})}
+function wkUpd(){if(!wkReady)return;const n=wkCount(),t=WK.P.length||1;
+ kpi("wkK",[["im Meer",n.sea],["in der Luft (Dampf, Wolken)",n.vap+n.cloud],["Regen und Schnee",n.rain+n.snow],["Eis und Schnee",n.gl],["Bäche und Flüsse",n.run],["Grundwasser",n.gw],["in Pflanzen",n.pl]]);wkGc.redraw()}
+$("#wkT").innerHTML=`<table><tr><th>Speicher</th><th class="n">Anteil</th><th class="n">Verweilzeit (typisch)</th></tr>`+[["Ozeane","96,5 %","etwa 3000 Jahre"],["Eis und Gletscher","1,7 %","Jahrzehnte bis 100 000 Jahre"],["Grundwasser","1,7 %","Wochen bis 10 000 Jahre"],["Seen","0,013 %","Jahre bis Jahrzehnte"],["Bodenfeuchte","0,001 %","Wochen bis Monate"],["Atmosphäre","0,001 %","etwa 9 Tage"],["Flüsse","0,0002 %","Wochen bis Monate"],["Lebewesen","0,0001 %","Tage"]].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("")+`</table><p class="note" style="margin:4px 8px">Gesamt etwa 1,4 Milliarden km³ (Werte nach Shiklomanov, gerundet).</p>`;
+LVLCB.push(wkUpd);
+tasks("wasser",[
+ {l:1,h:"Die Reise eines Tropfens",p:"Markiere einen Tropfen im Meer und verfolge ihn. Schreibe seine Reise auf. Kommt er immer auf demselben Weg zurück ins Meer?",set:()=>wkMark()},
+ {l:1,h:"Ohne Wind",p:"Stelle den Wind auf null. Wo regnet es jetzt? Was bedeutet das für das Land?",set:()=>{$("#wkV").value=0;$("#wkV").dispatchEvent(new Event("input"))}},
+ {l:1,h:"Wald oder Beton",p:"Schalte Wald und Wiesen aus. Wie verändern sich Grundwasser und Flüsse? Warum gibt es in Städten bei Starkregen eher Überschwemmungen?",set:()=>{$("#wkWald").checked=false;WK.wald=false;wkUpd()}},
+ {l:1,h:"Gletscher in Gefahr",p:"Erhöhe die Erwärmung auf +3 °C und warte. Was passiert mit der Schneegrenze und dem Gletscher? Woher bekommen Flüsse im Sommer dann ihr Wasser?",set:()=>{$("#wkW").value=3;$("#wkW").dispatchEvent(new Event("input"))}},
+ {l:2,h:"Speicher vergleichen",p:"Vergleiche die Tabelle mit der Simulation. Welche Speicher sind in der Zeichnung viel zu klein, welche zu groß dargestellt? Warum ist das trotzdem sinnvoll?",set:null},
+ {l:2,h:"Schnell oder langsam",p:"Ein Wassermolekül bleibt etwa 9 Tage in der Luft, aber 3000 Jahre im Meer. Wie oft regnet die Luft ihr ganzes Wasser in einem Jahr ab?",set:null},
+ {l:3,h:"7 % pro Grad",p:"Lies im Diagramm ab, wie viel Wasserdampf ein Kubikmeter Luft bei 15 °C und bei 16 °C höchstens enthalten kann. Um wie viel Prozent steigt der Wert? Was folgt daraus für Starkregen?",set:null}]);
+wkReady=true;
+
+/* ===================== Station: Meeresströmungen ===================== */
+const rhoW=(T,S)=>{const Tm=4-.215*S;return 1000-.0065*(T-Tm)**2+.78*S};
+const MR={mode:"becken",tank:"schicht",T:5,S:35,dye:[],drops:0,last:null,
+ E:.12,x:.139,tau:0,warp:.2,hist:[]};
+const DYEC=["#c026d3","#7c3aed","#111827","#be123c","#065f46"];
+function mrEnv(f){/* f = Tiefe 0 (oben) … 1 (Boden) */if(MR.tank=="suess")return{T:15,S:0};if(MR.tank=="meer")return{T:15,S:35};return{T:2+20/(1+Math.exp((f-.35)/.07)),S:35}}
+const mrBc=canv("mrB",mrBDraw),mrFc=canv("mrF",mrFDraw),mrGc=canv("mrG",mrGraph);let mrReady=false;
+bindRange("mrT","mrTo",v=>v+" °C",v=>{MR.T=v;mrUpd()});bindRange("mrS","mrSo",v=>v+" g/l",v=>{MR.S=v;mrUpd()});
+$("#mrTank").onchange=()=>{MR.tank=$("#mrTank").value;MR.dye=[];MR.last=null;mrUpd()};
+$("#mrClr").onclick=()=>{MR.dye=[];MR.last=null;mrUpd()};
+const mrGeo=o=>({x0:o.w*.12,x1:o.w*.88,y0:o.h*.12,y1:o.h*.92});
+$("#mrDrop").onclick=()=>{const o=mrBc,g=mrGeo(o),c=DYEC[MR.drops++%DYEC.length];for(let i=0;i<160;i++)MR.dye.push({x:(g.x0+g.x1)/2+(Math.random()-.5)*30,y:g.y0+4+Math.random()*14,T:MR.T,S:MR.S,c,g:MR.drops});if(MR.dye.length>900)MR.dye.splice(0,MR.dye.length-900);MR.last={g:MR.drops,T:MR.T,S:MR.S};mrUpd()};
+function mrBStep(dt){const o=mrBc;if(!o.w)return;const g=mrGeo(o),H=g.y1-g.y0;
+ for(const p of MR.dye){const f=clamp((p.y-g.y0)/H,0,1),e=mrEnv(f);p.T+=(e.T-p.T)*.004*dt;p.S+=(e.S-p.S)*.004*dt;const d=rhoW(p.T,p.S)-rhoW(e.T,e.S);
+  let vy=clamp(d*45,-90,90);if((p.y>=g.y1-4&&vy>0)||(p.y<=g.y0+3&&vy<0)||Math.abs(d)<.08)p.x+=(Math.random()-.5)*60*dt+(p.x<(g.x0+g.x1)/2?-1:1)*10*dt*(Math.abs(d)<.08||p.y>=g.y1-4||p.y<=g.y0+3?1:0);
+  p.y=clamp(p.y+vy*dt+(Math.random()-.5)*6*dt,g.y0+2,g.y1-2);p.x=clamp(p.x+(Math.random()-.5)*8*dt,g.x0+2,g.x1-2)}}
+function mrBDraw(o){const x=o.x,w=o.w,h=o.h,g=mrGeo(o);x.clearRect(0,0,w,h);
+ for(let y=g.y0;y<g.y1;y+=3){const e=mrEnv((y-g.y0)/(g.y1-g.y0));x.fillStyle=`hsla(${clamp(210-(e.T-4)*10,22,215)},${MR.tank=="suess"?40:65}%,${isDark()?35:72}%,1)`;x.fillRect(g.x0,y,g.x1-g.x0,3.5)}
+ x.strokeStyle=col("--ink");x.lineWidth=3;x.beginPath();x.moveTo(g.x0,g.y0-20);x.lineTo(g.x0,g.y1);x.lineTo(g.x1,g.y1);x.lineTo(g.x1,g.y0-20);x.stroke();
+ for(const p of MR.dye){x.fillStyle=hexA(p.c,.55);x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}
+ for(let k=0;k<=4;k++){const f=k/4,y=g.y0+f*(g.y1-g.y0),e=mrEnv(f);txt(x,fnum(e.T,0)+" °C",g.x1+6,y,{size:11,c:col("--mut")})}
+ txt(x,MR.tank=="suess"?"Süßwasser":"Salzgehalt 35 g/l",g.x0,g.y0-30,{size:12,w:700});
+ /* Pipette */x.fillStyle=hexA(DYEC[MR.drops%DYEC.length],.8);x.fillRect((g.x0+g.x1)/2-5,g.y0-34,10,26);x.beginPath();x.moveTo((g.x0+g.x1)/2-5,g.y0-8);x.lineTo((g.x0+g.x1)/2,g.y0);x.lineTo((g.x0+g.x1)/2+5,g.y0-8);x.fill()}
+function mrResult(){const L=MR.last;if(!L)return"–";const o=mrBc,g=mrGeo(o),ps=MR.dye.filter(p=>p.g==L.g);if(!ps.length)return"–";const m=ps.reduce((a,p)=>a+p.y,0)/ps.length,f=(m-g.y0)/(g.y1-g.y0);return f>.85?"sinkt zum Boden":f<.12?"bleibt oben":"schichtet sich in "+fnum(f*100,0)+" % der Tiefe ein"}
+/* ---- Förderband ---- */
+bindRange("mrE","mrEo",v=>fnum(v/.12*100,0)+" % von heute",v=>{MR.E=v;mrUpd()});
+bindRange("mrV","mrVo",v=>{MR.warp=.02*10**(v/50);return"1 s ≙ "+de(MR.warp*200,2)+" Jahre"},()=>{});
+$("#mrRe").onclick=()=>{MR.E=.12;$("#mrE").value=.12;$("#mrE").dispatchEvent(new Event("input"));MR.x=.139;MR.tau=0;MR.hist=[];mrUpd()};
+const mrQ=()=>1-MR.x;
+function mrFStep(dt){let T=dt*MR.warp;while(T>0){const h=Math.min(T,.01);T-=h;MR.x+=(MR.E-Math.abs(1-MR.x)*MR.x)*h;MR.tau+=h}
+ const n=MR.hist.length;if(!n||Math.hypot(MR.hist[n-1][0]-MR.E,MR.hist[n-1][1]-mrQ())>.004){MR.hist.push([MR.E,mrQ()]);if(MR.hist.length>400)MR.hist.shift()}}
+function mrFDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const q=mrQ(),sea=h*.3,bot=h*.92;
+ x.fillStyle=isDark()?"#1a2a3c":"#dcecf8";x.fillRect(0,0,w,sea);const g=x.createLinearGradient(0,sea,0,bot);g.addColorStop(0,"#2b6cb0");g.addColorStop(1,"#0b2545");x.fillStyle=g;x.fillRect(0,sea,w,bot-sea);
+ x.fillStyle="#6b5b4a";x.fillRect(0,bot,w,h-bot);
+ /* Grönland */x.fillStyle="#eef4f8";x.beginPath();x.moveTo(w*.86,sea);x.lineTo(w*.9,sea-h*.12);x.lineTo(w,sea-h*.15);x.lineTo(w,sea);x.fill();txt(x,"Grönland",w*.92,sea-h*.17,{a:"center",size:12,w:700});
+ for(let i=0;i<Math.round(MR.E*30);i++){const X=w*(.86+((i*37)%13)/100),Y=sea-((uT*30+i*17)%(h*.1));x.fillStyle="#9fd3ff";x.fillRect(X,Y,2,5)}
+ txt(x,"Äquator",w*.06,sea-12,{size:12,w:700});txt(x,"Süden",8,h-8,{size:11,c:"#fff"});txt(x,"Norden",w-8,h-8,{a:"right",size:11,c:"#fff"});
+ /* Europa-Thermometer */const dT=clamp(-(1-q/.861)*7,-10,1);pill(x,"Winter in Nordwesteuropa: "+(Math.abs(dT)<.05?"wie heute":(dT>0?"+":"")+fnum(dT,1)+" °C"),w*.42,18,{size:12});
+ /* Strömungsband */const A=Math.abs(q),dir=q>=0?1:-1,path=t=>{t=((t%1)+1)%1;if(t<.4)return[w*(.1+t/.4*.72),sea+14];if(t<.5)return[w*.82,sea+14+(t-.4)/.1*(bot-sea-40)];if(t<.9)return[w*(.82-(t-.5)/.4*.72),bot-26];return[w*.1,bot-26-(t-.9)/.1*(bot-sea-40)]};
+ x.lineWidth=2+10*A;x.strokeStyle=hexA("#ef4444",.35+.4*A);x.beginPath();x.moveTo(w*.1,sea+14);x.lineTo(w*.82,sea+14);x.stroke();x.strokeStyle=hexA("#60a5fa",.35+.4*A);x.beginPath();x.moveTo(w*.82,sea+14);x.lineTo(w*.82,bot-26);x.lineTo(w*.1,bot-26);x.lineTo(w*.1,sea+14);x.stroke();
+ for(let i=0;i<40;i++){const [X,Y]=path(i/40+dir*uT*.05*A);x.fillStyle=i%2?"#fff":"#fde68a";x.beginPath();x.arc(X,Y,2.5,0,7);x.fill()}
+ if(A>.05){arrow(x,w*.4,sea+14,w*.5,sea+14,"#fff",2,9);arrow(x,w*.5,bot-26,w*.4,bot-26,"#fff",2,9)}
+ txt(x,"warmes Oberflächenwasser (Golfstrom)",w*.12,sea+34,{size:12,c:"#fff",w:600});txt(x,"kaltes Tiefenwasser",w*.12,bot-44,{size:12,c:"#cfe5f7",w:600});
+ if(A>.3)txt(x,"sinkt ab",w*.84,(sea+bot)/2,{size:12,c:"#fff",w:700})}
+function mrGraph(o){chart(o,{x0:0,x1:.4,y0:-1,y1:1.1,xl:"Süßwasserzufuhr (Modelleinheiten, heute ≈ 0,12)",yl:"Umwälzung (relativ)",xf:v=>de(v,2),
+  series:[{fn:E=>E<=.25?1-(1-Math.sqrt(1-4*E))/2:NaN,c:"--acc",lw:3},{fn:E=>E<=.25?1-(1+Math.sqrt(1-4*E))/2:NaN,c:"--mut",dash:[5,4]},{fn:E=>1-(1+Math.sqrt(1+4*E))/2,c:"--acc",lw:3},{pts:MR.hist,line:true,c:"--hot",lw:1.5},{pts:[[MR.E,mrQ()]],c:"--hot",r:6}],
+  extra:(x,X,Y)=>{x.strokeStyle=col("--grid");x.beginPath();x.moveTo(X(0),Y(0));x.lineTo(X(.4),Y(0));x.stroke()}})}
+const mrMS=seg("mrMode",v=>mrMode(v));
+function mrMode(v){MR.mode=v;mrMS(v);$("#mrBe").hidden=v!="becken";$("#mrBeC").hidden=v!="becken";$("#mrFo").hidden=v!="foerder";$("#mrFoC").hidden=v!="foerder";setTimeout(()=>REG.forEach(o=>o.fit()),10);mrUpd()}
+function mrUpd(){if(!mrReady)return;if(MR.mode=="becken"){const top=mrEnv(0),bo=mrEnv(1);kpi("mrK",[["Dichte farbiges Wasser",fnum(rhoW(MR.T,MR.S),1)+" kg/m³"],["Dichte oben",fnum(rhoW(top.T,top.S),1)+" kg/m³"],["Dichte am Boden",fnum(rhoW(bo.T,bo.S),1)+" kg/m³"],["Ergebnis",mrResult()]])}
+ else{const q=mrQ();kpi("mrK",[["Atlantik-Umwälzung",fnum(Math.max(0,q)*20,1)+" Sv"+(q<0?" (umgekehrt, schwach)":"")],["Zustand",q>.6?"läuft kräftig":q>.3?"abgeschwächt":q>0?"sehr schwach":"zusammengebrochen"],["vergangene Zeit",de(MR.tau*200,3)+" Jahre"],lvl()>2&&["Salzunterschied (relativ)",fnum(MR.x,2)]]);mrGc.redraw()}}
+LVLCB.push(mrUpd);
+const mrDrop=(tank,T,S)=>{mrMode("becken");MR.tank=tank;$("#mrTank").value=tank;MR.dye=[];$("#mrT").value=T;$("#mrT").dispatchEvent(new Event("input"));$("#mrS").value=S;$("#mrS").dispatchEvent(new Event("input"));setTimeout(()=>$("#mrDrop").click(),60)};
+tasks("meer",[
+ {l:1,h:"Kalt und salzig",p:"Fülle sehr kaltes (0 °C), salziges Wasser in das geschichtete Meer. Wohin wandert es? So entsteht Tiefenwasser bei Grönland.",set:()=>mrDrop("schicht",0,35)},
+ {l:1,h:"Warm und leicht",p:"Fülle 30 °C warmes Wasser ein. Was passiert? Probiere auch Süßwasser in einem Becken mit Meerwasser.",set:()=>mrDrop("meer",30,35)},
+ {l:1,h:"Schmelzwasser",p:"Fülle kaltes Süßwasser (2 °C, 0 g/l) in das Meerwasserbecken. Obwohl es kalt ist, bleibt es oben. Warum?",set:()=>mrDrop("meer",2,0)},
+ {l:2,h:"Einschichten",p:"Finde eine Mischung aus Temperatur und Salzgehalt, die sich in halber Tiefe des geschichteten Meeres einschichtet.",set:()=>mrDrop("schicht",12,35)},
+ {l:1,h:"Das Förderband",p:"Beobachte die Strömung im Atlantik. Wo fließt warmes, wo kaltes Wasser? Wo sinkt das Wasser ab?",set:()=>{mrMode("foerder")}},
+ {l:2,h:"Zu viel Schmelzwasser",p:"Erhöhe die Süßwasserzufuhr langsam. Ab wann bricht die Umwälzung zusammen? Was bedeutet das für Europa?",set:()=>{mrMode("foerder");$("#mrRe").click()}},
+ {l:3,h:"Kein Zurück?",p:"Lass die Umwälzung zusammenbrechen und verringere dann die Süßwasserzufuhr wieder auf den heutigen Wert. Springt sie wieder an? Erkläre mit dem Diagramm (Hysterese).",set:()=>{mrMode("foerder");MR.E=.3;$("#mrE").value=.3;$("#mrE").dispatchEvent(new Event("input"))}}]);
+mrReady=true;mrUpd();
+
+/* ===================== Station: Klimawandel ===================== */
+const KW_EH=[[1850,2],[1880,3],[1900,5],[1920,7],[1950,10],[1960,13.5],[1970,19],[1980,24],[1990,27.5],[2000,30],[2010,38],[2015,40],[2020,40],[2025,42]];
+const KW_OT=[[1855,-.03],[1865,-.04],[1875,0],[1885,-.08],[1895,-.08],[1905,-.12],[1915,-.08],[1925,.03],[1935,.11],[1945,.2],[1955,.14],[1965,.12],[1975,.25],[1985,.43],[1995,.63],[2005,.89],[2015,1.09],[2020,1.2],[2021,1.11],[2022,1.15],[2023,1.45],[2024,1.55],[2025,1.44]];
+const KW_OC=[[1850,285],[1900,296],[1950,311],[1960,317],[1970,326],[1980,339],[1990,354],[2000,369],[2010,389],[2020,412],[2025,425]];
+const KW={sc:"mittel",P:2030,Z:2060,y:2025,play:false,f:{wv:true,alb:true,cl:true,pf:false},out:[]};
+const lint=(T,y)=>{for(let i=1;i<T.length;i++)if(y<=T[i][0]){const a=T[i-1],b=T[i];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0])}return T[T.length-1][1]};
+function kwEm(y){if(y<=2025)return lint(KW_EH,y);const s=KW.sc;
+ if(s=="bisher")return y<2050?42+6*(y-2025)/25:y<2100?48+7*(y-2050)/50:55;
+ if(s=="mittel")return y<2040?42:Math.max(0,42*(1-(y-2040)/60));
+ if(s=="null2050")return Math.max(0,42*(1-(y-2025)/25));if(s=="stopp")return 0;
+ const P=KW.P,Z=Math.max(KW.Z,P+3),Ep=42*1.01**(P-2025);return y<=P?42*1.01**(y-2025):Math.max(0,Ep*(1-(y-P)/(Z-P)))}
+const kwLam=()=>3.2-(KW.f.wv?1.3:0)-(KW.f.alb?.4:0)-(KW.f.cl?.42:0);
+function kwRun(){const A=[.2173,.224,.2824,.2763],TA=[1e9,394.4,36.54,4.304],box=[0,0,0,0],lam=kwLam();let T=0,Td=0,H=0,cum=0;KW.out=[];
+ for(let y=1850;y<=2200;y++){let E=kwEm(y);if(KW.f.pf&&T>1)E+=2.5*(T-1);if(y>=2026)cum+=E;
+  const ppm=E/3.664/2.124*.77;for(let i=0;i<4;i++)box[i]=box[i]*Math.exp(-1/TA[i])+A[i]*ppm;
+  const C=284+box[0]+box[1]+box[2]+box[3],F=5.35*Math.log(C/284)*1.05;
+  for(let s=0;s<4;s++){const dT=(F-lam*T-.7*(T-Td))/8,dTd=.7*(T-Td)/100;T+=dT*.25;Td+=dTd*.25}
+  H+=2.6*(T+.2);const ice=clamp(7.5-4*(T-.45),0,8.5);KW.out.push({y,E,C,T,H:H/10,ice,cum})}
+ const b=KW.out[1900-1850].H;KW.out.forEach(o=>o.H-=b)}
+const kwVc=canv("kwV",kwScene),kwG1c=canv("kwG1",kwG1),kwG2c=canv("kwG2",kwG2);let kwReady=false;
+$("#kwSc").onchange=()=>{KW.sc=$("#kwSc").value;$("#kwOwn").hidden=KW.sc!="eigen";kwUpd(true)};
+bindRange("kwP","kwPo",v=>String(v),v=>{KW.P=v;kwUpd(true)});bindRange("kwZ","kwZo",v=>String(v),v=>{KW.Z=v;kwUpd(true)});
+const kwSY=bindRange("kwY","kwYo",v=>String(v),v=>{KW.y=v;kwUpd()});
+$("#kwPlay").onclick=()=>{KW.play=!KW.play;if(KW.play&&KW.y>=2200){KW.y=1850}$("#kwPlay").textContent=KW.play?"❚❚ anhalten":"▶ Zeit abspielen"};
+["wv","alb","cl","pf"].forEach((k,i)=>$("#kwF"+(i+1)).onchange=e=>{KW.f[k]=e.target.checked;kwUpd(true)});
+function kwStep(dt){if(!KW.play)return;KW.y=Math.min(2200,KW.y+dt*18);kwSY(Math.round(KW.y));if(KW.y>=2200){KW.play=false;$("#kwPlay").textContent="▶ Zeit abspielen"}kwUpd()}
+const kwAt=()=>KW.out[clamp(Math.round(KW.y)-1850,0,350)];
+function kwScene(o){const x=o.x,w=o.w,h=o.h,d=kwAt();x.clearRect(0,0,w,h);
+ /* Thermometer */const tx=w*.08,T=d.T;thermo(x,tx,h-30,h-70,T,-.5,5);for(const v of[0,1.5,2,3,4]){const yy=h-30-(v+.5)/5.5*(h-70);x.strokeStyle=v==1.5||v==2?"#d7301f":col("--mut");x.beginPath();x.moveTo(tx+10,yy);x.lineTo(tx+18,yy);x.stroke();txt(x,(v?"+":"")+fnum(v,1)+" °C",tx+21,yy,{size:11,c:v==1.5||v==2?"#d7301f":col("--mut"),w:v==1.5||v==2?700:400})}
+ txt(x,String(Math.round(KW.y)),w*.5,22,{a:"center",size:26,w:700});
+ /* Arktis */const ax=w*.42,ay=h*.56,R=Math.min(w*.17,h*.36);x.fillStyle="#1d4f8c";x.beginPath();x.arc(ax,ay,R,0,7);x.fill();
+ const ri=R*.82*Math.sqrt(d.ice/8.5);x.fillStyle="#f4f8fb";x.beginPath();for(let k=0;k<=36;k++){const a=k/36*2*Math.PI,r=ri*(1+.08*Math.sin(a*5)+.05*Math.cos(a*3));k?x.lineTo(ax+r*Math.cos(a),ay+r*Math.sin(a)):x.moveTo(ax+r*Math.cos(a),ay+r*Math.sin(a))}x.closePath();x.fill();
+ x.fillStyle="#cfd8dc";x.beginPath();x.ellipse(ax+R*.45,ay+R*.42,R*.2,R*.3,-.5,0,7);x.fill();txt(x,"Arktis im September",ax,ay+R+14,{a:"center",size:12,w:700});txt(x,"Grönland",ax+R*.45,ay+R*.42,{a:"center",size:10,c:"#333"});
+ /* Küste */const cx0=w*.66,cw=w*.32,base=h*.62,sc=46,lv=base-d.H/100*sc;x.fillStyle=isDark()?"#2a3a4a":"#dceaf6";x.fillRect(cx0,30,cw,h-30);
+ x.fillStyle="#c9b48a";x.beginPath();x.moveTo(cx0+cw*.35,h);x.lineTo(cx0+cw*.35,base+10);x.lineTo(cx0+cw*.55,base-sc*.6);x.lineTo(cx0+cw,base-sc*1.4);x.lineTo(cx0+cw,h);x.fill();
+ for(const [f,hh] of[[.6,.5],[.75,.8],[.9,1.15]]){const X=cx0+cw*f,Y=base-sc*(hh-.05)-(f-.55)*0;x.fillStyle="#b5654a";x.fillRect(X-9,Y-16,18,16);x.fillStyle="#7a3b2a";x.beginPath();x.moveTo(X-11,Y-16);x.lineTo(X,Y-25);x.lineTo(X+11,Y-16);x.fill()}
+ x.fillStyle="rgba(40,110,190,.6)";x.fillRect(cx0,lv,cw,h-lv);x.strokeStyle="#fff";x.setLineDash([3,3]);x.beginPath();x.moveTo(cx0,base);x.lineTo(cx0+cw,base);x.stroke();x.setLineDash([]);
+ txt(x,"Meeresspiegel 1900",cx0+4,base+10,{size:10,c:"#fff"});pill(x,(d.H>=0?"+":"")+fnum(d.H,0)+" cm",cx0+6,lv-14,{size:12})}
+function kwG2(o){const P=KW.out.map(d=>[d.y,d.T]),ymax=Math.max(2.5,Math.ceil(Math.max(...P.map(p=>p[1]))+.5));
+ chart(o,{x0:1850,x1:2200,y0:-.5,y1:ymax,xl:"Jahr",yl:"Erwärmung in °C",sx:50,xf:v=>String(v),
+  series:[{pts:P,line:true,c:"--hot",lw:3},{pts:KW_OT,c:"--ink",r:3.5}],
+  extra:(x,X,Y)=>{for(const [v,c] of[[1.5,"#f59e0b"],[2,"#d7301f"]]){x.strokeStyle=c;x.setLineDash([6,4]);x.beginPath();x.moveTo(X(1850),Y(v));x.lineTo(X(2200),Y(v));x.stroke();x.setLineDash([]);txt(x,"+"+fnum(v,1)+" °C",X(1855),Y(v)-8,{size:11,c,w:700})}
+   x.strokeStyle=col("--mut");x.beginPath();x.moveTo(X(KW.y),Y(-.5));x.lineTo(X(KW.y),Y(ymax));x.stroke()}})}
+function kwG1(o){const E=KW.out.map(d=>[d.y,d.E]),pm=v=>(v-250)/650*70;
+ chart(o,{x0:1850,x1:2200,y0:0,y1:70,xl:"Jahr",yl:"CO₂-Ausstoß in Gt pro Jahr",sx:50,xf:v=>String(v),
+  series:[{pts:E,line:true,c:"--mut",lw:3},{pts:KW.out.map(d=>[d.y,pm(d.C)]),line:true,c:"--acc",lw:3},{pts:KW_OC.map(p=>[p[0],pm(p[1])]),c:"--ink",r:3}],
+  legend:[["Ausstoß (Gt CO₂/Jahr)","--mut"],["CO₂ in der Luft (ppm, rechte Skala)","--acc"]],
+  after:(x,X,Y)=>{for(const v of[300,400,500,600,700,800]){txt(x,v+" ppm",X(2198),Y(pm(v)),{a:"right",size:10,c:col("--acc")})}x.strokeStyle=col("--mut");x.beginPath();x.moveTo(X(KW.y),Y(0));x.lineTo(X(KW.y),Y(70));x.stroke()}})}
+function kwUpd(re){if(!kwReady)return;if(re)kwRun();const d=kwAt();
+ kpi("kwK",[["Jahr",String(Math.round(KW.y))],["CO₂ in der Luft",fnum(d.C,0)+" ppm"],["Erwärmung",(d.T>=0?"+":"")+fnum(d.T,2)+" °C"],["Meeresspiegel seit 1900",(d.H>=0?"+":"")+fnum(d.H,0)+" cm"],["Arktisches Meereis (Sept.)",fnum(d.ice,1)+" Mio. km²"],
+  lvl()>1&&["Ausstoß",fnum(d.E,1)+" Gt CO₂/Jahr"],lvl()>1&&["seit 2026 ausgestoßen (Budget für 1,5 °C: 130 Gt)",fnum(d.cum,0)+" Gt"],lvl()>2&&["Klimasensitivität (Verdopplung)",fnum(3.71/kwLam(),1)+" °C"]]);
+ kwVc.redraw();kwG1c.redraw();kwG2c.redraw()}
+LVLCB.push(()=>kwUpd(true));
+const kwSet=(sc,y)=>{KW.sc=sc;$("#kwSc").value=sc;$("#kwOwn").hidden=sc!="eigen";if(y){KW.y=y;kwSY(y)}kwUpd(true)};
+tasks("wandel",[
+ {l:1,h:"Modell und Messung",p:"Vergleiche die Modellkurve bis heute mit den Messpunkten. Wie stark hat sich die Erde seit 1850 erwärmt?",set:()=>kwSet("mittel",2025)},
+ {l:1,h:"Drei Zukunftspfade",p:"Schau dir das Jahr 2100 für „Netto-Null bis 2050“, „langsamer Rückgang“ und „weiter wie bisher“ an. Wie warm wird es jeweils? Wie hoch steigt der Meeresspiegel?",set:()=>kwSet("null2050",2100)},
+ {l:1,h:"Das Eis der Arktis",p:"Spiele die Zeit ab „weiter wie bisher“ ab. In welchem Jahr ist die Arktis im September praktisch eisfrei (unter 1 Mio. km²)?",set:()=>kwSet("bisher",2025)},
+ {l:2,h:"Was wäre, wenn wir sofort aufhören?",p:"Wähle das Gedankenexperiment „ab 2026 kein CO₂ mehr“. Kühlt die Erde schnell wieder ab? Was passiert mit dem Meeresspiegel?",set:()=>kwSet("stopp",2100)},
+ {l:2,h:"Das Restbudget",p:"Ab 2026 dürfen für 1,5 °C nur noch etwa 130 Gt CO₂ ausgestoßen werden. In welchem Jahr ist das Budget bei „weiter wie bisher“ aufgebraucht? Baue einen eigenen Pfad, der es einhält.",set:()=>kwSet("bisher",2030)},
+ {l:2,h:"Rückkopplungen",p:"Schalte nacheinander Wasserdampf, Eis-Albedo und Wolken ab. Wie viel Erwärmung bis 2100 macht jede Rückkopplung aus?",set:()=>kwSet("bisher",2100)},
+ {l:3,h:"Klimasensitivität",p:"Mit allen Rückkopplungen erwärmt sich die Erde bei CO₂-Verdopplung um etwa 3,4 °C. Berechne aus λ = 3,2 − Σ(Rückkopplungen) W/(m² K), wie groß sie ohne Rückkopplungen wäre.",set:()=>kwSet("bisher",2100)},
+ {l:3,h:"Kumulative Emissionen",p:"Vergleiche mehrere eigene Pfade: Hängt die Erwärmung im Jahr 2150 eher vom Zeitpunkt der Netto-Null oder von der Gesamtmenge an CO₂ ab?",set:()=>kwSet("eigen",2150)}]);
+kwReady=true;kwUpd(true);
+
+/* ===================== Station: CO₂-Rechner ===================== */
+const CRCAT=[["Unterwegs","#2563eb"],["Wohnen","#ea580c"],["Essen","#16a34a"],["Einkaufen","#9333ea"],["Öffentlich","#64748b"]];
+const CR={km:6000,car:"benzin",oe:60,f1:1,f2:0,rfi:false,m2:40,haus:100,heiz:.21,el:1300,oeko:false,eat:2.0,reg:false,kons:3.0,sec:false};
+const CRCAR={benzin:.196,diesel:.186,e:.05};
+function crCalc(c){c=c||CR;const r=c.rfi?2:1;
+ const mob=c.km*CRCAR[c.car]/1000+c.oe*52*.04/1000+r*(c.f1*.36+c.f2*1.92);
+ const woh=c.m2*c.haus*c.heiz/1000+c.el*(c.oeko?.02:.12)/1000;
+ const ess=c.eat*(c.reg?.9:1),kon=c.kons*(c.sec?.8:1);return[mob,woh,ess,kon,1.0]}
+const crSum=a=>a.reduce((s,v)=>s+v,0);
+const crC=canv("crC",crDraw);let crReady=false;
+const crB=(id,fmt,k)=>bindRange(id,id+"o",fmt,v=>{CR[k]=v;crUpd()});
+crB("crKm",v=>de(v,3)+" km","km");crB("crOe",v=>v+" km","oe");crB("crF1",v=>String(v),"f1");crB("crF2",v=>String(v),"f2");crB("crM2",v=>v+" m²","m2");crB("crEl",v=>de(v,4)+" kWh","el");
+$("#crCar").onchange=e=>{CR.car=e.target.value;crUpd()};$("#crHaus").onchange=e=>{CR.haus=+e.target.value;crUpd()};$("#crHeiz").onchange=e=>{CR.heiz=+e.target.value;crUpd()};
+$("#crEat").onchange=e=>{CR.eat=+e.target.value;crUpd()};$("#crKons").onchange=e=>{CR.kons=+e.target.value;crUpd()};
+for(const [id,k] of[["crRFI","rfi"],["crOeko","oeko"],["crReg","reg"],["crSec","sec"]])$("#"+id).onchange=e=>{CR[k]=e.target.checked;crUpd()};
+function crDraw(o){const x=o.x,w=o.w,h=o.h;x.clearRect(0,0,w,h);const me=crCalc(),at=[2.4,2.3,1.9,3.4,1.0];
+ const rows=[["Du",me],["Österreich (Ø mit Importen)",at],["Welt (Ø)",[7]],["Ziel 2050",[1]]],L=Math.min(190,w*.36),R=20,max=Math.max(14,Math.ceil(crSum(me)/2)*2+2),X=v=>L+v/max*(w-L-R),bh=Math.min(34,(h-76)/4-10);
+ for(let v=0;v<=max;v+=2){x.strokeStyle=col("--grid");x.beginPath();x.moveTo(X(v),10);x.lineTo(X(v),h-44);x.stroke();txt(x,v+" t",X(v),h-34,{a:"center",size:11,c:col("--mut")})}
+ rows.forEach(([n,a],i)=>{const y=18+i*(bh+16);txt(x,n,L-8,y+bh/2,{a:"right",size:13,w:i==0?700:400});let s=0;a.forEach((v,k)=>{x.fillStyle=a.length>1?CRCAT[k][1]:(i==3?"#16a34a":"#94a3b8");x.fillRect(X(s),y,X(s+v)-X(s),bh);s+=v});txt(x,fnum(s,1)+" t",X(s)+6,y+bh/2,{size:12,w:700})});
+ let lx=L;CRCAT.forEach(([n,c])=>{x.fillStyle=c;x.fillRect(lx,h-6-6,10,10);txt(x,n,lx+14,h-6-1,{size:11});lx+=x.measureText(n).width+30});}
+function crTips(){const base=crSum(crCalc()),T=[];const t=(n,ch)=>{const c=Object.assign({},CR,ch),d=base-crSum(crCalc(c));if(d>.05)T.push([n,d])};
+ t("Auto stehen lassen, mit Bus und Bahn fahren",{km:0,oe:CR.oe+CR.km/52});if(CR.car!="e")t("E-Auto statt Verbrenner",{car:"e"});t("auf Flugreisen verzichten",{f1:0,f2:0});
+ if(CR.eat>1.3)t("vegetarisch essen",{eat:1.3});if(!CR.reg)t("regional, saisonal, nichts wegwerfen",{reg:true});if(CR.heiz>.05)t("Wärmepumpe statt "+$("#crHeiz").selectedOptions[0].textContent,{heiz:.04});
+ if(CR.haus>50)t("Haus sanieren (dämmen)",{haus:50});if(!CR.oeko)t("Ökostrom beziehen",{oeko:true});if(!CR.sec)t("gebraucht kaufen und reparieren",{sec:true});if(CR.kons>1.8)t("weniger Neues kaufen",{kons:1.8});
+ T.sort((a,b)=>b[1]-a[1]);$("#crTips").innerHTML=T.length?"<table>"+T.slice(0,6).map(([n,d])=>`<tr><td>${n}</td><td class="n"><b>− ${fnum(d,2)} t</b></td></tr>`).join("")+"</table>":"<p class='note'>Da ist kaum noch etwas zu holen – sehr klimafreundlich!</p>"}
+function crUpd(){if(!crReady)return;const a=crCalc(),s=crSum(a);
+ kpi("crK",[["Dein Fußabdruck",fnum(s,1)+" t CO₂e pro Jahr"],["Unterwegs",fnum(a[0],2)+" t"],["Wohnen",fnum(a[1],2)+" t"],["Essen",fnum(a[2],2)+" t"],["Einkaufen",fnum(a[3],2)+" t"],["im Vergleich zu Österreich",fnum(s/11*100,0)+" %"]]);
+ crTips();const per=130e9/8.2e9;$("#crBud").innerHTML=`<p>Für 1,5 °C darf die Menschheit ab 2026 nur noch etwa <b>130 Milliarden Tonnen</b> CO₂ ausstoßen. Gerecht auf 8,2 Milliarden Menschen verteilt sind das <b>${fnum(per,1)} t pro Person – für immer</b>. Mit deinem Fußabdruck wäre dein Anteil nach <b>${fnum(per/s,1)} Jahren</b> aufgebraucht.</p><p class="note">Quelle des Budgets: Forster et al., Indicators of Global Climate Change 2025 (50 % Wahrscheinlichkeit). Vereinfacht: Der Fußabdruck enthält auch andere Treibhausgase als CO₂.</p>`;crC.redraw()}
+LVLCB.push(crUpd);
+function crSet(c){Object.assign(CR,c);for(const [k,id] of[["km","crKm"],["oe","crOe"],["f1","crF1"],["f2","crF2"],["m2","crM2"],["el","crEl"]]){$("#"+id).value=CR[k];$("#"+id).dispatchEvent(new Event("input"))}
+ $("#crCar").value=CR.car;$("#crHaus").value=String(CR.haus);$("#crHeiz").value=String(CR.heiz);$("#crEat").value=CR.eat.toFixed(1);$("#crKons").value=CR.kons.toFixed(1);for(const [id,k] of[["crRFI","rfi"],["crOeko","oeko"],["crReg","reg"],["crSec","sec"]])$("#"+id).checked=CR[k];crUpd()}
+tasks("rechner",[
+ {l:1,h:"Dein Alltag",p:"Stelle ein, wie du lebst (Schulweg, Urlaub, Essen, Wohnung). Welcher Bereich ist bei dir am größten? Wie liegst du im Vergleich zum Durchschnitt in Österreich?",set:null},
+ {l:1,h:"Eine Fernreise",p:"Wie viel CO₂ verursacht eine einzige Fernreise mit dem Flugzeug? Vergleiche mit einem ganzen Jahr Essen.",set:()=>crSet({f2:1})},
+ {l:1,h:"Zwei Familien",p:"Familie A: Altbau mit Ölheizung, 15 000 km Auto, Mischkost. Familie B: Passivhaus mit Wärmepumpe, Öffis, vegetarisch. Stelle beide ein und vergleiche.",set:()=>crSet({haus:180,heiz:.25,km:15000,car:"benzin",oe:20,eat:2.0,f1:2})},
+ {l:2,h:"Schaffst du das Ziel?",p:"Versuche, deinen Fußabdruck auf unter 3 t zu senken. Welche Änderungen bringen am meisten? Warum kommt man allein nie ganz auf 1 t?",set:null},
+ {l:2,h:"Strom und Heizung",p:"Vergleiche eine Wärmepumpe mit normalem Strom und mit Ökostrom. Warum ist der Strommix für die Energiewende so wichtig?",set:()=>crSet({heiz:.04})},
+ {l:3,h:"Dein Anteil am Budget",p:"Rechne nach: Wie viele Tonnen CO₂ stehen jedem Menschen für 1,5 °C noch zu? Wann wäre dein Anteil aufgebraucht? Was bedeutet das für Klimapolitik?",set:null}]);
+crReady=true;crUpd();
+/* ===================== Schleife ===================== */
+let last=performance.now(),slow=0;
+function loop(now){const dt=clamp((now-last)/1000,0,.05);last=now;uT+=dt;const sl=(t)=>{slow+=dt;if(slow>t){slow=0;return true}return false};
+ if(cur=="strahlung"){sbStep(dt);sbC.redraw();if(sl(.3))sbUpd()}
+ else if(cur=="jahreszeiten"){jzStep(dt)}
+ else if(cur=="wetter"){if(WE.mode=="foehn"){WE.par=WE.par.length?WE.par.map(p=>(p+dt*.06)%1):[...Array(14)].map((_,i)=>i/14);weFc.redraw()}else if(WE.mode=="druck"){weTrcStep(dt);wePc.redraw();if(sl(.4))weUpd()}else{weZStep(dt);weZc.redraw();if(sl(.3)){weSc.redraw();weUpd()}}}
+ else if(cur=="wasser"){wkStep(dt);wkC.redraw();if(sl(.4))wkUpd()}
+ else if(cur=="meer"){if(MR.mode=="becken"){mrBStep(dt);mrBc.redraw();if(sl(.4))mrUpd()}else{mrFStep(dt);mrFc.redraw();if(sl(.3))mrUpd()}}
+ else if(cur=="wandel"){kwStep(dt)}
+ requestAnimationFrame(loop)}
+try{const l=localStorage.getItem("klimalvl");if(l)setLvl(l)}catch(e){}
+route();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

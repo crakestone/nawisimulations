@@ -153,6 +153,7 @@ const TOPICS = [
   { id:'kern',       subject:'physik', name:'Kerne & Strahlung',       color:'#ca8a04' },
   { id:'akustik',    subject:'physik', name:'Schwingungen & Akustik',  color:'#df4329' },
   { id:'waerme',     subject:'physik', name:'Wärmelehre',              color:'#c2410c' },
+  { id:'klima',      subject:'physik', name:'Klima & Atmosphäre',      color:'#0f766e' },
   { id:'stoffwechsel', subject:'biologie', name:'Stoffwechsel & Enzyme', color:'#16a34a' },
   { id:'zelle', subject:'biologie', name:'Zelle & Vererbung', color:'#db2777' },
   { id:'trigo', subject:'mathematik', name:'Trigonometrie', color:'#8b5cf6' },
@@ -297,6 +298,14 @@ const SIMS = [
     text:'Ein Stirlingmotor zum Anstoßen (läuft sogar auf dem Eiswürfel – rückwärts), Energieflussbilder und Carnot-Grenze echter Maschinen, ein Viertaktmotor (Otto und Diesel) mit p-V-Diagramm sowie Wärmepumpe und Kühlschrank.',
     tags:['Stirlingmotor','Wirkungsgrad','Viertakter','Wärmepumpe','3 Niveaustufen'],
     thumb:'wkm'
+  },
+  {
+    subject:'physik', topic:'klima',
+    title:'Klimalabor',
+    file:'Klima/Klimalabor.html',
+    text:'Lichtteilchen und CO₂-Moleküle im Treibhaus, Jahreszeiten und Klimazonen, Föhn über den Alpen, Hoch und Tief, ein Tief zieht durch, Wassertropfen auf Reisen, Golfstrom mit Kipppunkt, Zukunftspfade bis 2200 und ein CO₂-Rechner.',
+    tags:['Treibhauseffekt','Wetter & Föhn','Wasserkreislauf','Klimawandel','3 Niveaustufen'],
+    thumb:'klima'
   },
   {
     subject:'biologie', topic:'stoffwechsel',
@@ -595,6 +604,15 @@ const THUMBS = {
       <circle cx="300" cy="85" r="20" fill="#ffcc33" opacity=".25"/><circle cx="300" cy="85" r="12" fill="#ffcc33"/>
       <circle cx="77.4" cy="50" r="6" fill="#4c9be8"/><path d="M77.4 50 L63 63" stroke="#ff6b5a" stroke-width="3"/><path d="M58 68 L60 57 L68 63z" fill="#ff6b5a"/>
       <path d="M76 81 l9 8 M85 81 l-9 8" stroke="#ffd166" stroke-width="1.8"/></svg>`,
+  klima: `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb2e5"/><stop offset="1" stop-color="#d8ebf8"/></linearGradient></defs><rect width="400" height="170" fill="url(#kg)"/>
+      <rect width="400" height="26" fill="#0b1530"/><circle cx="350" cy="14" r="16" fill="#ffcc33"/>
+      <path d="M60 0 V128 M120 0 V128" stroke="#ffcf33" stroke-width="3" stroke-dasharray="10 14"/>
+      <path d="M180 128 q6 -8 12 0 t12 0 t12 0 M200 120 l-10 -40" stroke="#e4572e" stroke-width="2.5" fill="none"/>
+      <path d="M230 128 C240 100 250 70 262 40" stroke="#e4572e" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/><path d="M262 40 L268 28 L256 36 z" fill="#e4572e"/>
+      <path d="M300 60 C290 80 300 100 290 125" stroke="#e4572e" stroke-width="2.5" fill="none"/><path d="M290 125 L286 115 L296 117z" fill="#e4572e"/>
+      <g fill="#d7301f"><circle cx="150" cy="70" r="3.5"/><circle cx="162" cy="70" r="3.5"/><circle cx="240" cy="90" r="3.5"/><circle cx="252" cy="90" r="3.5"/><circle cx="310" cy="50" r="3.5"/><circle cx="322" cy="50" r="3.5"/></g>
+      <g fill="#2b2b2b"><circle cx="156" cy="70" r="3.8"/><circle cx="246" cy="90" r="3.8"/><circle cx="316" cy="50" r="3.8"/></g>
+      <rect y="128" width="140" height="42" fill="#2f6fb0"/><rect x="140" y="128" width="260" height="42" fill="#5f8a45"/><path d="M330 128 L370 92 L400 110 V128z" fill="#f4f6f8"/></svg>`,
   wkm: `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice"><rect width="400" height="170" fill="#fbf6f1"/>
       <circle cx="120" cy="96" r="52" fill="none" stroke="#6b7480" stroke-width="7"/><path d="M120 96 L160 60 M120 96 L80 132 M120 96 L172 104 M120 96 L70 88" stroke="#6b7480" stroke-width="3"/><circle cx="120" cy="96" r="7" fill="#223"/>
       <rect x="20" y="30" width="60" height="24" fill="#f3b4a4" stroke="#223" stroke-width="2.5"/><rect x="30" y="58" width="20" height="10" fill="#f3efe2"/><path d="M40 58 c-6 -8 4 -12 0 -20 c8 6 6 14 0 20z" fill="#f59e0b"/>

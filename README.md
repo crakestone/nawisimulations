@@ -36,6 +36,7 @@ Schlagwörter. Ist nicht klar, in welches Fach eine neue Simulation gehört: nac
 | `Wärme/` | `Kalorimeterlabor.html` | Elektrisch heizen (c bestimmen, Wasserwert), Mischen (heißes Wasser, Metallkörper, Metall Y), Schmelzen & Verdampfen (Eis im Kalorimeter, Heizkurve Eis → Dampf), Anomalie des Wassers (Kolben mit Steigrohr, Hope’scher Versuch), Brennwert von Lebensmitteln – mit Waage, Stoppuhr, Messtabelle und Temperaturkurve |
 | `Wärme/` | `Gaslabor.html` | Teilchenmodell (2D-Teilchensimulation mit Kolben, Heizplatte, Manometer, Geschwindigkeitsverteilung), Zusammendrücken (Boyle-Mariotte mit Spritze), Erwärmen & absoluter Nullpunkt (Gay-Lussac, Amontons), Zustandsänderungen im p-V-Diagramm (isotherm, isobar, isochor, adiabatisch, Kreisprozesse) |
 | `Wärme/` | `Waermekraftmaschinenlabor.html` | Stirlingmotor (Schwungrad, Wärmequellen von Teelicht bis Eiswürfel, Generator, p-V-Schleife), Wirkungsgrad (Energieflussbild, Carnot-Grenze, echte Maschinen), Viertaktmotor (Otto/Diesel, Ventile, p-V-Diagramm, Verdichtung), Wärmepumpe & Kühlschrank (Kältemittelkreislauf, Leistungszahl) |
+| `Klima/` | `Klimalabor.html` | Strahlungsbilanz & Treibhauseffekt (Licht- und Wärmeteilchen, CO₂- und Wasserdampfmoleküle, Energiebilanzmodell), Jahreszeiten & Klimazonen (Umlaufbahn, Erdachse, Taschenlampen-Effekt, Einstrahlung), Wetter (Wolken & Föhn mit Feuchtadiabate, Hoch & Tief mit Isobaren und Corioliskraft, Durchzug eines Tiefs mit Wetterstation), Wasserkreislauf (Tropfen verfolgen, Gletscher, Wald oder Beton), Meeresströmungen (Dichteversuch im Becken, Golfstrom und Stommel-Kipppunkt), Klimawandel (Zukunftspfade 1850–2200, Rückkopplungen, Meeresspiegel, Meereis, Restbudget), CO₂-Rechner |
 | `Relativitätstheorie/` | `Relativitaetslabor.html` | Lichtuhr und Myonen, Gleichzeitigkeit, Längenkontraktion (Leiter-Garage), Geschwindigkeitsaddition, Zwillingsparadoxon, Raumzeit-Diagramm, Lichtmauer & E = mc², GPS, Doppler-Effekt; Wechsel des Bezugssystems |
 | `Radioaktivität/` | `Radioaktivitaetslabor.html` | Atomkern & Isotope mit Periodensystem, Nuklidkarte (Z 0–118), Zerfallsarten, Zerfallsgesetz (Würfelmodell), Zerfallsreihen & Gleichgewicht, Strahlung messen & abschirmen, Nebelkammer, C-14-Datierung, Strahlung im Alltag (Österreich) |
 | `Kernenergie/` | `Kernenergielabor.html` | Kernspaltung, Kettenreaktion, Kernreaktor (Fukushima/Tschernobyl-Szenario), Kernfusion (Tokamak, Lawson), Sonne, Energie aus Masse, Tschernobyl & Fukushima, Cäsium in Österreich; Reaktor und Fusion anschaulich oder mit Zahlen |
@@ -387,9 +388,37 @@ Sechs Stationen (auch über `#schwere`, `#gesetz`, `#bahnen`, `#kepler`, `#gezei
   kräfte als Pfeile); Foucault-Pendel (Breite wählbar, Drehung 15,04° · sin φ pro Stunde); Tiefdruck-/Hochdruckgebiet mit
   Luftpaketen (Breite, Reibung, ohne Erddrehung).
 
+## Klima – Klimalabor.html
+
+Sieben Stationen (auch über `#strahlung`, `#jahreszeiten`, `#wetter`, `#wasser`, `#meer`, `#wandel`, `#rechner`), drei Niveaustufen.
+
+- **Treibhauseffekt:** Sonnenlicht (gelb) und Wärmestrahlung (rot, wellig) als Teilchen; CO₂- und Wasserdampfmoleküle
+  verschlucken und senden Wärmestrahlung in alle Richtungen; Regler für CO₂ (150–1600 ppm), Albedo, Sonnenleistung,
+  Wasserdampf-Verstärkung, „alle Treibhausgase entfernen“ (−18,6 °C). Energiebilanzmodell: 14 °C bei 280 ppm, +3 °C pro
+  Verdopplung, Antwortzeit ≈ 12 Jahre. *Mittel*: Temperaturverlauf, Energieflüsse in W/m²; *Anspruchsvoll*: Strahlungsantrieb.
+- **Jahreszeiten & Klimazonen:** Umlaufbahn mit fester Achsrichtung, Seitenansicht mit Beleuchtungszonen, Taschenlampen-Effekt
+  mit Schatten, Mittagshöhe, Tageslänge, Tagesmittel der Einstrahlung; *Mittel*: Einstrahlung im Jahreslauf;
+  *Anspruchsvoll*: Achsneigung 0–90°.
+- **Wetter:** Föhn (Luftpakete über den Alpen, Kondensationsniveau, Feuchtadiabate, Regen an/aus), Hoch & Tief (H und T ziehen,
+  Isobaren, Wind mit/ohne Corioliskraft und Bodenreibung, Wind in Wien), Durchzug eines Tiefs (Warm- und Kaltfront im Schnitt,
+  Wolkenfolge, Wetterstation mit Temperatur, Luftdruck, Niederschlag).
+- **Wasserkreislauf:** über 300 Wasserteilchen zwischen Meer, Dampf, Wolke, Regen/Schnee, Gletscher, Fluss, Grundwasser und
+  Pflanzen; Tropfen markieren und Reise mitlesen; Erwärmung (Schneegrenze, Verdunstung), Wind, Wald oder versiegelter Boden;
+  *Mittel*: globale Speicher und Verweilzeiten; *Anspruchsvoll*: Sättigungsdampfdichte (7 %/K).
+- **Meeresströmungen:** Becken mit Leitungs-, Meer- oder geschichtetem Wasser, farbiges Wasser mit wählbarer Temperatur und
+  Salzgehalt schichtet sich ein; Atlantik-Umwälzung im Schnitt mit Stommel-Zwei-Kasten-Modell, Süßwasserzufuhr, Kipppunkt und
+  Hysterese (*Mittel*/*Anspruchsvoll*: Diagramm), grobe Winteränderung in Nordwesteuropa.
+- **Klimawandel:** Emissionen 1850–2025 und Zukunftspfade (Netto-Null 2050, langsamer Rückgang, weiter wie bisher, Sofort-Stopp,
+  eigener Pfad), Kohlenstoffkreislauf (Impulsantwort nach Joos et al.), Zwei-Schichten-Temperaturmodell, Rückkopplungen
+  (Wasserdampf, Eis-Albedo, Wolken, Permafrost), Meeresspiegel (halbempirisch), Arktis-Meereis, Restbudget 130 Gt CO₂ ab 2026;
+  Messwerte zum Vergleich. Kalibriert auf ≈ 425 ppm und ≈ 1,3 °C im Jahr 2025.
+- **CO₂-Rechner:** Mobilität, Wohnen, Essen, Einkaufen und öffentlicher Anteil mit Faustwerten; Vergleich mit Österreich
+  (≈ 11 t inkl. Importe), Welt (≈ 7 t) und Ziel 2050 (≈ 1 t); „Was bringt am meisten?“; *Anspruchsvoll*: persönlicher Anteil
+  am 1,5-°C-Budget.
+
 ## Navigation
 
-In jeder Simulation führt ein Klick auf den Titel oben links (z. B. „Feldlabor“, „Stromkreislabor“, „Quantenlabor“, „Halbleiterlabor“, „Bandstrukturlabor“, „Relativitätslabor“, „Schalllabor“, „Klanglabor“, „Wärmetransportlabor“, „Kalorimeterlabor“, „Gaslabor“, „Wärmekraftmaschinenlabor“ oder „Gravitationslabor“) zurück zur Startseite `index.html`.
+In jeder Simulation führt ein Klick auf den Titel oben links (z. B. „Feldlabor“, „Stromkreislabor“, „Quantenlabor“, „Halbleiterlabor“, „Bandstrukturlabor“, „Relativitätslabor“, „Schalllabor“, „Klanglabor“, „Wärmetransportlabor“, „Kalorimeterlabor“, „Gaslabor“, „Wärmekraftmaschinenlabor“ oder „Gravitationslabor“, „Klimalabor“) zurück zur Startseite `index.html`.
 
 ## Radioaktivität – Radioaktivitaetslabor.html
 
