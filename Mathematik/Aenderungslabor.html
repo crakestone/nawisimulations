@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Änderungslabor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday school lab, calm and exact, legible on a projector
+   IDEA graph paper on the desk: a curve, a ruler laid on it as secant, a magnifying glass, a speedometer
+   PICTURE the live canvas (bars, graph with secant and slope triangle, road with car, lens, derivative trace)
+   COLOUR white ground, dark ink; graph blue, secant red, tangent violet, slope triangle amber, gain green
+   TYPE Atkinson Hyperlegible
+   LAYOUT laptop: experiments | stage | panel; phone: stage, panel, experiments */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161b);--ink:light-dark(#14212b,#e6ecf1);--mut:light-dark(#5a6772,#9babb7);--line:light-dark(#dde3e8,#29343d);--pan:light-dark(#f2f5f7,#18212a);--red:light-dark(#df4329,#ff6b4f);--blue:light-dark(#2762c9,#6198ff);--vio:light-dark(#7b3cc4,#bb90ff);--amb:light-dark(#c27a0e,#f2b443);--fld:light-dark(#ffffff,#0c1115);--ok:light-dark(#1f7a4d,#53c98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{flex:none}
+h1{font-size:26px;line-height:1.05;margin:0;letter-spacing:-.02em}
+h1 a{color:inherit;text-decoration:none}
+h1 a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.tabs{display:flex;gap:3px;background:var(--pan);padding:4px;border-radius:12px;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:8px 11px;border-radius:9px;cursor:pointer;font-weight:700;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--bg);padding:7px 12px;border-radius:9px;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.hot{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.btn.go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:96px;min-height:44px;font-weight:700}
+.hold.on{outline:3px solid var(--ink);outline-offset:1px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.lvl{display:flex;gap:3px;background:var(--pan);padding:4px;border-radius:12px}
+.lvl button{border:0;background:none;padding:6px 9px;border-radius:8px;cursor:pointer;font-size:14px;min-height:34px}
+.lvl button[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--line);font-weight:700}
+main{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;min-height:0}
+#lib{overflow:auto;border-right:1px solid var(--line);padding:12px}
+#lib h2{font-size:13px;color:var(--mut);margin:14px 4px 6px;font-weight:700}
+#lib h2:first-child{margin-top:2px}
+.pre{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:10px;cursor:pointer;margin-bottom:2px}
+.pre b{display:block;font-size:15px}
+.pre span{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.pre:hover{background:var(--pan)}
+.pre[aria-current=true]{background:var(--pan);box-shadow:inset 3px 0 0 var(--red)}
+#stage{display:flex;flex-direction:column;min-height:0}
+#tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);min-height:55px}
+#cvw{position:relative;flex:1;min-height:320px;background:var(--fld)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#status{font-size:13px;color:var(--mut);padding:5px 12px;border-top:1px solid var(--line);min-height:28px}
+#panel{overflow:auto;border-left:1px solid var(--line);padding:6px 14px 20px}
+.card{border-bottom:1px solid var(--line);padding:10px 0 12px}
+.card:last-child{border-bottom:0}
+.card h3{font-size:17px;margin:0 0 6px;line-height:1.2}
+.card p{margin:4px 0}
+.obs{background:var(--pan);border-radius:10px;padding:9px 11px;margin:6px 0}
+details summary{cursor:pointer;font-weight:700;margin-top:6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;margin:8px 0 2px;font-size:14px}
+.row output{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--red);height:26px;margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;cursor:pointer;min-height:36px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.chk label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--red)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:15px;margin-top:6px}
+.kv b{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.formel{background:var(--pan);border-radius:10px;padding:9px 11px;font-size:15px;line-height:1.7;margin-top:6px;font-variant-numeric:tabular-nums}
+.deut{border-left:4px solid var(--blue);padding:4px 0 4px 10px;margin-top:8px}
+.small{font-size:13px;color:var(--mut)}
+.big{font-size:clamp(28px,3.6vw,40px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.inp{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg);font-size:16px;min-height:40px;width:8em;flex:1 1 7em}
+select.inp{width:100%}
+.ans{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.grid2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:14px}
+.res{font-weight:700;margin-top:6px}
+.res.ok{color:var(--ok)}.res.no{color:var(--red)}
+table.tb{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin-top:6px}
+.tb th,.tb td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.r{color:var(--red);font-weight:700}.b{color:var(--blue);font-weight:700}.v{color:var(--vio);font-weight:700}.a{color:var(--amb);font-weight:700}.g{color:var(--ok);font-weight:700}
+#probe{display:none}
+@media(max-width:1150px){main{grid-template-columns:215px minmax(0,1fr) 305px}.tabs button{padding:8px 8px}}
+@media(max-width:900px){
+  html,body,#app{height:auto}
+  main{grid-template-columns:minmax(0,1fr)}
+  #stage{order:1}
+  #cvw{flex:none;height:min(64vh,560px)}
+  #panel{order:2;border:0;border-top:1px solid var(--line);overflow:visible}
+  #lib{order:3;border:0;border-top:1px solid var(--line);overflow:visible}
+  h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 30C12 29 18 22 22 12 24 7 27 4 31 3" stroke="#2762c9" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M6 28L30 6" stroke="#df4329" stroke-width="2.6" stroke-linecap="round"/><path d="M10 26H24V13" stroke="#c27a0e" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1><a href="../index.html" title="Zur Startseite">Änderungslabor</a></h1>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Stationen">
+    <button role="tab" data-mode="aenderung">Absolut &amp; relativ</button>
+    <button role="tab" data-mode="mittel">Mittlere Änderungsrate</button>
+    <button role="tab" data-mode="fahren">Selbst fahren</button>
+    <button role="tab" data-mode="momentan">Momentane Änderungsrate</button>
+    <button role="tab" data-mode="ableitung">Ableitungsfunktion</button>
+  </nav>
+  <div class="lvl" role="group" aria-label="Niveau"><button data-lvl="1">Einfach</button><button data-lvl="2">Mittel</button><button data-lvl="3">Anspruchsvoll</button></div>
+  <button class="btn" id="bFull">Vollbild</button>
+</header>
+<main>
+  <aside id="lib" aria-label="Versuche"></aside>
+  <section id="stage">
+    <div id="tools"></div>
+    <div id="cvw"><canvas id="cv" aria-label="Simulation"></canvas></div>
+    <div id="status"></div>
+  </section>
+  <aside id="panel" aria-label="Einstellungen"></aside>
+</main>
+</div>
+<div id="probe"></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cv=$('#cv'),ctx=cv.getContext('2d'),PN=$('#panel'),TL=$('#tools');
+let CW=1,CH=1;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const PI=Math.PI,TAU=PI*2;
+const F=(v,d=2)=>{if(!Number.isFinite(v))return '–';if(Math.abs(v)<.5*10**-d)v=0;return v.toLocaleString('de-AT',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−')};
+const nf=v=>{const r=Math.round(v*100)/100;return Number.isInteger(r)?F(r,0):Math.abs(r*10-Math.round(r*10))<1e-9?F(r,1):F(r,2)};
+const sg=v=>(v>0?'+':'')+nf(v);
+const FONT='"Atkinson Hyperlegible",system-ui,sans-serif';
+const MODES={},APP={mode:'',frame:0,lvl:2};
+const lvlShow=n=>APP.lvl>=n;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function nice(x){const p=10**Math.floor(Math.log10(x)),m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+const parseNum=s=>{s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');s=s.replace(/[^\d.\-]/g,'');return parseFloat(s)};
+
+/* ---------- Farben und Zeichnen ---------- */
+const C={};
+const rgb=s=>{const m=s.match(/[\d.]+/g)||[0,0,0];return [+m[0],+m[1],+m[2]]};
+const cs=(k,a)=>a==null?`rgb(${C[k].join(',')})`:`rgba(${C[k].join(',')},${a})`;
+function readCols(){const pr=$('#probe');for(const k of ['bg','ink','mut','line','pan','red','blue','vio','amb','fld','ok']){pr.style.color=`var(--${k})`;C[k]=rgb(getComputedStyle(pr).color)}}
+function txt(s,x,y,col,al='left',size=13,bold=false){ctx.font=`${bold?'700 ':''}${size}px ${FONT}`;const w=ctx.measureText(s).width,l=al==='left'?x:al==='right'?x-w:x-w/2;if(l<4)x+=4-l;else if(l+w>CW-4)x-=l+w-CW+4;
+  ctx.textAlign=al;ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=cs('fld',.92);ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function line(x1,y1,x2,y2,col,w=1,dash){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();if(dash)ctx.setLineDash([])}
+function arrow(x1,y1,x2,y2,col,w=2.2){line(x1,y1,x2,y2,col,w);const a=Math.atan2(y2-y1,x2-x1),L=Math.min(10,Math.hypot(x2-x1,y2-y1)*.5);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-L*Math.cos(a-.45),y2-L*Math.sin(a-.45));ctx.lineTo(x2-L*Math.cos(a+.45),y2-L*Math.sin(a+.45));ctx.closePath();ctx.fill()}
+function dot(x,y,r,col,ring){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=col;ctx.fill();if(ring){ctx.lineWidth=2.5;ctx.strokeStyle=cs('fld');ctx.stroke()}}
+function ringDot(x,y,r,col){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=cs('fld');ctx.fill();ctx.lineWidth=2.6;ctx.strokeStyle=col;ctx.stroke()}
+function bg(){ctx.fillStyle=cs('fld');ctx.fillRect(0,0,CW,CH)}
+function plot(x0,y0,x1,y1,xmin,xmax,ymin,ymax){const sx=(x1-x0)/(xmax-xmin),sy=(y1-y0)/(ymax-ymin);return {x0,y0,x1,y1,xmin,xmax,ymin,ymax,sx,sy,X:x=>x0+(x-xmin)*sx,Y:y=>y1-(y-ymin)*sy,ix:px=>xmin+(px-x0)/sx,iy:py=>ymin+(y1-py)/sy}}
+function ticks(a,b,n){const st=nice((b-a)/Math.max(1,n)),out=[];for(let k=Math.ceil(a/st-1e-9);k*st<=b+st*1e-9;k++)out.push(k*st);return {st,out}}
+const decOf=st=>Math.max(0,-Math.floor(Math.log10(st)+1e-9));
+function axesN(pl,c){const W=pl.x1-pl.x0,H=pl.y1-pl.y0,tx=ticks(pl.xmin,pl.xmax,W/85),ty=ticks(pl.ymin,pl.ymax,H/55);
+  ctx.save();ctx.beginPath();ctx.rect(pl.x0,pl.y0,W,H);ctx.clip();for(const v of tx.out)line(pl.X(v),pl.y0,pl.X(v),pl.y1,cs('line'),1);for(const v of ty.out)line(pl.x0,pl.Y(v),pl.x1,pl.Y(v),cs('line'),1);ctx.restore();
+  const ay=pl.ymin<=0&&pl.ymax>=0?pl.Y(0):pl.y1,ax=pl.xmin<=0&&pl.xmax>=0?pl.X(0):pl.x0;
+  line(pl.x0,ay,pl.x1,ay,cs('ink'),1.5);line(ax,pl.y0,ax,pl.y1,cs('ink'),1.5);
+  const xf=c&&c.xt||(v=>F(v,decOf(tx.st)));
+  for(const v of tx.out){if(Math.abs(v)<1e-12&&ax!==pl.x0)continue;txt(xf(v),pl.X(v),ay+16,cs('mut'),'center',12)}
+  for(const v of ty.out){if(Math.abs(v)<1e-12&&ay!==pl.y1)continue;txt(F(v,decOf(ty.st)),ax-6,pl.Y(v)+4,cs('mut'),'right',12)}
+  if(c){txt(c.xl,pl.x1-2,ay-8,cs('mut'),'right',12,true);txt(c.yl,ax+7,pl.y0+12,cs('mut'),'left',12,true)}}
+function curve(pl,f,col,w=2.5,a=pl.xmin,b=pl.xmax,dash){if(b<=a)return;ctx.save();ctx.beginPath();ctx.rect(pl.x0,pl.y0-2,pl.x1-pl.x0,pl.y1-pl.y0+4);ctx.clip();
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();
+  const N=Math.max(2,Math.ceil((pl.X(b)-pl.X(a))/1.5)),span=(pl.ymax-pl.ymin)*20;let pen=false;
+  for(let i=0;i<=N;i++){const x=a+(b-a)*i/N,v=f(x);if(!Number.isFinite(v)||Math.abs(v-pl.ymin)>span){pen=false;continue}const px=pl.X(x),py=pl.Y(v);if(pen)ctx.lineTo(px,py);else{ctx.moveTo(px,py);pen=true}}
+  ctx.stroke();ctx.restore()}
+function clip(pl,fn){ctx.save();ctx.beginPath();ctx.rect(pl.x0,pl.y0,pl.x1-pl.x0,pl.y1-pl.y0);ctx.clip();fn();ctx.restore()}
+
+/* ---------- Bedienfeld ---------- */
+const range=(id,label,min,max,step,val)=>`<div class="row"><label for="${id}">${label}</label><output id="${id}-o"></output></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">`;
+const seg=(key,opts,cur)=>`<div class="seg" role="group">${opts.map(([l,v])=>`<button data-${key}="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('')}</div>`;
+const chk=(id,label,on)=>`<label><input type="checkbox" id="${id}"${on?' checked':''}> ${label}</label>`;
+const infoCard=p=>`<div class="card"><h3>${p.t}</h3><div class="obs"><b>Beobachte:</b> ${p.obs}</div><details><summary>Was passiert?</summary><p>${p.why}</p></details></div>`;
+const setOut=(id,t)=>{const o=$('#'+id+'-o');if(o)o.textContent=t};
+const setTxt=(id,t)=>{const o=$('#'+id);if(o&&o.textContent!==t)o.textContent=t};
+const setHTML=(id,t)=>{const o=$('#'+id);if(o&&o.innerHTML!==t)o.innerHTML=t};
+const syncRange=(id,v)=>{const r=$('#'+id);if(r&&document.activeElement!==r)r.value=v};
+function groupBy(arr){const g=[];for(const p of arr){let x=g.find(q=>q.h===p.g);if(!x)g.push(x={h:p.g,items:[]});x.items.push(p)}return g}
+function renderLib(title,arr,cur,pk){let i=0;
+  $('#lib').innerHTML=`<h2>${title}</h2>`+groupBy(arr).map(g=>`<h2>${g.h}</h2>`+g.items.map(p=>`<button class="pre" data-i="${i++}" aria-current="${i-1===cur}"><b>${p.t}</b><span>${p.d}</span></button>`).join('')).join('');
+  $('#lib').onclick=e=>{const b=e.target.closest('.pre');if(b){pk(+b.dataset.i);if(innerWidth<900)$('#stage').scrollIntoView({behavior:'smooth'})}}}
+/* Aufgaben-Karte: Eingabe, Prüfen, Lösung */
+function tHTML(p,T,intro){return `<div class="card"><h3>Aufgabe</h3><p id="${p}Tx">${T?T.text:intro}</p>${T&&T.sol!=null?`<div class="ans"><input class="inp" id="${p}In" inputmode="decimal" placeholder="${T.ph||'Ergebnis'}" autocomplete="off" aria-label="Deine Lösung"><button class="btn hot" id="${p}Chk">Prüfen</button></div>`:''}${T&&T.sol==null&&T.btn?`<div class="ans"><button class="btn hot" id="${p}Chk">Prüfen</button></div>`:''}<p id="${p}Res" class="res"></p><div class="seg"><button class="btn" id="${p}New">Neue Aufgabe</button>${T?`<button class="btn" id="${p}Sol">Lösung zeigen</button>`:''}</div></div>`}
+function tRes(p,cls,t){const r=$('#'+p+'Res');if(r){r.className='res '+cls;r.textContent=t}}
+function tCheck(p,T){const inp=$('#'+p+'In');if(!inp)return false;const v=parseNum(inp.value);if(!Number.isFinite(v)){tRes(p,'no','Bitte gib eine Zahl ein.');return false}
+  if(Math.abs(v-T.sol)<=T.tol){T.done=true;tRes(p,'ok','Richtig! '+T.way);return true}
+  T.tries=(T.tries||0)+1;tRes(p,'no',(T.sol!==0&&Math.abs(v+T.sol)<=T.tol?'Fast: Achte auf das Vorzeichen. ':'Noch nicht. ')+(T.tries>=2&&T.hint?'Tipp: '+T.hint:'Versuch es noch einmal.'));return false}
+function tBind(p,T,onNew,onSol,onChk){const n=$('#'+p+'New');if(n)n.onclick=onNew;const s=$('#'+p+'Sol');if(s)s.onclick=onSol;const c=$('#'+p+'Chk');if(c)c.onclick=onChk||(()=>tCheck(p,T));const i=$('#'+p+'In');if(i)i.onkeydown=e=>{if(e.key==='Enter')(onChk||(()=>tCheck(p,T)))()}}
+
+/* ---------- Kurven (Kontexte) ---------- */
+function mono(P){const n=P.length,xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),d=[],m=new Array(n);
+  for(let i=0;i<n-1;i++)d.push((ys[i+1]-ys[i])/(xs[i+1]-xs[i]));
+  m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+  for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=0;m[i+1]=0;continue}const a=m[i]/d[i],b=m[i+1]/d[i],s=a*a+b*b;if(s>9){const t=3/Math.sqrt(s);m[i]=t*a*d[i];m[i+1]=t*b*d[i]}}
+  return x=>{if(x<=xs[0])return ys[0]+m[0]*(x-xs[0]);if(x>=xs[n-1])return ys[n-1]+m[n-1]*(x-xs[n-1]);let lo=0,hi=n-1;while(hi-lo>1){const md=(lo+hi)>>1;if(xs[md]<=x)lo=md;else hi=md}
+    const i=lo,h=xs[i+1]-xs[i],t=(x-xs[i])/h,t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*m[i+1]}}
+const clock=v=>{let h=Math.floor(v+1e-9),m=Math.round((v-h)*60);if(m===60){h++;m=0}return `${h}:${String(m).padStart(2,'0')} Uhr`};
+const CX={
+ wander:{n:'Wanderung: Höhe',xl:'Zeit t in h',yl:'Höhe in m',xu:'h',yu:'m',ru:'m/h',per:'pro Stunde',at:'Nach',val:'die Höhe',what:'die Höhe',up:['steigt'],dn:['sinkt'],x0:0,x1:6,y0:400,y1:2000,snap:.25,xd:2,yd:0,rd:0,
+   pts:[[0,620],[.75,800],[1.5,1060],[2.25,1360],[3,1580],[3.5,1690],[4.25,1720],[4.75,1610],[5.25,1270],[6,780]]},
+ temp:{n:'Temperatur an einem Sommertag',xl:'Uhrzeit in h',yl:'Temperatur in °C',xu:'h',yu:'°C',ru:'°C/h',per:'pro Stunde',at:'Um',xs:clock,val:'die Temperatur',what:'die Temperatur',up:['steigt'],dn:['sinkt'],x0:0,x1:24,y0:10,y1:35,snap:.5,xd:1,yd:1,rd:1,
+   f:t=>22+7*Math.sin((t-9)*PI/12),d:t=>7*PI/12*Math.cos((t-9)*PI/12)},
+ auto:{n:'Autofahrt: zurückgelegter Weg',xl:'Zeit t in min',yl:'Weg s in km',xu:'min',yu:'km',ru:'km/min',per:'pro Minute',at:'Nach',val:'der zurückgelegte Weg',what:'der zurückgelegte Weg',up:['nimmt','zu'],dn:['nimmt','ab'],x0:0,x1:60,y0:0,y1:55,snap:1,xd:0,yd:1,rd:2,
+   alt:v=>F(v*60,0)+' km/h',pts:[[0,0],[5,2.4],[10,4.8],[13,6],[16,6.5],[20,6.5],[24,8.4],[30,15],[45,37.5],[52,45],[56,48],[60,49]]},
+ bev:{n:'Bevölkerung Österreichs',xl:'Jahr',yl:'Einwohner in Mio.',xu:'Jahre',yu:'Mio.',ru:'Mio. pro Jahr',per:'pro Jahr',at:'Im Jahr',year:true,val:'die Einwohnerzahl',what:'die Einwohnerzahl',up:['steigt'],dn:['sinkt'],x0:1951,x1:2025,y0:6.5,y1:9.5,snap:1,xd:0,yd:2,rd:3,
+   alt:v=>'≈ '+F(Math.round(v*1e6/100)*100,0)+' Menschen pro Jahr',note:'Gerundete Werte nach Statistik Austria (Volkszählungen, ab 2021 Jahresbeginn).',
+   pts:[[1951,6.93],[1961,7.07],[1971,7.49],[1981,7.56],[1991,7.80],[2001,8.03],[2011,8.40],[2021,8.93],[2025,9.20]]},
+ pflanze:{n:'Sonnenblume: Höhe',xl:'Zeit t in Tagen',yl:'Höhe in cm',xu:'Tage',yu:'cm',ru:'cm/Tag',per:'pro Tag',at:'Nach',xs:v=>F(v,0)+' Tagen',val:'die Höhe der Sonnenblume',what:'die Sonnenblume',up:['wächst'],dn:['schrumpft'],x0:0,x1:90,y0:0,y1:320,snap:1,xd:0,yd:0,rd:1,
+   f:t=>300/(1+Math.exp(-(t-40)/8)),d:t=>{const e=Math.exp(-(t-40)/8);return 300*e/8/(1+e)**2}},
+ q:{n:'f(x) = x²',fn:true,alg:'q',x0:-3,x1:3,y0:-1.5,y1:9.5,snap:.1,xd:1,yd:2,rd:2,f:x=>x*x,d:x=>2*x},
+ c:{n:'f(x) = x³ − 3x',fn:true,alg:'c',x0:-2.5,x1:2.5,y0:-8.5,y1:8.5,snap:.1,xd:1,yd:2,rd:2,f:x=>x**3-3*x,d:x=>3*x*x-3},
+ w:{n:'f(x) = √x',fn:true,x0:0,x1:9,y0:-.5,y1:3.6,snap:.1,xd:1,yd:2,rd:2,f:x=>Math.sqrt(Math.max(0,x)),d:x=>.5/Math.sqrt(x),xmin:.05},
+ e:{n:'f(x) = 2ˣ',fn:true,x0:-3,x1:4,y0:-1.5,y1:17,snap:.1,xd:1,yd:2,rd:2,f:x=>2**x,d:x=>2**x*Math.LN2},
+ s:{n:'f(x) = sin x',fn:true,x0:0,x1:2*PI,y0:-1.6,y1:1.6,snap:.05,xd:2,yd:2,rd:2,f:Math.sin,d:Math.cos},
+ own:{n:'Eigene Kurve (selbst zeichnen)',fn:true,own:true,x0:0,x1:10,y0:0,y1:10,snap:.1,xd:1,yd:2,rd:2}
+};
+for(const k in CX){const c=CX[k];c.id=k;if(c.pts)c.f=mono(c.pts);if(c.fn){Object.assign(c,{xl:'x',yl:c.own?'y':'f(x)',xu:'',yu:'',ru:'',per:'pro Einheit von x',at:'Bei',xs:v=>'x = '+F(v,c.xd),val:c.own?'y':'f(x)',what:c.own?'y':'f(x)',up:['steigt'],dn:['sinkt']})}
+  if(c.year){c.xs=v=>String(Math.round(v));c.xt=v=>String(Math.round(v))}}
+const OWN=new Float64Array(101);for(let i=0;i<=100;i++){const x=i/10;OWN[i]=5+2.6*Math.sin(x*.9)-.15*x}
+function ownBuild(){let y=Array.from(OWN);for(let p=0;p<2;p++)y=y.map((v,i)=>i===0||i===100?v:(y[i-1]+2*v+y[i+1])/4);const f=mono(y.map((v,i)=>[i/10,v]));CX.own.f=f;CX.own.d=null}
+ownBuild();
+function ownPaint(px,py,pl,st){const i=clamp(Math.round(pl.ix(px)*10),0,100),v=clamp(pl.iy(py),0,10);if(st.last==null)OWN[i]=v;else{const j=st.last,vj=st.lv;const a=Math.min(i,j),b=Math.max(i,j);for(let k=a;k<=b;k++)OWN[k]=i===j?v:vj+(v-vj)*(k-j)/(i-j)}st.last=i;st.lv=v;ownBuild()}
+const der=(c,x)=>{if(c.d)return c.d(x);const e=(c.x1-c.x0)*2e-4;return (c.f(x+e)-c.f(x-e))/(2*e)};
+const fx=(c,v)=>c.xs?c.xs(v):F(v,c.xd)+(c.xu?' '+c.xu:'');
+const xn=(c,v)=>c.year?String(Math.round(v)):F(v,c.xd);
+const fdx=(c,v)=>F(v,c.xd)+(c.xu?' '+c.xu:'');
+const fy=(c,v)=>F(v,c.yd)+(c.yu?' '+c.yu:'');
+const fr=(c,v,d)=>F(v,d==null?c.rd:d)+(c.ru?' '+c.ru:'');
+function deut(c,a,b,r,mom){const up=r>=0,vb=up?c.up:c.dn,amt=F(Math.abs(r),c.rd)+(c.yu?' '+c.yu:'');
+  if(Math.abs(r)<.5*10**-c.rd)return mom?`${c.at} ${fx(c,a)} ändert sich ${c.what} momentan nicht.`:`Zwischen ${fx(c,a)} und ${fx(c,b)} ist ${c.what} am Ende gleich groß wie am Anfang: Die mittlere Änderungsrate ist 0.`;
+  return mom?`${c.at} ${fx(c,a)} ${vb[0]} ${c.what} momentan um etwa ${amt} ${c.per}${vb[1]?' '+vb[1]:''}.`:`Zwischen ${fx(c,a)} und ${fx(c,b)} ${vb[0]} ${c.what} im Mittel um ${amt} ${c.per}${vb[1]?' '+vb[1]:''}.`}
+const ctxSel=(id,keys,cur)=>`<select class="inp" id="${id}" aria-label="Kurve">${keys.map(k=>`<option value="${k}"${k===cur?' selected':''}>${CX[k].n}</option>`).join('')}</select>`;
+const snapTo=(c,v)=>clamp(Math.round((v-c.x0)/c.snap)*c.snap+c.x0,c.xmin??c.x0,c.x1);
+
+/* =====================================================================
+   STATION 1: ABSOLUTE UND RELATIVE ÄNDERUNG
+   ===================================================================== */
+const AE={pi:0,init:false,mode:'paar',a:80,b:60,u:'€',lab:['vorher','nachher'],what:'Der Preis',pairs:null,start:100,steps:[50,-50],drag:null,dmax:0,task:null};
+const AP=[
+ {g:'Ein Wert ändert sich',t:'Preis im Abverkauf',d:'Um wie viel billiger?',s:{mode:'paar',a:80,b:60,u:'€',lab:['vorher','im Abverkauf'],what:'Der Preis'},
+  obs:'Ziehe die Säulen nach oben oder unten. Um wie viel Euro und um wie viel Prozent ist die Jeans billiger geworden? Zähle die 10-%-Stücke.',
+  why:'Die absolute Änderung ist die Differenz neuer Wert − alter Wert: 60 € − 80 € = −20 €. Sie hat dieselbe Einheit wie die Werte. Die relative Änderung bezieht diese Differenz auf den Ausgangswert: −20 : 80 = −0,25 = −25 %. Sie hat keine Einheit. Der Änderungsfaktor 60 : 80 = 0,75 sagt: Der neue Preis ist 75 % des alten.'},
+ {g:'Ein Wert ändert sich',t:'Mieterhöhung',d:'Prozent und Euro',s:{mode:'paar',a:650,b:702,u:'€',lab:['bisher','neu'],what:'Die Miete'},
+  obs:'Die Miete steigt von 650 € auf 702 €. Wie viel Prozent sind das? Stelle danach eine Erhöhung um genau 10 % ein.',
+  why:'Relative Änderung = (702 − 650) : 650 = 0,08 = 8 %. Für eine Erhöhung um 10 % rechnet man 650 € · 1,1 = 715 €. Die Zahl 1,1 heißt Änderungsfaktor: 100 % + 10 % = 110 %.'},
+ {g:'Vergleichen',t:'Gleich viel gewachsen?',d:'Baby und Schulkind',s:{mode:'vergleich',pairs:[{n:'Baby',a:50,b:56},{n:'Schulkind',a:120,b:126}],u:'cm',lab:['vorher','½ Jahr später'],what:'Die Größe'},
+  obs:'Beide sind in einem halben Jahr um 6 cm gewachsen. Wer ist relativ stärker gewachsen?',
+  why:'Die absolute Änderung ist gleich (+6 cm). Bezogen auf die Ausgangsgröße sind das beim Baby 6 : 50 = 12 %, beim Schulkind nur 6 : 120 = 5 %. Die relative Änderung macht Werte vergleichbar, die verschieden groß sind.'},
+ {g:'Vergleichen',t:'Dorf und Stadt',d:'Wer ist stärker gewachsen?',s:{mode:'vergleich',pairs:[{n:'Dorf',a:2000,b:2500},{n:'Stadt',a:100000,b:101000}],u:'Einw.',lab:['vorher','10 Jahre später'],what:'Die Einwohnerzahl'},
+  obs:'Welche Gemeinde ist stärker gewachsen? Beantworte die Frage einmal absolut und einmal relativ.',
+  why:'Die Stadt hat 1000 Einwohner:innen dazubekommen, das Dorf nur 500: Absolut ist die Stadt stärker gewachsen. Relativ wuchs das Dorf aber um 25 %, die Stadt nur um 1 %. Für das Dorf bedeutet das viel mehr: neue Wohnungen, eine größere Schule, mehr Verkehr. Welches Maß sinnvoll ist, hängt von der Frage ab.'},
+ {g:'Mehrere Schritte',t:'Die Prozent-Falle',d:'+50 %, dann −50 %',s:{mode:'kette',start:100,steps:[50,-50],u:'€'},
+  obs:'Ein Preis steigt um 50 % und sinkt danach um 50 %. Ist er wieder gleich? Probiere auch −50 % zuerst.',
+  why:'100 € · 1,5 = 150 €, dann 150 € · 0,5 = 75 €. Der zweite Prozentsatz bezieht sich auf einen anderen Grundwert (150 € statt 100 €). Prozentsätze darf man nicht einfach addieren, man muss die Faktoren multiplizieren: 1,5 · 0,5 = 0,75, also −25 %. Die Reihenfolge ist dabei egal.'},
+ {g:'Mehrere Schritte',t:'Rabatt auf Rabatt',d:'−20 % und dann noch −30 %',s:{mode:'kette',start:200,steps:[-20,-30],u:'€'},
+  obs:'„Jetzt noch einmal 30 % auf den reduzierten Preis!“ Sind das zusammen 50 % Rabatt?',
+  why:'Die Faktoren werden multipliziert: 0,8 · 0,7 = 0,56. Der Endpreis ist 56 % des ursprünglichen Preises, der Rabatt also 44 % und nicht 50 %. Der zweite Rabatt wird vom schon reduzierten Preis abgezogen.'},
+ {g:'Mehrere Schritte',t:'Zinseszins',d:'5 Jahre lang +5 %',s:{mode:'kette',start:1000,steps:[5,5,5,5,5],u:'€'},
+  obs:'1000 € werden fünf Jahre lang mit 5 % verzinst. Sind das am Ende 25 % mehr?',
+  why:'Jedes Jahr wird mit dem Faktor 1,05 multipliziert: 1000 € · 1,05⁵ ≈ 1276,28 €. Das sind 27,6 % mehr, weil auch die Zinsen der Vorjahre mitverzinst werden (Zinseszins). Das ist exponentielles Wachstum.'}
+];
+function aLoad(i){AE.pi=i;const s=AP[i].s;Object.assign(AE,{lab:['vorher','nachher'],what:'Der Wert'},JSON.parse(JSON.stringify(s)));aTools();aPanel();renderLib('Versuche: Absolute und relative Änderung',AP,i,aLoad)}
+function aTools(){TL.innerHTML=`<button class="btn" id="aNew2">Neue Aufgabe</button>`+(AE.mode==='kette'?`<button class="btn" id="aAdd">Schritt +</button><button class="btn" id="aDel">Schritt −</button>`:'');
+  TL.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='aNew2')aNewTask();else if(b.id==='aAdd'&&AE.steps.length<6){AE.steps.push(10);aPanel()}else if(b.id==='aDel'&&AE.steps.length>1){AE.steps.pop();aPanel()}};
+  $('#status').textContent=AE.mode==='kette'?'Stelle die Prozentsätze rechts ein. Jeder Schritt bezieht sich auf den Wert davor.':'Ziehe die Säulen am oberen Rand oder gib die Werte rechts ein. Die Striche teilen den Ausgangswert in 10-%-Stücke.'}
+const niceMax=m=>{const st=nice(m*1.22/5);return Math.ceil(m*1.22/st)*st};
+const uf=(v,u)=>nf(v)+' '+u;
+function aBar(x,w,v,max,Y0,Y1,col,unit){const h=(Y1-Y0)*v/max,y=Y1-h;ctx.fillStyle=cs(col,.18);ctx.fillRect(x,y,w,h);
+  if(unit>0){const st=(Y1-Y0)*unit/max;if(st>4)for(let k=1;Y1-k*st>y+1.5;k++)line(x+2,Y1-k*st,x+w-2,Y1-k*st,cs(col,.45),1)}
+  ctx.strokeStyle=cs(col);ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);line(x-3,y,x+w+3,y,cs(col),4);line(x+w/2-10,y-6,x+w/2+10,y-6,cs(col,.5),2);return y}
+function aPair(gx0,gx1,Y0,Y1,a,b,u,lab,title,max){const gw=gx1-gx0,w=Math.min(110,gw*.22),xa=gx0+gw*.5-w-gw*.08,xb=gx0+gw*.5+gw*.08;
+  if(title)txt(title,(gx0+gx1)/2,Y0-14,cs('ink'),'center',16,true);
+  const ya=aBar(xa,w,a,max,Y0,Y1,'blue',a/10),yb=aBar(xb,w,b,max,Y0,Y1,b>=a?'ok':'red',a/10);
+  txt(uf(a,u),xa+w/2,ya-12,cs('ink'),'center',14,true);txt(uf(b,u),xb+w/2,yb-12,cs('ink'),'center',14,true);
+  txt(lab[0],xa+w/2,Y1+18,cs('mut'),'center',13);txt(lab[1],xb+w/2,Y1+18,cs('mut'),'center',13);
+  if(Y1-ya>24)txt('100 %',xa+w/2,Y1-8,cs('blue'),'center',12,true);if(Y1-yb>24&&a>0)txt(nf(b/a*100)+' %',xb+w/2,Y1-8,cs(b>=a?'ok':'red'),'center',12,true);
+  line(xa+w,ya,xb+w+14,ya,cs('mut'),1.3,[5,4]);const d=b-a,colr=cs(d>=0?'ok':'red'),ax=xb+w+18;
+  if(Math.abs(yb-ya)>3)arrow(ax,ya,ax,yb,colr,2.6);
+  const ly=(ya+yb)/2;txt(sg(d)+' '+u,ax+8,ly-2,colr,'left',15,true);if(a>0)txt(sg(d/a*100)+' %',ax+8,ly+16,colr,'left',14,true);if(a>0&&lvlShow(2))txt('Faktor '+F(b/a,3).replace(/0+$/,'').replace(/,$/,''),ax+8,ly+33,cs('mut'),'left',12,true);
+  return {xa,xb,w}}
+function aGeo(){return {Y0:62,Y1:CH-44}}
+function aDraw(){bg();const {Y0,Y1}=aGeo();
+  if(AE.mode==='paar'){const max=AE.drag?AE.dmax:niceMax(Math.max(AE.a,AE.b,1));const ax=50,T0=Y0+10;line(ax,T0-10,ax,Y1,cs('ink'),1.2);const t=ticks(0,max,5);for(const v of t.out){const yy=Y1-(Y1-T0)*v/max;line(ax-4,yy,ax,yy,cs('ink'),1.2);txt(nf(v),ax-7,yy+4,cs('mut'),'right',11)}
+    line(ax,Y1,CW-14,Y1,cs('ink'),1.5);AE.geo=aPair(ax,CW-80,Y0+10,Y1,AE.a,AE.b,AE.u,AE.lab,'',max);AE.geo.max=max}
+  else if(AE.mode==='vergleich'){const P=AE.pairs,half=CW/2;AE.geo=[];line(14,Y1,CW-14,Y1,cs('ink'),1.5);line(half,Y0-20,half,Y1,cs('line'),1.5);
+    P.forEach((p,i)=>{const max=AE.drag&&AE.drag.g===i?AE.dmax:niceMax(Math.max(p.a,p.b,1));const g=aPair(i?half+6:10,i?CW-60:half-56,Y0+14,Y1,p.a,p.b,AE.u,AE.lab,p.n,max);g.max=max;AE.geo.push(g)});
+    txt('Jede Seite hat ihren eigenen Maßstab.',CW/2,CH-8,cs('mut'),'center',12)}
+  else{const vals=[AE.start];for(const p of AE.steps)vals.push(vals[vals.length-1]*(1+p/100));const max=niceMax(Math.max(...vals)),n=vals.length,gap=(CW-40)/n,w=Math.min(90,gap*.55);
+    line(14,Y1,CW-14,Y1,cs('ink'),1.5);
+    vals.forEach((v,i)=>{const x=20+gap*i+(gap-w)/2,col=i===0?'blue':v>=vals[i-1]?'ok':'red',y=aBar(x,w,v,max,Y0+30,Y1,col,AE.start/10);txt(uf(v,AE.u),x+w/2,y-10,cs('ink'),'center',13,true);txt(i===0?'Start':i+'. Schritt',x+w/2,Y1+18,cs('mut'),'center',12);
+      if(i>0){const p=AE.steps[i-1],xp=x-gap+(w+gap)/2,ym=Math.min(y,Y1-(Y1-Y0-30)*vals[i-1]/max)-34;txt((p>0?'+':'')+nf(p)+' %',x-(gap-w)/2,ym,cs(p>=0?'ok':'red'),'center',13,true);if(lvlShow(2))txt('· '+nf(1+p/100),x-(gap-w)/2,ym+15,cs('mut'),'center',12)}});
+    const tot=vals[n-1]/vals[0]-1,sum=AE.steps.reduce((s,p)=>s+p,0);
+    txt(`insgesamt: ${uf(vals[0],AE.u)} → ${uf(vals[n-1],AE.u)}  =  ${tot>=0?'+':''}${F(tot*100,1)} %`,CW/2,24,cs('ink'),'center',16,true);
+    txt(`Prozentsätze einfach addiert: ${sg(sum)} %`,CW/2,44,cs(Math.abs(sum-tot*100)>.05?'red':'mut'),'center',13,true)}}
+function aDown(x,y){if(AE.mode==='kette')return;const {Y0,Y1}=aGeo();
+  if(AE.mode==='paar'){const g=AE.geo;if(!g)return;const which=Math.abs(x-(g.xa+g.w/2))<Math.abs(x-(g.xb+g.w/2))?'a':'b';AE.drag={k:which};AE.dmax=g.max;aMove(x,y)}
+  else{const gi=x<CW/2?0:1,g=AE.geo[gi];if(!g)return;AE.drag={g:gi,k:Math.abs(x-(g.xa+g.w/2))<Math.abs(x-(g.xb+g.w/2))?'a':'b'};AE.dmax=g.max;aMove(x,y)}}
+function aMove(x,y){if(!AE.drag)return;const {Y0,Y1}=aGeo(),top=AE.mode==='paar'?Y0+10:Y0+14,max=AE.dmax,st=nice(max/100),v=clamp(Math.round((Y1-y)/(Y1-top)*max/st)*st,st,max);
+  if(AE.mode==='paar')AE[AE.drag.k]=v;else AE.pairs[AE.drag.g][AE.drag.k]=v}
+const AT=[['Ein Fahrrad','kostete','€',[240,320,480,560,750]],['Ein Handy','kostete','€',[300,400,640,880]],['Eine Gemeinde','hatte','Einw.',[1200,2500,4000,8000]],['Ein Konzertticket','kostete','€',[40,60,85,120]],['Ein Hund','wog','kg',[8,12,20,25]]];
+function aNewTask(){const [subj,verb,u,vals]=pick(AT),A=pick(vals),p=pick([-40,-35,-30,-25,-20,-15,-10,-5,5,10,12,15,20,25,30,40,50]);let B=Math.round(A*(1+p/100)*100)/100;if(u==='Einw.')B=Math.round(B);
+  const types=lvlShow(3)?['abs','rel','fak','neu','alt']:lvlShow(2)?['abs','rel','fak','neu']:['abs','rel','abs','rel','neu'];const ty=pick(types),pr=B/A-1,q=F(1+p/100,2);
+  const base=`${subj} ${verb} früher ${uf(A,u)}, jetzt sind es ${uf(B,u)}${u.endsWith('.')?'':'.'}`;let T;
+  if(ty==='abs')T={text:base+` Berechne die absolute Änderung in ${u}.`,sol:B-A,way:`${nf(B)} − ${nf(A)} = ${sg(B-A)} ${u}`,hint:'neuer Wert − alter Wert',ph:'in '+u};
+  else if(ty==='rel')T={text:base+' Berechne die relative Änderung in Prozent.',sol:pr*100,tol:.15,way:`(${nf(B)} − ${nf(A)}) : ${nf(A)} = ${F(pr,4)} = ${sg(pr*100)} %`,hint:'(neu − alt) : alt, dann · 100 %',ph:'in %'};
+  else if(ty==='fak')T={text:base+' Mit welchem Änderungsfaktor wurde der alte Wert multipliziert?',sol:B/A,tol:.006,way:`${nf(B)} : ${nf(A)} = ${F(B/A,3)}`,hint:'neuer Wert : alter Wert',ph:'Faktor'};
+  else if(ty==='neu')T={text:`${subj} ${verb} früher ${uf(A,u)}. Der Wert ${p>0?'steigt':'sinkt'} um ${Math.abs(p)} %. Berechne den neuen Wert.`,sol:B,way:`${nf(A)} · ${q} = ${uf(B,u)}`,hint:`alter Wert · (1 ${p>0?'+':'−'} ${F(Math.abs(p)/100,2)})`,ph:'in '+u};
+  else T={text:`Nach einer ${p>0?'Erhöhung':'Senkung'} um ${Math.abs(p)} % sind es jetzt ${uf(B,u)}. Wie groß war der Wert vorher?`,sol:A,way:`${nf(B)} : ${q} = ${uf(A,u)}`,hint:`Der neue Wert ist ${nf(100+p)} % des alten. Rechne neuer Wert : ${q}.`,ph:'in '+u};
+  T.tol=T.tol??Math.max(.011,Math.abs(T.sol)*.003);T.show={a:A,b:B,u,lab:['früher','jetzt'],what:subj.replace(/^Eine? /,'Der Wert: ')};AE.task=T;aPanel()}
+function aShowTask(){const s=AE.task.show;Object.assign(AE,{mode:'paar',a:s.a,b:s.b,u:s.u,lab:s.lab});aTools()}
+function aPanel(){const p=AP[AE.pi],T=AE.task;let w='';
+  if(AE.mode==='paar')w=`<div class="card"><h3>Werte</h3><div class="grid2"><span></span><b>${AE.lab[0]}</b><b>${AE.lab[1]}</b><span>in ${AE.u}</span><input class="inp" id="aA" type="number" step="any" value="${AE.a}" aria-label="${AE.lab[0]}"><input class="inp" id="aB" type="number" step="any" value="${AE.b}" aria-label="${AE.lab[1]}"></div>
+    <div class="kv" id="aK"></div><div class="formel" id="aF"></div><p class="deut" id="aD"></p></div>`;
+  else if(AE.mode==='vergleich')w=`<div class="card"><h3>Werte in ${AE.u}</h3><div class="grid2"><span></span><b>${AE.lab[0]}</b><b>${AE.lab[1]}</b>${AE.pairs.map((q,i)=>`<b>${q.n}</b><input class="inp" id="aP${i}a" type="number" step="any" value="${q.a}" aria-label="${q.n} ${AE.lab[0]}"><input class="inp" id="aP${i}b" type="number" step="any" value="${q.b}" aria-label="${q.n} ${AE.lab[1]}">`).join('')}</div>
+    <table class="tb" id="aTb"></table><p class="deut" id="aD"></p></div>`;
+  else w=`<div class="card"><h3>Schritte</h3><div class="grid2"><span>Startwert in ${AE.u}</span><input class="inp" id="aS" type="number" step="any" value="${AE.start}" aria-label="Startwert"><span></span></div>
+    ${AE.steps.map((s,i)=>range('aSt'+i,(i+1)+'. Schritt',-90,200,5,s)).join('')}<div class="seg"><button class="btn" id="aAdd2">Schritt dazu</button><button class="btn" id="aDel2">Schritt weg</button></div><div class="formel" id="aF"></div></div>`;
+  PN.innerHTML=infoCard(p)+w+tHTML('a',T,'Rechne mit absoluten und relativen Änderungen. Die Lösung wird danach als Säulen gezeigt.');
+  PN.oninput=e=>{const id=e.target.id,v=parseFloat(e.target.value);if(id.startsWith('aSt')){AE.steps[+id.slice(3)]=v;return}if(!(v>0))return;
+    if(id==='aA')AE.a=v;else if(id==='aB')AE.b=v;else if(id==='aS')AE.start=v;else{const m=id.match(/^aP(\d)([ab])$/);if(m)AE.pairs[+m[1]][m[2]]=v}};
+  PN.onchange=()=>{};
+  PN.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='aAdd2'&&AE.steps.length<6){AE.steps.push(10);aPanel()}else if(b.id==='aDel2'&&AE.steps.length>1){AE.steps.pop();aPanel()}};
+  tBind('a',T,aNewTask,()=>{if(!AE.task)return;tRes('a','','Lösung: '+AE.task.way);aShowTask()},()=>{if(tCheck('a',AE.task))aShowTask()})}
+function aUpd(){const u=AE.u;
+  if(AE.mode==='paar'){const a=AE.a,b=AE.b,d=b-a,r=d/a;for(const [id,v] of [['aA',a],['aB',b]]){const el=$('#'+id);if(el&&document.activeElement!==el&&parseFloat(el.value)!==v)el.value=v}
+    setHTML('aK',`<span>absolute Änderung</span><b class="${d>=0?'g':'r'}">${sg(d)} ${u}</b><span>relative Änderung</span><b class="${d>=0?'g':'r'}">${sg(r*100)} %</b>${lvlShow(2)?`<span>Änderungsfaktor</span><b>${F(b/a,4)}</b>`:''}`);
+    let h=`absolut: ${nf(b)} − ${nf(a)} = ${sg(d)} ${u}<br>relativ: (${nf(b)} − ${nf(a)}) : ${nf(a)} = ${F(r,4)} = ${sg(r*100)} %`;if(lvlShow(2))h+=`<br>Faktor: ${nf(b)} : ${nf(a)} = ${F(b/a,4)}`;if(lvlShow(3))h+=`<br>neuer Wert = alter Wert · (1 ${r>=0?'+':'−'} ${F(Math.abs(r),4)})`;setHTML('aF',h);
+    setTxt('aD',Math.abs(d)<1e-9?`${AE.what} ist gleich geblieben.`:`${AE.what} ist um ${nf(Math.abs(d))} ${u} bzw. um ${nf(Math.abs(r)*100)} % ${d>0?'gestiegen':'gesunken'}.`)}
+  else if(AE.mode==='vergleich'){const P=AE.pairs;P.forEach((q,i)=>{for(const k of ['a','b']){const el=$(`#aP${i}${k}`);if(el&&document.activeElement!==el&&parseFloat(el.value)!==q[k])el.value=q[k]}});
+    setHTML('aTb',`<tr><th></th><th>absolut</th><th>relativ</th></tr>`+P.map(q=>`<tr><td>${q.n}</td><td>${sg(q.b-q.a)} ${u}</td><td>${sg((q.b-q.a)/q.a*100)} %</td></tr>`).join(''));
+    const da=P.map(q=>q.b-q.a),dr=P.map(q=>(q.b-q.a)/q.a),ia=da[0]>da[1]?0:1,ir=dr[0]>dr[1]?0:1;
+    setTxt('aD',Math.abs(da[0]-da[1])<1e-9?`Absolut gleich (${sg(da[0])} ${u}), relativ stärker: ${P[ir].n}.`:ia===ir?`${P[ia].n} hat sich absolut und relativ stärker verändert.`:`Absolut: ${P[ia].n} stärker (${sg(da[ia])} ${u}). Relativ: ${P[ir].n} stärker (${sg(dr[ir]*100)} %).`)}
+  else{const el=$('#aS');if(el&&document.activeElement!==el&&parseFloat(el.value)!==AE.start)el.value=AE.start;AE.steps.forEach((s,i)=>{syncRange('aSt'+i,s);setOut('aSt'+i,(s>0?'+':'')+nf(s)+' %  (· '+F(1+s/100,2)+')')});
+    const fs=AE.steps.map(s=>1+s/100),tot=fs.reduce((a,b)=>a*b,1);setHTML('aF',`Faktoren: ${fs.map(f=>F(f,2)).join(' · ')} = ${F(tot,4)}<br>insgesamt: ${tot>=1?'+':''}${F((tot-1)*100,2)} %<br>Prozentsätze addiert: ${AE.steps.reduce((a,b)=>a+b,0)} % ${Math.abs(AE.steps.reduce((a,b)=>a+b,0)-(tot-1)*100)>.01?'<span class="r">≠</span>':'='} tatsächliche Änderung`)}}
+MODES.aenderung={enter(){if(!AE.init){AE.init=true;aLoad(0)}else{aTools();aPanel();renderLib('Versuche: Absolute und relative Änderung',AP,AE.pi,aLoad)}},panel:aPanel,
+  frame(){},draw:aDraw,upd:aUpd,down:aDown,move:aMove,up(){if(AE.drag){AE.drag=null;aPanel()}},key(){return false}};
+
+/* =====================================================================
+   STATION 2: MITTLERE ÄNDERUNGSRATE (DIFFERENZENQUOTIENT)
+   ===================================================================== */
+const MI={pi:0,init:false,ctx:'wander',a:1,b:3,tri:true,ext:true,play:false,u:1,draw:false,drag:null,paint:{},task:null};
+const MK=['wander','temp','auto','bev','pflanze','q','e','own'];
+const MP=[
+ {g:'Im Alltag',t:'Wanderung: steil oder flach?',d:'Höhenmeter pro Stunde',s:{ctx:'wander',a:1,b:3},
+  obs:'Ziehe A und B. In welchem Abschnitt geht es im Mittel am steilsten bergauf? Was bedeutet eine negative mittlere Änderungsrate?',
+  why:'Die mittlere Änderungsrate ist Δy : Δx = (f(b) − f(a)) : (b − a), der Differenzenquotient. Hier sagt sie, wie viele Höhenmeter pro Stunde im Mittel gewonnen werden. Im Graphen ist sie die Steigung der roten Geraden durch A und B, der Sekante. Eine negative Rate bedeutet: Es geht im Mittel bergab.'},
+ {g:'Im Alltag',t:'Temperatur: gleich warm wie vorher',d:'Mittlere Rate null',s:{ctx:'temp',a:6,b:12},
+  obs:'Finde zwei Uhrzeiten, zwischen denen die mittlere Änderungsrate 0 °C/h ist. Hat sich die Temperatur dazwischen trotzdem verändert?',
+  why:'Die mittlere Änderungsrate vergleicht nur Anfangs- und Endwert. Ist sie 0, war es am Ende gleich warm wie am Anfang, dazwischen kann es aber viel wärmer oder kälter gewesen sein. Was zwischen A und B passiert, „sieht“ der Differenzenquotient nicht.'},
+ {g:'Im Alltag',t:'Autofahrt: Durchschnittsgeschwindigkeit',d:'Das Ersatzauto fährt gleichmäßig',s:{ctx:'auto',a:0,b:60,play:true},
+  obs:'Tippe auf „Ersatzbewegung“. Der blaue Punkt ist das echte Auto, der rote Kreis fährt immer gleich schnell. Wann ist das echte Auto voraus, wann zurück? Wo kommen beide an?',
+  why:'Die Durchschnittsgeschwindigkeit ist die mittlere Änderungsrate des Weges: Δs : Δt. Wer die ganze Zeit genau so schnell fährt, kommt zur selben Zeit am selben Ort an wie das echte Auto. Die Sekante ist der Graph dieser gleichmäßigen Ersatzbewegung.'},
+ {g:'Im Alltag',t:'Bevölkerung: drei Änderungsmaße',d:'Absolut, relativ, pro Jahr',s:{ctx:'bev',a:1951,b:2025},
+  obs:'Vergleiche absolute Änderung, relative Änderung und mittlere Änderungsrate. In welchem Jahrzehnt ist Österreich am stärksten gewachsen?',
+  why:'Absolute Änderung: um wie viele Menschen (in Mio.). Relative Änderung: um wie viel Prozent, bezogen auf den Anfangswert. Mittlere Änderungsrate: um wie viele Menschen pro Jahr, also absolute Änderung : Zeitspanne. Die Werte sind gerundet (Statistik Austria).'},
+ {g:'Im Alltag',t:'Sonnenblume: Wachstum',d:'Wann wächst sie am schnellsten?',s:{ctx:'pflanze',a:20,b:30},
+  obs:'Verschiebe ein 10-Tage-Fenster (A und B im Abstand 10 Tage). In welchem Zeitraum wächst die Sonnenblume am schnellsten?',
+  why:'Am Anfang ist die Pflanze klein und wächst langsam, am Ende erreicht sie ihre volle Höhe. Dazwischen, um Tag 40, ist der Zuwachs pro Tag am größten. So ein S-förmiger Verlauf heißt logistisches Wachstum.'},
+ {g:'Selbst gestalten',t:'Eigene Kurve zeichnen',d:'Zeichnen, dann messen',s:{ctx:'own',a:0,b:10,draw:true},
+  obs:'Zeichne eine Kurve, bei der die mittlere Änderungsrate von x = 0 bis x = 10 genau 0 ist, die Werte dazwischen aber stark schwanken. Schalte dann „Kurve zeichnen“ aus und ziehe A und B.',
+  why:'Die mittlere Änderungsrate hängt nur von den Werten am Anfang und am Ende ab. Jede Kurve, die bei x = 10 wieder auf derselben Höhe wie bei x = 0 endet, hat die mittlere Änderungsrate 0, egal was dazwischen passiert.'}
+];
+function mPl(){return plot(CW<520?46:60,30,CW-18,CH-40,CX[MI.ctx].x0,CX[MI.ctx].x1,CX[MI.ctx].y0,CX[MI.ctx].y1)}
+function mLoad(i){MI.pi=i;const s=MP[i].s;Object.assign(MI,{draw:false,play:false,u:1,task:null},s);if(s.play)MI.u=0;mTools();mPanel();renderLib('Versuche: Mittlere Änderungsrate',MP,i,mLoad)}
+function mTools(){TL.innerHTML=`<button class="btn hot" id="mPlay">Ersatzbewegung</button>${CX[MI.ctx].own?`<button class="btn" id="mDraw" aria-pressed="${MI.draw}">Kurve zeichnen</button>`:''}<button class="btn" id="mNew2">Neue Aufgabe</button>`;
+  TL.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mPlay'){MI.u=0;MI.play=true}else if(b.id==='mDraw'){MI.draw=!MI.draw;mTools();mPanel()}else if(b.id==='mNew2')mNewTask()};
+  $('#status').textContent=MI.draw?'Zeichne mit gedrückter Maus oder dem Finger eine Kurve von links nach rechts.':'Ziehe die Punkte A und B entlang der Kurve. Die rote Sekante zeigt die mittlere Änderungsrate.'}
+function mDraw(){bg();const c=CX[MI.ctx],f=c.f,pl=mPl(),{X,Y}=pl;axesN(pl,c);curve(pl,f,cs('blue'),3.2);
+  const a=MI.a,b=MI.b,fa=f(a),fb=f(b),T=MI.task,hide=T&&!T.done&&T.ty==='rechnen';
+  if(MI.draw){txt('Zeichenmodus: Kurve mit gedrückter Maus nachziehen',pl.x0+10,pl.y0+30,cs('vio'),'left',14,true);return}
+  if(Math.abs(b-a)>1e-9){const m=(fb-fa)/(b-a);if(MI.ext)curve(pl,x=>fa+m*(x-a),cs('red',.35),1.6);clip(pl,()=>line(X(a),Y(fa),X(b),Y(fb),cs('red'),3.2))}
+  for(const [x,y] of [[a,fa],[b,fb]]){line(X(x),Y(y),X(x),pl.y1,cs('mut',.6),1,[3,4]);line(X(x),Y(y),pl.x0,Y(y),cs('mut',.6),1,[3,4])}
+  if(MI.tri&&Math.abs(b-a)>1e-9&&!hide){line(X(a),Y(fa),X(b),Y(fa),cs('amb'),2.6);line(X(b),Y(fa),X(b),Y(fb),cs('amb'),2.6);
+    txt('Δx = '+fdx(c,b-a),(X(a)+X(b))/2,Y(fa)+(fb>=fa?18:-9),cs('amb'),'center',13,true);txt('Δy = '+F(fb-fa,c.yd)+(c.yu?' '+c.yu:''),X(b)+(b>=a?8:-8),(Y(fa)+Y(fb))/2+4,cs('amb'),b>=a?'left':'right',13,true)}
+  if(MI.play||MI.u<1){const x=a+(b-a)*MI.u;dot(X(x),Y(f(x)),9,cs('blue'),true);ringDot(X(x),Y(fa+(fb-fa)*MI.u),8,cs('red'));
+    if(MI.ctx==='auto'){txt('echt',X(x)+12,Y(f(x))+4,cs('blue'),'left',12,true);txt('gleichmäßig',X(x)-12,Y(fa+(fb-fa)*MI.u)+4,cs('red'),'right',12,true)}}
+  dot(X(a),Y(fa),8,cs('ink'),true);dot(X(b),Y(fb),8,cs('ink'),true);txt('A',X(a)-10,Y(fa)-10,cs('ink'),'right',15,true);txt('B',X(b)+10,Y(fb)-10,cs('ink'),'left',15,true);
+  if(Math.abs(b-a)>1e-9&&!hide)txt('mittlere Änderungsrate = '+fr(c,(fb-fa)/(b-a)),pl.x0+10,pl.y0+30,cs('red'),'left',15,true)}
+function mDown(x,y){const c=CX[MI.ctx],pl=mPl();if(MI.draw&&c.own){MI.paint={};ownPaint(x,y,pl,MI.paint);return}
+  const da=Math.hypot(pl.X(MI.a)-x,pl.Y(c.f(MI.a))-y),db=Math.hypot(pl.X(MI.b)-x,pl.Y(c.f(MI.b))-y);MI.drag=da<db?'a':'b';MI.play=false;MI.u=1;mMove(x,y)}
+function mMove(x,y){const c=CX[MI.ctx],pl=mPl();if(MI.draw&&c.own){if(MI.paint.last!=null)ownPaint(x,y,pl,MI.paint);return}if(!MI.drag)return;MI[MI.drag]=snapTo(c,pl.ix(x))}
+function mNewTask(){const c=CX[MI.ctx],f=c.f,types=lvlShow(2)?['rechnen','einstellen','groesste']:['rechnen','einstellen'],ty=pick(types),span=c.x1-c.x0,sn=c.snap*Math.max(1,Math.round(span/c.snap/12)),rnd=()=>c.x0+Math.round(Math.random()*span/sn)*sn;
+  MI.draw=false;MI.play=false;MI.u=1;const S=(c.y1-c.y0)/span;let a,b,tr=0;do{a=rnd();b=rnd();tr++}while((Math.abs(b-a)<span*.15||Math.abs(f(b)-f(a))/Math.abs(b-a)<S*.12)&&tr<60);if(a>b)[a,b]=[b,a];let T;
+  if(ty==='rechnen'){MI.a=a;MI.b=b;const fa=+f(a).toFixed(c.yd),fb=+f(b).toFixed(c.yd),sol=(fb-fa)/(b-a);
+    T={ty,sol,tol:Math.max(Math.abs(sol)*.02,1.01*10**-c.rd),ph:c.ru||'Ergebnis',text:`${c.at} ${fx(c,a)} beträgt ${c.val} ${fy(c,fa)}, ${c.at[0].toLowerCase()+c.at.slice(1)} ${fx(c,b)} ${fy(c,fb)}. Berechne die mittlere Änderungsrate${c.ru?' in '+c.ru:''}.`,
+      way:`(${F(fb,c.yd)} − ${F(fa,c.yd)}) : (${xn(c,b)} − ${xn(c,a)}) = ${fr(c,sol)}`,hint:'Differenz der Werte durch Differenz der Zeitpunkte: Δy : Δx.',ia:a,ib:b}}
+  else if(ty==='einstellen'){const R=+((f(b)-f(a))/(b-a)).toFixed(c.rd);T={ty,sol:null,R,tol:Math.max(Math.abs(R)*.06,(c.y1-c.y0)/(c.x1-c.x0)*.03,1.01*10**-c.rd),ia:a,ib:b,text:`Ziehe A und B so, dass die mittlere Änderungsrate ungefähr ${fr(c,R)} beträgt.`,way:`zum Beispiel A bei ${fx(c,a)} und B bei ${fx(c,b)}`}}
+  else{const L=Math.max(c.snap,Math.round(span/6/c.snap)*c.snap);let best=-1e18,bx=c.x0;for(let x=c.x0;x+L<=c.x1+1e-9;x+=c.snap){const r=(f(x+L)-f(x))/L;if(r>best){best=r;bx=x}}
+    T={ty,sol:null,btn:true,L,best,ia:bx,ib:bx+L,text:`Finde den Abschnitt der Länge ${fdx(c,L)} mit der größten mittleren Änderungsrate. Stelle A und B ein und tippe auf „Prüfen“.`,way:`von ${fx(c,bx)} bis ${fx(c,bx+L)}: ${fr(c,best)}`}}
+  MI.task=T;mTools();mPanel()}
+function mCheckBest(){const T=MI.task,c=CX[MI.ctx];if(!T)return;const L=Math.abs(MI.b-MI.a);if(Math.abs(L-T.L)>c.snap/2){tRes('m','no',`Der Abschnitt muss genau ${fdx(c,T.L)} lang sein (jetzt ${fdx(c,L)}).`);return}
+  const r=(c.f(Math.max(MI.a,MI.b))-c.f(Math.min(MI.a,MI.b)))/L;if(r>=T.best-Math.max(Math.abs(T.best)*.03,10**-c.rd)){T.done=true;tRes('m','ok','Richtig! Größte mittlere Änderungsrate '+T.way)}else tRes('m','no',`Deine Rate: ${fr(c,r)}. Es gibt einen Abschnitt mit mehr. Wo ist die Kurve am steilsten?`)}
+function mPanel(){const p=MP[MI.pi],c=CX[MI.ctx],T=MI.task;
+  PN.innerHTML=infoCard(p)+`<div class="card"><h3>Kurve</h3>${ctxSel('mCx',MK,MI.ctx)}${c.note?`<p class="small">${c.note}</p>`:''}
+    ${range('mA','Punkt A',c.xmin??c.x0,c.x1,c.snap,MI.a)}${range('mB','Punkt B',c.xmin??c.x0,c.x1,c.snap,MI.b)}
+    <div class="chk">${chk('mTri','Steigungsdreieck',MI.tri)}${chk('mExt','Sekante verlängern',MI.ext)}${c.own?chk('mDr','Kurve zeichnen',MI.draw):''}</div></div>
+   <div class="card"><h3>Mittlere Änderungsrate</h3><div class="big r" id="mR"></div><div class="small" id="mAlt"></div><div class="kv" id="mK"></div><div class="formel" id="mF"></div><p class="deut" id="mD"></p></div>`+tHTML('m',T,'Rechne einen Differenzenquotienten aus oder stelle A und B passend ein.');
+  PN.oninput=e=>{const id=e.target.id;if(id==='mA'||id==='mB'){MI[id==='mA'?'a':'b']=+e.target.value;MI.play=false;MI.u=1}};
+  PN.onchange=e=>{const id=e.target.id;if(id==='mCx'){MI.ctx=e.target.value;const k=CX[MI.ctx];MI.a=snapTo(k,k.x0+(k.x1-k.x0)*.2);MI.b=snapTo(k,k.x0+(k.x1-k.x0)*.55);MI.task=null;MI.draw=false;mTools();mPanel()}
+    else if(id==='mTri')MI.tri=e.target.checked;else if(id==='mExt')MI.ext=e.target.checked;else if(id==='mDr'){MI.draw=e.target.checked;mTools()}};
+  PN.onclick=()=>{};
+  tBind('m',T,mNewTask,()=>{const T=MI.task;if(!T)return;MI.a=T.ia;MI.b=T.ib;T.done=true;tRes('m','','Lösung: '+T.way)},T&&T.ty==='groesste'?mCheckBest:null)}
+function mUpd(){const c=CX[MI.ctx],f=c.f,a=MI.a,b=MI.b,fa=f(a),fb=f(b),dx=b-a,dy=fb-fa,r=dx?dy/dx:NaN,T=MI.task,hide=T&&!T.done&&T.ty==='rechnen';
+  syncRange('mA',a);syncRange('mB',b);setOut('mA',fx(c,a));setOut('mB',fx(c,b));
+  setTxt('mR',hide?'?':Math.abs(dx)<1e-9?'–':fr(c,r));setTxt('mAlt',!hide&&c.alt&&dx?'= '+c.alt(r):'');
+  const rel=Math.abs(fa)>1e-9&&fa>0?sg(dy/fa*100)+' %':'–';
+  setHTML('mK',`<span>A: ${fx(c,a)}</span><b>${fy(c,fa)}</b><span>B: ${fx(c,b)}</span><b>${fy(c,fb)}</b><span>Δx = b − a</span><b>${fdx(c,dx)}</b><span>absolute Änderung Δy</span><b>${hide?'?':(dy>0?'+':'')+F(dy,c.yd)+(c.yu?' '+c.yu:'')}</b>${c.fn?'':`<span>relative Änderung</span><b>${hide?'?':rel}</b>`}`);
+  let h=hide?'mittlere Änderungsrate = Δy : Δx = (f(b) − f(a)) : (b − a)':`Δy : Δx = (${F(fb,c.yd)} − ${F(fa,c.yd)}) : (${xn(c,b)} − ${xn(c,a)})<br>= ${F(dy,c.yd)} : ${F(dx,c.xd)} = <b>${fr(c,r)}</b>`;
+  if(lvlShow(2)&&!hide)h+='<br>Das ist die Steigung der Sekante durch A und B (Differenzenquotient).';setHTML('mF',h);
+  setTxt('mD',hide||Math.abs(dx)<1e-9?'':deut(c,Math.min(a,b),Math.max(a,b),r));
+  if(T&&T.ty==='einstellen'&&!T.done&&Math.abs(dx)>=c.snap-1e-9&&Math.abs(r-T.R)<=T.tol&&!MI.drag){T.done=true;tRes('m','ok',`Geschafft! Zwischen ${fx(c,Math.min(a,b))} und ${fx(c,Math.max(a,b))} beträgt die mittlere Änderungsrate ${fr(c,r)}.`)}}
+MODES.mittel={enter(){if(!MI.init){MI.init=true;mLoad(0)}else{mTools();mPanel();renderLib('Versuche: Mittlere Änderungsrate',MP,MI.pi,mLoad)}},panel:mPanel,
+  frame(dt){if(MI.play){MI.u=Math.min(1,MI.u+dt/4);if(MI.u>=1)MI.play=false}},draw:mDraw,upd:mUpd,down:mDown,move:mMove,up(){MI.drag=null;MI.paint={}},key(){return false}};
+
+/* =====================================================================
+   STATION 3: SELBST FAHREN (Tacho, Radar, Section Control)
+   ===================================================================== */
+const RD={pi:0,init:false,mode:'frei',L:600,T:40,t:0,s:0,v:0,run:false,done:false,fresh:true,gas:false,brk:false,rec:[[0,0,0]],ta:5,tb:15,tm:'b',res:'',drag:null,tgt:null};
+const RP=[
+ {g:'Fahren',t:'Freie Fahrt',d:'Gas geben, bremsen, auswerten',s:{mode:'frei'},
+  obs:'Halte „Gas“ gedrückt (oder Pfeiltaste ↑), bremse mit „Bremse“ (↓). Wie sieht das Weg-Zeit-Diagramm aus, wenn du schnell fährst, langsam fährst oder stehst?',
+  why:'Im Weg-Zeit-Diagramm ist die Steigung die Geschwindigkeit: steil heißt schnell, flach heißt langsam, waagrecht heißt Stillstand. Der Tacho zeigt die momentane Geschwindigkeit, die rote Sekante zwischen zwei Zeitpunkten zeigt die mittlere Geschwindigkeit.'},
+ {g:'Messen',t:'Section Control',d:'Gemessen wird der Durchschnitt',s:{mode:'section'},
+  obs:'Zwischen 150 m und 450 m misst eine Section Control. Erlaubt sind 60 km/h. Darfst du zwischendurch schneller fahren und trotzdem nicht bestraft werden?',
+  why:'Die Section Control (Abschnittskontrolle, z. B. im Kaisermühlentunnel in Wien) misst die Zeit für eine bekannte Strecke und berechnet die Durchschnittsgeschwindigkeit Δs : Δt, also eine mittlere Änderungsrate. Wer zwischendurch zu schnell fährt und dafür später langsamer, kann im Durchschnitt unter 60 km/h bleiben.'},
+ {g:'Messen',t:'Radar oder Section Control?',d:'Momentan und im Mittel',s:{mode:'radar'},
+  obs:'Bei 300 m steht ein Radar, außerdem misst eine Section Control. Erlaubt sind jeweils 50 km/h. Schaffst du es, dass dich nur eines der beiden Geräte erwischt?',
+  why:'Das Radar misst die Geschwindigkeit in einem Moment: die momentane Änderungsrate des Weges (Steigung der Tangente). Die Section Control misst den Durchschnitt über 300 m: die mittlere Änderungsrate (Steigung der Sekante). Wer vor dem Radar bremst und danach Gas gibt, kann beim Radar unter 50 km/h liegen und im Abschnitt trotzdem zu schnell sein.'},
+ {g:'Spiele',t:'Graph nachfahren',d:'Bleib auf der violetten Kurve',s:{mode:'nach'},
+  obs:'Fahre so, dass dein Weg-Zeit-Diagramm möglichst genau auf der violetten Vorgabe liegt. Wo musst du schnell fahren, wo langsam?',
+  why:'Wo die Vorgabe steil ist, muss die Geschwindigkeit groß sein, wo sie flach ist, klein. Die Steigung des Graphen ist die Geschwindigkeit. Wer den Graphen „lesen“ kann, weiß in jedem Moment, wie stark Gas gegeben werden muss.'},
+ {g:'Spiele',t:'Pünktlich ankommen',d:'600 m in genau 30 s',s:{mode:'ziel'},
+  obs:'Erreiche das Ziel bei 600 m nach genau 30 Sekunden. Wie schnell musst du im Durchschnitt fahren?',
+  why:'Die nötige Durchschnittsgeschwindigkeit ist 600 m : 30 s = 20 m/s = 72 km/h. Weil du beim Start erst beschleunigen musst, musst du zwischendurch schneller als 72 km/h fahren. Im Weg-Zeit-Diagramm muss dein Graph durch den Zielpunkt gehen, die Sekante vom Start zum Ziel hat die Steigung 20 m/s.'}
+];
+const VP=[[0,0],[6,15],[14,15],[18,5],[24,5],[30,20],[40,20]];
+function vTgt(t){for(let i=0;i<VP.length-1;i++)if(t<=VP[i+1][0]){const [t0,v0]=VP[i],[t1,v1]=VP[i+1];return v0+(v1-v0)*(t-t0)/(t1-t0)}return VP[VP.length-1][1]}
+function mkTgt(){const r=[[0,0]];let s=0;for(let t=.1;t<=40.001;t+=.1){s+=(vTgt(t-.05))*.1;r.push([t,s])}return r}
+RD.tgt=mkTgt();
+function sTgt(t){const i=clamp(Math.round(t*10),0,RD.tgt.length-1);return RD.tgt[i][1]}
+function rLoad(i){RD.pi=i;Object.assign(RD,RP[i].s);rReset();rTools();rPanel();renderLib('Versuche: Selbst fahren',RP,i,rLoad)}
+function rReset(){Object.assign(RD,{t:0,s:0,v:0,run:false,done:false,fresh:true,gas:false,brk:false,rec:[[0,0,0]],res:'',ta:5,tb:15})}
+function rStart(){rReset();RD.run=true;RD.fresh=false;rPanel();rTools()}
+function rTools(){TL.innerHTML=`<button class="btn go" id="rGo">${RD.run?'Neu starten':RD.done?'Noch einmal':'Start'}</button><button class="btn hold" id="rGas" style="border-color:var(--ok)">▲ Gas</button><button class="btn hold" id="rBrk" style="border-color:var(--red)">▼ Bremse</button>`;
+  $('#rGo').onclick=rStart;
+  for(const [id,k] of [['rGas','gas'],['rBrk','brk']]){const b=$('#'+id),on=e=>{e.preventDefault();if(RD.fresh&&!RD.run)rStart();RD[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}},off=()=>{RD[k]=false;b.classList.remove('on')};
+    b.onpointerdown=on;b.onpointerup=off;b.onpointercancel=off;b.onlostpointercapture=off;b.oncontextmenu=e=>e.preventDefault()}
+  $('#status').textContent='Gas: Knopf gedrückt halten oder Pfeiltaste ↑. Bremse: Knopf oder ↓. Nach der Fahrt kannst du A und B im Diagramm ziehen.'}
+function recAt(t){const R=RD.rec;if(t<=R[0][0])return R[0];if(t>=R[R.length-1][0])return R[R.length-1];let lo=0,hi=R.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(R[m][0]<=t)lo=m;else hi=m}const p=R[lo],q=R[hi],u=(t-p[0])/(q[0]-p[0]||1);return [t,p[1]+(q[1]-p[1])*u,p[2]+(q[2]-p[2])*u]}
+function cross(S){const R=RD.rec;for(let i=1;i<R.length;i++)if(R[i][1]>=S){const p=R[i-1],q=R[i],u=(S-p[1])/(q[1]-p[1]||1);return [p[0]+(q[0]-p[0])*u,p[2]+(q[2]-p[2])*u]}return null}
+const kmh=v=>F(v*3.6,0)+' km/h';
+function rEval(){const m=RD.mode,R=RD.rec,tE=R[R.length-1][0],sE=R[R.length-1][1],vmax=Math.max(...R.map(r=>r[2]));let t='';
+  if(m==='frei')t=`Gefahren: ${F(sE,0)} m in ${F(tE,1)} s. Durchschnitt: ${F(sE/tE,1)} m/s = ${kmh(sE/tE)}. Höchste Geschwindigkeit: ${kmh(vmax)}.`;
+  if(m==='section'||m==='radar'){const lim=m==='section'?60:50,a=cross(150),b=cross(450);
+    if(m==='radar'){const r=cross(300);t+=r?`Radar bei 300 m: ${kmh(r[1])} – ${r[1]*3.6>lim+.5?'geblitzt!':'erlaubt.'} `:'Radar nicht erreicht. '}
+    if(a&&b){const va=300/(b[0]-a[0]),seg=R.filter(r=>r[0]>=a[0]&&r[0]<=b[0]),vm=Math.max(...seg.map(r=>r[2]));
+      t+=`Section Control: 300 m in ${F(b[0]-a[0],1)} s → Durchschnitt ${kmh(va)} – ${va*3.6>lim+.5?'zu schnell, Strafe!':'erlaubt.'}`;if(vm*3.6>lim+.5&&va*3.6<=lim+.5)t+=` Und das, obwohl du zwischendurch ${kmh(vm)} schnell warst!`}
+    else t+='Der Abschnitt der Section Control wurde nicht ganz durchfahren.'}
+  if(m==='nach'){let e=0;for(const r of R)e+=Math.abs(r[1]-sTgt(r[0]));e/=R.length;t=`Im Mittel ${F(e,0)} m neben der Vorgabe. ${e<8?'Ausgezeichnet!':e<20?'Gut gefahren!':e<45?'Schon nicht schlecht.':'Probier es noch einmal.'}`}
+  if(m==='ziel'){const z=cross(600);if(z){const d=z[0]-30;t=`Ziel nach ${F(z[0],1)} s erreicht (${Math.abs(d)<.25?'perfekt!':F(Math.abs(d),1)+' s zu '+(d>0?'spät':'früh')}). Dein Durchschnitt: 600 m : ${F(z[0],1)} s = ${F(600/z[0],1)} m/s = ${kmh(600/z[0])}. Nötig: 20 m/s = 72 km/h.`}else t=`Ziel nicht erreicht: nur ${F(sE,0)} m in 40 s. Nötig sind im Durchschnitt 20 m/s = 72 km/h.`}
+  RD.res=t;RD.ta=Math.min(5,tE/3);RD.tb=Math.min(15,tE)}
+function rFrame(dt){if(!RD.run)return;const st=1/120;let n=Math.ceil(dt/st);while(n--){const a=RD.gas?3:RD.brk?-8:-.35;RD.v=clamp(RD.v+a*st,0,36);RD.s+=RD.v*st;RD.t+=st;
+  const R=RD.rec;if(RD.t-R[R.length-1][0]>=.1-1e-9)R.push([RD.t,RD.s,RD.v]);
+  if(RD.t>=RD.T||RD.s>=RD.L){R.push([RD.t,RD.s,RD.v]);RD.run=false;RD.done=true;RD.gas=RD.brk=false;rEval();rTools();rPanel();break}}}
+function rGeo(){const H1=clamp(CH*.33,120,200),pl=plot(CW<520?46:58,H1+34,CW-18,CH-34,0,RD.T,0,RD.L);return {H1,pl,xr:s=>30+s/RD.L*(CW-60)}}
+function rDraw(){bg();const {H1,pl,xr}=rGeo(),{X,Y}=pl,m=RD.mode,ry=H1*.7;
+  ctx.fillStyle=cs('pan');ctx.fillRect(0,0,CW,H1);ctx.fillStyle=cs('mut',.35);ctx.fillRect(14,ry-20,CW-28,40);line(14,ry,CW-14,ry,cs('fld'),2,[14,12]);
+  line(xr(0),ry-24,xr(0),ry+24,cs('ink'),3);txt('Start',xr(0),ry+38,cs('ink'),'center',12,true);
+  for(let k=0;k<6;k++){ctx.fillStyle=k%2?cs('ink'):cs('fld');ctx.fillRect(xr(RD.L)-3,ry-20+k*6.67,6,6.67)}txt('600 m',xr(RD.L),ry+38,cs('ink'),'center',12,true);
+  const gant=(s,l)=>{line(xr(s),ry-30,xr(s),ry+22,cs('amb'),3);line(xr(s)-10,ry-30,xr(s)+10,ry-30,cs('amb'),5);txt(l,xr(s),ry-38,cs('amb'),'center',12,true)};
+  if(m==='section'||m==='radar'){gant(150,'Section Control');gant(450,'Ende');txt('Limit '+(m==='section'?60:50)+' km/h im Schnitt',xr(300),ry+38,cs('amb'),'center',12,true)}
+  if(m==='radar'){ctx.fillStyle=cs('vio');ctx.fillRect(xr(300)-8,ry-44,16,18);dot(xr(300)-1,ry-35,4,cs('fld'));txt('Radar 50',xr(300),ry-50,cs('vio'),'center',12,true)}
+  if(m==='ziel')txt('Ziel nach 30 s',xr(RD.L),ry-30,cs('ink'),'right',12,true);
+  const cx=xr(RD.s);ctx.fillStyle=cs('red');ctx.beginPath();ctx.roundRect?ctx.roundRect(cx-26,ry-14,30,13,4):ctx.rect(cx-26,ry-14,30,13);ctx.fill();ctx.fillRect(cx-19,ry-21,15,8);dot(cx-19,ry-1,4.5,cs('ink'));dot(cx-3,ry-1,4.5,cs('ink'));
+  // Tacho
+  const showV=RD.run||RD.fresh?RD.v:recAt(RD.tm==='a'?RD.ta:RD.tb)[2],r=clamp(Math.min(H1*.26,CW*.1),26,44),tx=CW-r-16,ty=r+10;
+  ctx.beginPath();ctx.arc(tx,ty,r,0,TAU);ctx.fillStyle=cs('fld');ctx.fill();ctx.strokeStyle=cs('ink');ctx.lineWidth=2;ctx.stroke();
+  const ang=k=>PI*.75+k/140*PI*1.5;for(let k=0;k<=140;k+=20){const a=ang(k);line(tx+Math.cos(a)*r*.78,ty+Math.sin(a)*r*.78,tx+Math.cos(a)*r*.95,ty+Math.sin(a)*r*.95,cs('ink'),k%40?1:2)}
+  const an=ang(clamp(showV*3.6,0,140));line(tx,ty,tx+Math.cos(an)*r*.8,ty+Math.sin(an)*r*.8,cs('red'),3);dot(tx,ty,3.5,cs('ink'));
+  txt(F(showV*3.6,0),tx,ty+r*.55,cs('ink'),'center',14,true);txt('km/h',tx,ty+r+13,cs('mut'),'center',11);
+  txt('t = '+F(RD.run||RD.fresh?RD.t:RD.rec[RD.rec.length-1][0],1)+' s',16,24,cs('ink'),'left',16,true);txt('s = '+F(RD.s,0)+' m',16,44,cs('ink'),'left',16,true);
+  if(!RD.run&&!RD.fresh)txt('Tacho bei '+(RD.tm==='a'?'A':'B'),tx-r-8,ty+4,cs('mut'),'right',12,true);
+  // Diagramm
+  axesN(pl,{xl:'Zeit t in s',yl:'Weg s in m'});
+  if(m==='section'||m==='radar')for(const s of [150,450])line(pl.x0,Y(s),pl.x1,Y(s),cs('amb',.7),1.3,[6,4]);
+  if(m==='radar')line(pl.x0,Y(300),pl.x1,Y(300),cs('vio',.6),1.3,[6,4]);
+  if(m==='nach')curve(pl,sTgt,cs('vio',.7),5,0,RD.T,[9,6]);
+  if(m==='ziel'){dot(X(30),Y(600),7,cs('ink'));txt('Ziel',X(30)+9,Y(600)+14,cs('ink'),'left',13,true);if(RD.done&&lvlShow(1))line(X(0),Y(0),X(30),Y(600),cs('mut'),1.4,[5,5])}
+  const R=RD.rec;ctx.save();ctx.beginPath();ctx.rect(pl.x0,pl.y0,pl.x1-pl.x0,pl.y1-pl.y0);ctx.clip();ctx.strokeStyle=cs('blue');ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();R.forEach((r,i)=>i?ctx.lineTo(X(r[0]),Y(r[1])):ctx.moveTo(X(r[0]),Y(r[1])));ctx.stroke();ctx.restore();
+  if(RD.run)dot(X(RD.t),Y(RD.s),6,cs('blue'),true);
+  if(RD.done){const tE=R[R.length-1][0];
+    if(m==='section'||m==='radar'){const a=cross(150),b=cross(450);if(a&&b){line(X(a[0]),Y(150),X(b[0]),Y(450),cs('amb'),2.6);txt('Section Control: '+kmh(300/(b[0]-a[0])),X(b[0])+8,Y(450)+4,cs('amb'),'left',12,true)}}
+    if(m==='radar'){const c=cross(300);if(c){const k=c[1],dt=Math.min(6,RD.T*.15);clip(pl,()=>line(X(c[0]-dt),Y(300-k*dt),X(c[0]+dt),Y(300+k*dt),cs('vio'),2.6));dot(X(c[0]),Y(300),5,cs('vio'));txt('Radar: '+kmh(k),X(c[0])-8,Y(300)-8,cs('vio'),'right',12,true)}}
+    const A=recAt(RD.ta),B=recAt(RD.tb);if(Math.abs(B[0]-A[0])>.05){clip(pl,()=>{line(X(A[0]),Y(A[1]),X(B[0]),Y(B[1]),cs('red'),3);line(X(A[0]),Y(A[1]),X(B[0]),Y(A[1]),cs('amb'),2);line(X(B[0]),Y(A[1]),X(B[0]),Y(B[1]),cs('amb'),2)})}
+    dot(X(A[0]),Y(A[1]),7,cs('ink'),true);dot(X(B[0]),Y(B[1]),7,cs('ink'),true);txt('A',X(A[0])-9,Y(A[1])-8,cs('ink'),'right',14,true);txt('B',X(B[0])+9,Y(B[1])-8,cs('ink'),'left',14,true);
+    if(tE<RD.T-.05)line(X(tE),pl.y0,X(tE),pl.y1,cs('mut',.4),1,[3,4])}}
+function rDown(x,y){if(!RD.done)return;const {pl}=rGeo(),A=recAt(RD.ta),B=recAt(RD.tb),da=Math.hypot(pl.X(A[0])-x,pl.Y(A[1])-y),db=Math.hypot(pl.X(B[0])-x,pl.Y(B[1])-y);if(y<pl.y0-20)return;RD.drag=da<db?'a':'b';RD.tm=RD.drag;rMove(x,y)}
+function rMove(x,y){if(!RD.drag)return;const {pl}=rGeo(),tE=RD.rec[RD.rec.length-1][0];RD['t'+RD.drag]=clamp(Math.round(pl.ix(x)*10)/10,0,tE)}
+function rPanel(){const p=RP[RD.pi],R=RD.rec,has=RD.done;
+  PN.innerHTML=infoCard(p)+`<div class="card"><h3>Fahrt</h3><div class="big" id="rV"></div><div class="kv" id="rK"></div>${lvlShow(2)?'<p class="small">1 m/s = 3,6 km/h, weil 1 m/s = 3600 m pro Stunde = 3,6 km/h.</p>':''}</div>
+   ${has?`<div class="card"><h3>Auswertung</h3>${range('rA','Zeitpunkt A',0,R[R.length-1][0],.1,RD.ta)}${range('rB','Zeitpunkt B',0,R[R.length-1][0],.1,RD.tb)}<div class="kv" id="rAK"></div><div class="formel" id="rF"></div></div>
+   <div class="card"><h3>Ergebnis</h3><p class="res" id="rRes"></p></div>`:`<div class="card"><h3>So geht’s</h3><p>Tippe auf „Start“ oder halte gleich „Gas“ gedrückt. Die Fahrt endet nach ${RD.T} s oder am Ziel. Danach wertest du sie aus.</p></div>`}`;
+  PN.oninput=e=>{const id=e.target.id;if(id==='rA'||id==='rB'){const k=id==='rA'?'a':'b';RD['t'+k]=+e.target.value;RD.tm=k}};PN.onchange=()=>{};PN.onclick=()=>{}}
+function rUpd(){const live=RD.run||RD.fresh;const v=live?RD.v:recAt(RD.tm==='a'?RD.ta:RD.tb)[2];setTxt('rV',kmh(v));
+  setHTML('rK',`<span>${live?'Geschwindigkeit':'Tacho bei '+(RD.tm==='a'?'A':'B')}</span><b>${F(v,1)} m/s</b><span>Zeit</span><b>${F(live?RD.t:RD.rec[RD.rec.length-1][0],1)} s</b><span>Weg</span><b>${F(RD.s,0)} m</b>`);
+  if(RD.done){const A=recAt(RD.ta),B=recAt(RD.tb),ds=B[1]-A[1],dt=B[0]-A[0];syncRange('rA',RD.ta);syncRange('rB',RD.tb);setOut('rA',F(RD.ta,1)+' s');setOut('rB',F(RD.tb,1)+' s');
+    setHTML('rAK',`<span>s(A)</span><b>${F(A[1],0)} m</b><span>s(B)</span><b>${F(B[1],0)} m</b><span>Δs</span><b>${F(ds,0)} m</b><span>Δt</span><b>${F(dt,1)} s</b><span class="r">mittlere Geschwindigkeit</span><b class="r">${Math.abs(dt)>.05?F(ds/dt,1)+' m/s = '+kmh(ds/dt):'–'}</b><span class="v">Tacho bei A / bei B</span><b class="v">${kmh(A[2])} / ${kmh(B[2])}</b>`);
+    setHTML('rF',Math.abs(dt)>.05?`v̄ = Δs : Δt = ${F(ds,0)} m : ${F(dt,1)} s = ${F(ds/dt,1)} m/s${lvlShow(2)?`<br>= ${F(ds/dt,1)} · 3,6 km/h = ${kmh(ds/dt)}`:''}<br>Der Tacho zeigt dagegen die momentane Geschwindigkeit.`:'Ziehe A und B auseinander.');setTxt('rRes',RD.res)}}
+MODES.fahren={enter(){if(!RD.init){RD.init=true;rLoad(0)}else{rTools();rPanel();renderLib('Versuche: Selbst fahren',RP,RD.pi,rLoad)}},panel:rPanel,
+  frame:rFrame,draw:rDraw,upd:rUpd,down:rDown,move:rMove,up(){RD.drag=null},
+  key(k,sh,down){if(k==='ArrowUp'||k==='ArrowDown'){const f=k==='ArrowUp'?'gas':'brk';if(down&&RD.fresh&&!RD.run)rStart();RD[f]=down&&RD.run;const b=$(k==='ArrowUp'?'#rGas':'#rBrk');if(b)b.classList.toggle('on',RD[f]);return true}return false}};
+
+/* =====================================================================
+   STATION 4: MOMENTANE ÄNDERUNGSRATE (DIFFERENZIALQUOTIENT)
+   ===================================================================== */
+const TM={pi:0,init:false,ctx:'q',x0:1,h:1.5,tan:false,lupe:false,zoom:10,anim:false,guess:null,drag:null};
+const TK=['q','c','w','e','s','pflanze','temp','auto','wander','own'];
+const TP=[
+ {g:'Grundidee',t:'Von der Sekante zur Tangente',d:'Q rückt immer näher an P',s:{ctx:'q',x0:1,h:1.5},
+  obs:'Tippe auf „h → 0“. Was passiert mit der roten Sekante und mit dem Differenzenquotienten in der Tabelle? Gegen welche Zahl gehen die Werte?',
+  why:'Je kleiner h wird, desto näher rückt Q an P. Die Sekante dreht sich und nähert sich der Tangente in P. Der Differenzenquotient (f(x₀ + h) − f(x₀)) : h nähert sich dabei einer festen Zahl: dem Differenzialquotienten f′(x₀), der momentanen Änderungsrate. Bei f(x) = x² und x₀ = 1 ist das 2.'},
+ {g:'Grundidee',t:'Die Lupe: Kurven werden gerade',d:'Hineinzoomen, bis die Kurve gerade ist',s:{ctx:'c',x0:-.5,h:.8,lupe:true,zoom:4,tan:true},
+  obs:'Vergrößere die Lupe immer weiter. Wie sieht die Kurve in der Lupe aus? Was haben Kurve und Tangente bei starker Vergrößerung gemeinsam?',
+  why:'Glatte Kurven sehen bei starker Vergrößerung aus wie eine Gerade. Diese Gerade ist die Tangente. Ihre Steigung ist die momentane Änderungsrate. Deshalb kann man die Steigung einer Kurve „in einem Punkt“ angeben, obwohl man zum Messen eigentlich zwei Punkte braucht.'},
+ {g:'Im Alltag',t:'Momentane Geschwindigkeit',d:'Was zeigt der Tacho?',s:{ctx:'auto',x0:35,h:15},
+  obs:'Lass h gegen 0 gehen. Was zeigt die Durchschnittsgeschwindigkeit bei kleinem h? Vergleiche mit der Station „Selbst fahren“.',
+  why:'Die mittlere Geschwindigkeit über eine lange Zeit ist ein Durchschnitt. Je kürzer das Zeitintervall, desto genauer beschreibt sie, wie schnell das Auto gerade ist. Im Grenzfall h → 0 erhält man die momentane Geschwindigkeit, die der Tacho anzeigt: v(t) = s′(t).'},
+ {g:'Im Alltag',t:'Wachstumsgeschwindigkeit',d:'Wie schnell wächst die Sonnenblume gerade?',s:{ctx:'pflanze',x0:40,h:20,tan:true},
+  obs:'Bei welchem Tag ist die momentane Wachstumsgeschwindigkeit am größten? Wie groß ist sie dort ungefähr?',
+  why:'Die momentane Änderungsrate der Höhe ist die Wachstumsgeschwindigkeit in cm pro Tag. Bei diesem Modell ist sie am Wendepunkt (Tag 40) am größten: etwa 9,4 cm pro Tag. Danach wächst die Pflanze immer langsamer, die Tangenten werden flacher.'},
+ {g:'Selbst probieren',t:'Tangente schätzen',d:'Lege selbst die Tangente an',s:{ctx:'c',x0:1.5,guess:true},
+  obs:'Drehe die gestrichelte Gerade am Griff so, dass sie die Kurve in P nur berührt. Tippe dann auf „Prüfen“. Wie gut war deine Schätzung?',
+  why:'Die Tangente berührt die Kurve in P und hat dort dieselbe Richtung wie die Kurve. In der Nähe von P liegt sie ganz dicht an der Kurve. Ihre Steigung ist die momentane Änderungsrate f′(x₀).'},
+ {g:'Selbst probieren',t:'Algebraisch: f(x) = x²',d:'Den Grenzwert ausrechnen',s:{ctx:'q',x0:2,h:1},
+  obs:'Stelle das Niveau „Anspruchsvoll“ ein. Verfolge die Umformung in der Karte „Rechnung“, während h kleiner wird.',
+  why:'Für f(x) = x² gilt (f(x₀ + h) − f(x₀)) : h = ((x₀ + h)² − x₀²) : h = (2x₀h + h²) : h = 2x₀ + h. Für h → 0 bleibt 2x₀. Also ist f′(x₀) = 2x₀, bei x₀ = 2 also 4.'}
+];
+function tLoad(i){TM.pi=i;const s=TP[i].s;Object.assign(TM,{tan:false,lupe:false,zoom:10,anim:false,guess:null,h:1},s);if(s.guess)tNewGuess(true);tTools();tPanel();renderLib('Versuche: Momentane Änderungsrate (7. Klasse)',TP,i,tLoad)}
+function tTools(){TL.innerHTML=`<button class="btn hot" id="tAn">h → 0</button><button class="btn" id="tTa" aria-pressed="${TM.tan}">Tangente</button><button class="btn" id="tLu" aria-pressed="${TM.lupe}">Lupe</button><button class="btn" id="tGu">Tangente schätzen</button>`;
+  TL.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tAn'){if(Math.abs(TM.h)<.002)TM.h=Math.sign(TM.h||1)*tBase();TM.anim=true}else if(b.id==='tTa'){TM.tan=!TM.tan;if(TM.guess&&!TM.guess.done)TM.guess=null;tTools();tPanel()}else if(b.id==='tLu'){TM.lupe=!TM.lupe;tTools();tPanel()}else if(b.id==='tGu'){tNewGuess();tTools();tPanel()}};
+  $('#status').textContent=TM.guess&&!TM.guess.done?'Drehe die gestrichelte Gerade am runden Griff, bis sie die Kurve in P berührt.':'Ziehe P entlang der Kurve und Q näher an P heran, oder tippe auf „h → 0“.'}
+const tBase=()=>{const c=CX[TM.ctx];return nice((c.x1-c.x0)/6)};
+function tClampH(){const c=CX[TM.ctx],lo=c.xmin??c.x0;let h=TM.h;if(Math.abs(h)<1e-4)h=1e-4*Math.sign(h||1);if(TM.x0+h>c.x1)h=c.x1-TM.x0;if(TM.x0+h<lo)h=lo-TM.x0;if(Math.abs(h)<1e-4)h=TM.x0+1e-4<=c.x1?1e-4:-1e-4;TM.h=h}
+function tNewGuess(keep){const c=CX[TM.ctx];if(!keep){const lo=(c.xmin??c.x0)+(c.x1-c.x0)*.15;TM.x0=snapTo(c,lo+Math.random()*(c.x1-c.x0)*.7)}TM.guess={m:0,done:false};TM.tan=false;TM.h=tBase()}
+function tGeo(){const c=CX[TM.ctx],nar=CW<640,L=CW<520?46:60;let main=[L,30,CW-18,CH-40],ins=null;
+  if(TM.lupe){if(!nar){const xs=CW*.6;main=[L,30,xs,CH-40];const w=Math.min(CW-xs-34,CH-90);ins=[CW-18-w,(CH-w)/2,CW-18,(CH+w)/2]}else{main=[L,30,CW-18,CH*.56];const h=Math.min(CH*.44-30,CW-40);ins=[(CW-h)/2,CH*.56+22,(CW+h)/2,CH*.56+22+h]}}
+  return {c,pl:plot(main[0],main[1],main[2],main[3],c.x0,c.x1,c.y0,c.y1),ins}}
+function tDraw(){bg();const {c,pl,ins}=tGeo(),{X,Y}=pl,f=c.f,x0=TM.x0,y0=f(x0),h=TM.h,x1=x0+h,y1=f(x1),m=(y1-y0)/h,k=der(c,x0),G=TM.guess;
+  axesN(pl,c);curve(pl,f,cs('blue'),3.2);
+  const showTan=TM.tan||(G&&G.done);if(showTan)curve(pl,x=>y0+k*(x-x0),cs('vio'),2.6);
+  if(!(G&&!G.done)){curve(pl,x=>y0+m*(x-x0),cs('red',.85),2.4);
+    clip(pl,()=>{line(X(x0),Y(y0),X(x1),Y(y0),cs('amb'),2.4);line(X(x1),Y(y0),X(x1),Y(y1),cs('amb'),2.4)});
+    if(Math.abs(X(x1)-X(x0))>40){txt('h = '+F(h,Math.abs(h)<.01?4:Math.abs(h)<.1?3:2),(X(x0)+X(x1))/2,Y(y0)+(y1>=y0?18:-9),cs('amb'),'center',13,true)}
+    dot(X(x1),Y(y1),7,cs('red'),true);txt('Q',X(x1)+(h>0?10:-10),Y(y1)-10,cs('red'),h>0?'left':'right',15,true)}
+  if(G){const ang=Math.atan(G.m*pl.sy/pl.sx),hx=X(x0)+Math.cos(ang)*90,hy=Y(y0)-Math.sin(ang)*90;line(X(x0)-Math.cos(ang)*160,Y(y0)+Math.sin(ang)*160,X(x0)+Math.cos(ang)*160,Y(y0)-Math.sin(ang)*160,cs('ink'),2.4,[8,6]);if(!G.done){ringDot(hx,hy,11,cs('ink'));txt('drehen',hx+14,hy+4,cs('ink'),'left',12,true)}G.hx=hx;G.hy=hy}
+  dot(X(x0),Y(y0),8,cs('ink'),true);txt('P',X(x0)-10,Y(y0)-10,cs('ink'),'right',15,true);
+  if(!(G&&!G.done))txt('Differenzenquotient = '+F(m,4),pl.x0+10,pl.y0+30,cs('red'),'left',15,true);if(showTan)txt("f′(x₀) = "+F(k,4),pl.x0+10,pl.y0+50,cs('vio'),'left',15,true);
+  if(ins){const [ix0,iy0,ix1,iy1]=ins,span=c.x1-c.x0,wx=span/(2*TM.zoom),sxi=(ix1-ix0)/(2*wx),syi=sxi*pl.sy/pl.sx,wy=(iy1-iy0)/(2*syi),pi=plot(ix0,iy0,ix1,iy1,x0-wx,x0+wx,y0-wy,y0+wy);
+    ctx.fillStyle=cs('fld');ctx.fillRect(ix0,iy0,ix1-ix0,iy1-iy0);ctx.strokeStyle=cs('ink');ctx.lineWidth=2;ctx.strokeRect(ix0,iy0,ix1-ix0,iy1-iy0);
+    clip(pl,()=>{ctx.strokeStyle=cs('ink',.6);ctx.lineWidth=1.2;ctx.setLineDash([4,4]);ctx.strokeRect(X(x0-wx),Y(y0+wy),X(x0+wx)-X(x0-wx),Y(y0-wy)-Y(y0+wy));ctx.setLineDash([])});
+    curve(pi,f,cs('blue'),3.2);if(showTan)curve(pi,x=>y0+k*(x-x0),cs('vio'),2.2,undefined,undefined,[7,5]);if(!(G&&!G.done))curve(pi,x=>y0+m*(x-x0),cs('red',.85),2);
+    dot(pi.X(x0),pi.Y(y0),7,cs('ink'),true);if(Math.abs(h)<wx*.97&&Math.abs(y1-y0)<wy*.97&&!(G&&!G.done))dot(pi.X(x1),pi.Y(y1),6,cs('red'),true);txt('Lupe × '+F(TM.zoom,0),ix0+8,iy0+18,cs('ink'),'left',13,true)}}
+function tDown(x,y){const {c,pl}=tGeo(),G=TM.guess;TM.anim=false;
+  if(G&&!G.done&&G.hx!=null&&Math.hypot(x-G.hx,y-G.hy)<28){TM.drag='g';return}
+  const dp=Math.hypot(pl.X(TM.x0)-x,pl.Y(c.f(TM.x0))-y),dq=Math.hypot(pl.X(TM.x0+TM.h)-x,pl.Y(c.f(TM.x0+TM.h))-y);if(x>pl.x1+5)return;TM.drag=G&&!G.done?'p':dq<dp?'q':'p';tMove(x,y)}
+function tMove(x,y){if(!TM.drag)return;const {c,pl}=tGeo();
+  if(TM.drag==='g'){const dx=(x-pl.X(TM.x0))/pl.sx,dy=(pl.Y(c.f(TM.x0))-y)/pl.sy;if(Math.abs(dx)>1e-9)TM.guess.m=dy/dx;return}
+  if(TM.drag==='p'){TM.x0=snapTo(c,pl.ix(x));tClampH();return}TM.h=pl.ix(x)-TM.x0;tClampH()}
+function tCheckGuess(){const G=TM.guess;if(!G)return;const {c,pl}=tGeo(),k=der(c,TM.x0),a1=Math.atan(G.m*pl.sy/pl.sx),a2=Math.atan(k*pl.sy/pl.sx),d=Math.abs(a1-a2)*180/PI;G.done=true;TM.tan=true;
+  tRes('t',d<3?'ok':d<8?'':'no',`Deine Steigung: ${F(G.m,2)} · richtige Steigung f′(x₀) = ${F(k,2)} · Abweichung im Bild: ${F(d,0)}°. ${d<3?'Ausgezeichnet!':d<8?'Gut geschätzt!':'Schau, wo die Kurve die Gerade schneidet, statt sie nur zu berühren.'}`);tTools()}
+function tPanel(){const p=TP[TM.pi],c=CX[TM.ctx],G=TM.guess,lo=c.xmin??c.x0;
+  PN.innerHTML=infoCard(p)+`<div class="card"><h3>Kurve</h3>${ctxSel('tCx',TK,TM.ctx)}${range('tX','Stelle x₀',lo,c.x1,c.snap,TM.x0)}${range('tH','Abstand |h| (logarithmisch)',-3.5,Math.log10((c.x1-c.x0)/2),.01,Math.log10(Math.abs(TM.h)))}
+     ${lvlShow(3)?seg('th',[['h > 0','1'],['h < 0','-1']],TM.h>0?1:-1):''}${TM.lupe?range('tZ','Vergrößerung der Lupe',0,3,.01,Math.log10(TM.zoom)):''}</div>
+   ${G&&!G.done?`<div class="card"><h3>Tangente schätzen</h3><p>Drehe die gestrichelte Gerade am Griff, bis sie die Kurve in P berührt.</p><div class="ans"><button class="btn hot" id="tChk">Prüfen</button><button class="btn" id="tNG">Neuer Punkt</button></div><p id="tRes" class="res"></p></div>`:
+   `<div class="card"><h3>Differenzenquotient</h3><div class="big r" id="tM"></div><div class="kv" id="tK"></div><table class="tb" id="tTb"></table><p class="deut" id="tD"></p></div>`}
+   ${G&&G.done?`<div class="card"><h3>Tangente schätzen</h3><p id="tRes" class="res"></p><button class="btn" id="tNG">Noch einmal</button></div>`:''}
+   <div class="card"><h3>Rechnung</h3><div class="formel" id="tF"></div></div>`;
+  PN.oninput=e=>{const id=e.target.id,v=+e.target.value;if(id==='tX'){TM.x0=v;tClampH()}else if(id==='tH'){TM.anim=false;TM.h=Math.sign(TM.h||1)*10**v;tClampH()}else if(id==='tZ')TM.zoom=10**v};
+  PN.onchange=e=>{if(e.target.id==='tCx'){TM.ctx=e.target.value;const k=CX[TM.ctx];TM.x0=snapTo(k,k.x0+(k.x1-k.x0)*.4);TM.h=tBase();tClampH();if(TM.guess)tNewGuess();tTools();tPanel()}};
+  PN.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.th){TM.h=Math.abs(TM.h)*+b.dataset.th;tClampH();tPanel()}else if(b.id==='tChk'){tCheckGuess();const r=$('#tRes').textContent,cl=$('#tRes').className;tPanel();const q=$('#tRes');if(q){q.textContent=r;q.className=cl}}else if(b.id==='tNG'){tNewGuess();tTools();tPanel()}}}
+function tUpd(){const c=CX[TM.ctx],f=c.f,x0=TM.x0,h=TM.h,y0=f(x0),y1=f(x0+h),m=(y1-y0)/h,k=der(c,x0),G=TM.guess,hd=Math.abs(h)<.001?5:Math.abs(h)<.01?4:3;
+  syncRange('tX',x0);setOut('tX',fx(c,x0));syncRange('tH',Math.log10(Math.abs(h)));setOut('tH','h = '+F(h,hd));if($('#tZ')){syncRange('tZ',Math.log10(TM.zoom));setOut('tZ','× '+F(TM.zoom,0))}
+  setTxt('tM',F(m,4)+(c.ru?' '+c.ru:''));
+  setHTML('tK',`<span>f(x₀) = f(${F(x0,c.xd)})</span><b>${F(y0,4)}</b><span>f(x₀ + h)</span><b>${F(y1,4)}</b><span>Δy = f(x₀ + h) − f(x₀)</span><b>${F(y1-y0,4)}</b>${TM.tan||lvlShow(2)?`<span class="v">momentan: f′(x₀)</span><b class="v">${TM.tan||(G&&G.done)?F(k,4):'?'}</b>`:''}`);
+  const base=tBase(),hs=[1,.1,.01,.001].map(q=>q*base),lo=c.xmin??c.x0;
+  setHTML('tTb',`<tr><th>h</th><th>(f(x₀ + h) − f(x₀)) : h</th></tr>`+hs.flatMap(q=>lvlShow(3)?[q,-q]:[q]).filter(q=>x0+q<=c.x1+1e-12&&x0+q>=lo-1e-12).map(q=>`<tr><td>${F(q,Math.max(0,decOf(Math.abs(q))))}</td><td>${F((f(x0+q)-y0)/q,5)}</td></tr>`).join(''));
+  setTxt('tD',(c.alt?c.alt(k)+': ':'')+deut(c,x0,x0,k,true));
+  let F1=`Differenzenquotient: (f(x₀ + h) − f(x₀)) : h<br>Differenzialquotient: f′(x₀) = lim (f(x₀ + h) − f(x₀)) : h für h → 0`;
+  if(lvlShow(3)&&c.alg==='q')F1+=`<br>((x₀ + h)² − x₀²) : h = (2x₀h + h²) : h = 2x₀ + h<br>= 2 · ${F(x0,c.xd)} + ${F(h,hd)} = ${F(2*x0+h,4)}<br>h → 0: f′(${F(x0,c.xd)}) = 2 · ${F(x0,c.xd)} = <b>${F(2*x0,2)}</b>`;
+  else if(lvlShow(3)&&c.alg==='c')F1+=`<br>((x₀ + h)³ − 3(x₀ + h) − x₀³ + 3x₀) : h<br>= 3x₀² + 3x₀h + h² − 3 = ${F(3*x0*x0+3*x0*h+h*h-3,4)}<br>h → 0: f′(x₀) = 3x₀² − 3 = <b>${F(3*x0*x0-3,2)}</b>`;
+  else if(lvlShow(2))F1+=`<br>Geometrisch: Die Sekante PQ wird zur Tangente in P.`;setHTML('tF',F1)}
+MODES.momentan={enter(){if(!TM.init){TM.init=true;tLoad(0)}else{tTools();tPanel();renderLib('Versuche: Momentane Änderungsrate (7. Klasse)',TP,TM.pi,tLoad)}},panel:tPanel,
+  frame(dt){if(TM.anim){TM.h*=Math.exp(-1.3*dt);if(Math.abs(TM.h)<.0005){TM.h=.0005*Math.sign(TM.h);TM.anim=false}}},draw:tDraw,upd:tUpd,down:tDown,move:tMove,up(){TM.drag=null},key(){return false}};
+
+/* =====================================================================
+   STATION 5: ABLEITUNGSFUNKTION
+   ===================================================================== */
+const AB={pi:0,init:false,ctx:'q',x:-2,play:false,tri:true,ext:false,sk:new Float64Array(121).fill(NaN),sketch:false,reveal:true,res:'',paint:{},drag:0};
+const BK=['q','c','s','e','w','pflanze','wander','temp','own'];
+const BP=[
+ {g:'Grundidee',t:'Steigung wird zum Graphen',d:'Jede Tangente liefert einen Punkt',s:{ctx:'q',x:-2.5,play:true},
+  obs:'Starte die Animation. Der violette Punkt unten hat als Höhe die Steigung der Tangente oben. Welche Form hat der neue Graph?',
+  why:'Zu jeder Stelle x gehört eine Tangentensteigung f′(x). Trägt man sie über x auf, entsteht der Graph der Ableitungsfunktion f′. Bei f(x) = x² ist die Steigung links negativ, bei 0 null und rechts positiv: f′(x) = 2x ist eine Gerade.'},
+ {g:'Grundidee',t:'Hochpunkt, Tiefpunkt, f′ = 0',d:'Wo die Tangente waagrecht ist',s:{ctx:'c',x:-2.2,ext:true},
+  obs:'Wo ist die Tangente waagrecht? Was gilt dort für den Graphen von f′? Wo steigt f, wo fällt f?',
+  why:'Wo f steigt, ist f′ positiv (Graph von f′ über der x-Achse). Wo f fällt, ist f′ negativ. Wo f einen Hoch- oder Tiefpunkt hat, ist die Tangente waagrecht und f′(x) = 0: Der Graph von f′ schneidet dort die x-Achse.'},
+ {g:'Funktionen',t:'Sinus wird zum Kosinus',d:'Die Ableitung von sin x',s:{ctx:'s',x:0,play:true},
+  obs:'Vergleiche den Graphen von f′ mit dem Kosinus aus dem Trigonometrielabor. Wo ist der Sinus am steilsten?',
+  why:'Der Sinus ist bei 0 am steilsten (Steigung 1), bei π/2 waagrecht (Steigung 0) und bei π am steilsten fallend (Steigung −1). Genau das macht der Kosinus: (sin x)′ = cos x.'},
+ {g:'Funktionen',t:'Exponentiell: je mehr, desto steiler',d:'Die Steigung wächst mit',s:{ctx:'e',x:-2.5,play:true},
+  obs:'Vergleiche die Höhe von f und von f′ an mehreren Stellen. Was fällt dir auf?',
+  why:'Bei f(x) = 2ˣ ist die Steigung immer etwa 0,69-mal so groß wie der Funktionswert: f′(x) = ln 2 · 2ˣ. Der Graph von f′ hat dieselbe Form wie f. Das ist typisch für exponentielles Wachstum: Je mehr schon da ist, desto schneller wächst es.'},
+ {g:'Im Alltag',t:'Wanderung: steigen und sinken',d:'Wie schnell geht es bergauf?',s:{ctx:'wander',x:.5},
+  obs:'Unten siehst du die momentane Steig- bzw. Sinkrate in Höhenmetern pro Stunde. Wann geht es am steilsten bergauf, wann am steilsten bergab?',
+  why:'Die Ableitung der Höhe nach der Zeit ist die Steiggeschwindigkeit (m/h). Ist sie positiv, geht es bergauf, ist sie negativ, bergab. Beim Gipfel ist sie 0.'},
+ {g:'Selbst probieren',t:'Erst raten, dann aufdecken',d:'Skizziere f′ selbst',s:{ctx:'c',x:-2.5,sketch:true},
+  obs:'Zeichne unten mit dem Finger oder der Maus, wie du dir den Graphen von f′ vorstellst. Tippe dann auf „Aufdecken“.',
+  why:'Vorgehen beim Skizzieren: Suche zuerst die Stellen mit waagrechter Tangente (dort ist f′ = 0). Dazwischen steigt f (f′ > 0) oder fällt f (f′ < 0). Wo f am steilsten ist, hat f′ seinen größten Betrag.'}
+];
+function bLoad(i){AB.pi=i;const s=BP[i].s;Object.assign(AB,{play:false,ext:false,sketch:false,reveal:true,res:''},s);AB.sk.fill(NaN);if(AB.sketch)AB.reveal=false;bTools();bPanel();renderLib('Versuche: Ableitungsfunktion (7. Klasse)',BP,i,bLoad)}
+function bTools(){TL.innerHTML=`<button class="btn hot" id="bPlay">${AB.play?'Anhalten':'Abfahren'}</button><button class="btn" id="bSk">Selbst skizzieren</button>${!AB.reveal?'<button class="btn go" id="bRev">Aufdecken</button>':''}`;
+  TL.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bPlay'){const c=CX[AB.ctx];if(!AB.play&&AB.x>=c.x1-1e-9)AB.x=c.xmin??c.x0;AB.play=!AB.play;bTools()}else if(b.id==='bSk')bStartSketch();else if(b.id==='bRev')bReveal()};
+  $('#status').textContent=AB.reveal?'Ziehe oben den Punkt entlang der Kurve oder tippe auf „Abfahren“.':'Zeichne unten deine Vermutung für f′. Oben kannst du den Punkt verschieben.'}
+function bStartSketch(){AB.sketch=true;AB.reveal=false;AB.sk.fill(NaN);AB.res='';AB.play=false;bTools();bPanel()}
+function bReveal(){const c=CX[AB.ctx],lo=c.xmin??c.x0,[dmin,dmax]=bRange();let n=0,e=0;for(let i=0;i<=120;i++){const v=AB.sk[i];if(!Number.isFinite(v))continue;n++;e+=Math.abs(v-der(c,lo+(c.x1-lo)*i/120))}
+  AB.reveal=true;AB.res=n<30?'Du hast nur einen kleinen Teil skizziert. Vergleiche trotzdem: Wo stimmt deine Skizze?':`Übereinstimmung: ${F(clamp(100*(1-e/n/(dmax-dmin)*2.2),0,100),0)} %. ${e/n/(dmax-dmin)<.06?'Sehr gut!':'Vergleiche besonders die Nullstellen von f′.'}`;bTools();bPanel()}
+function bRange(){const c=CX[AB.ctx],lo=c.xmin??c.x0;let mn=0,mx=0;for(let i=0;i<=200;i++){const v=der(c,lo+(c.x1-lo)*i/200);if(Number.isFinite(v)){mn=Math.min(mn,v);mx=Math.max(mx,v)}}if(AB.ctx==='w')mx=Math.min(mx,2.5);const p=(mx-mn||1)*.12;return [mn-p,mx+p]}
+function bGeo(){const c=CX[AB.ctx],L=CW<520?46:60,mid=CH*.53,[d0,d1]=bRange();return {c,p1:plot(L,26,CW-18,mid-16,c.x0,c.x1,c.y0,c.y1),p2:plot(L,mid+20,CW-18,CH-30,c.x0,c.x1,d0,d1)}}
+function bDraw(){bg();const {c,p1,p2}=bGeo(),f=c.f,x=AB.x,y=f(x),k=der(c,x),lo=c.xmin??c.x0;
+  axesN(p1,c);curve(p1,f,cs('blue'),3.2,lo);
+  const dc={xl:c.xl,yl:c.ru?'Änderungsrate in '+c.ru:"f′(x)"};axesN(p2,dc);
+  if(AB.ext){for(let i=0;i<400;i++){const a=lo+(c.x1-lo)*i/400,b=lo+(c.x1-lo)*(i+1)/400,da=der(c,a),db=der(c,b);if(da*db<0||da===0){const z=da===0?a:a-da*(b-a)/(db-da),fz=f(z),hi=der(c,z-(c.x1-c.x0)*.01)>0;dot(p1.X(z),p1.Y(fz),6,cs('amb'),true);txt(hi?'Hochpunkt':'Tiefpunkt',p1.X(z),p1.Y(fz)+(hi?-26:36),cs('amb'),'center',12,true);if(AB.reveal)ringDot(p2.X(z),p2.Y(0),5,cs('amb'))}}}
+  const half=(c.x1-c.x0)*.12;curve(p1,t=>y+k*(t-x),cs('vio'),2.6,x-half,x+half);
+  if(AB.tri){const dx=nice((c.x1-c.x0)/8);clip(p1,()=>{line(p1.X(x),p1.Y(y),p1.X(x+dx),p1.Y(y),cs('amb'),2.2);line(p1.X(x+dx),p1.Y(y),p1.X(x+dx),p1.Y(y+k*dx),cs('amb'),2.2)});
+    if(lvlShow(2)&&Math.abs(p1.Y(y+k*dx)-p1.Y(y))>16)txt(F(k*dx,2),p1.X(x+dx)+6,(p1.Y(y)+p1.Y(y+k*dx))/2+4,cs('amb'),'left',12,true);if(lvlShow(2))txt(F(dx,decOf(dx)),(p1.X(x)+p1.X(x+dx))/2,p1.Y(y)+(k>=0?16:-7),cs('amb'),'center',12,true)}
+  dot(p1.X(x),p1.Y(y),8,cs('ink'),true);txt('Steigung = '+F(k,2)+(c.ru?' '+c.ru:''),p1.x0+10,p1.y0+30,cs('vio'),'left',14,true);
+  ctx.save();ctx.strokeStyle=cs('ink',.75);ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();let pen=false;for(let i=0;i<=120;i++){const v=AB.sk[i];if(!Number.isFinite(v)){pen=false;continue}const px=p2.X(lo+(c.x1-lo)*i/120),py=p2.Y(v);pen?ctx.lineTo(px,py):ctx.moveTo(px,py);pen=true}ctx.stroke();ctx.restore();
+  if(AB.reveal){curve(p2,t=>der(c,t),cs('vio',.25),2.6,lo);curve(p2,t=>der(c,t),cs('vio'),3.2,lo,x);line(p1.X(x),p1.Y(y),p2.X(x),p2.Y(k),cs('mut',.55),1.2,[4,4]);dot(p2.X(x),p2.Y(k),7,cs('vio'),true);txt(c.ru?"Ableitung":"f′",p2.x0+10,p2.y0+14,cs('vio'),'left',14,true)}
+  else txt('Zeichne hier deine Vermutung für den Graphen von f′',(p2.x0+p2.x1)/2,p2.y0+16,cs('ink'),'center',14,true)}
+function bDown(x,y){const {c,p1,p2}=bGeo();if(!AB.reveal&&y>p2.y0-10){AB.drag=2;AB.paint={};bPaint(x,y);return}AB.drag=1;AB.play=false;bTools();bMove(x,y)}
+function bPaint(x,y){const {c,p2}=bGeo(),lo=c.xmin??c.x0,i=clamp(Math.round((p2.ix(x)-lo)/(c.x1-lo)*120),0,120),v=clamp(p2.iy(y),p2.ymin,p2.ymax),st=AB.paint;
+  if(st.last==null)AB.sk[i]=v;else{const j=st.last,vj=st.lv,a=Math.min(i,j),b=Math.max(i,j);for(let q=a;q<=b;q++)AB.sk[q]=i===j?v:vj+(v-vj)*(q-j)/(i-j)}st.last=i;st.lv=v}
+function bMove(x,y){if(AB.drag===2){bPaint(x,y);return}if(AB.drag!==1)return;const {c,p1}=bGeo();AB.x=clamp(p1.ix(x),c.xmin??c.x0,c.x1)}
+function bPanel(){const p=BP[AB.pi],c=CX[AB.ctx];
+  PN.innerHTML=infoCard(p)+`<div class="card"><h3>Kurve</h3>${ctxSel('bCx',BK,AB.ctx)}${range('bX','Stelle x',c.xmin??c.x0,c.x1,(c.x1-c.x0)/600,AB.x)}<div class="chk">${chk('bTr','Steigungsdreieck',AB.tri)}${chk('bEx','Hoch- und Tiefpunkte',AB.ext)}</div></div>
+   <div class="card"><h3>Werte</h3><div class="kv" id="bK"></div><p class="deut" id="bD"></p></div>
+   <div class="card"><h3>Erst raten, dann aufdecken</h3><p>Zeichne im unteren Diagramm, wie du dir f′ vorstellst. Danach vergleichst du mit der richtigen Ableitung.</p><div class="seg"><button class="btn" id="bSk2">${AB.sketch?'Neu skizzieren':'Skizze beginnen'}</button>${!AB.reveal?'<button class="btn go" id="bRev2">Aufdecken</button>':''}</div><p class="res" id="bRes">${AB.res}</p></div>
+   ${lvlShow(2)?`<div class="card"><h3>Merke</h3><div class="formel">f′(x) > 0 → f steigt<br>f′(x) < 0 → f fällt<br>f′(x) = 0 → waagrechte Tangente (z. B. Hoch- oder Tiefpunkt)${lvlShow(3)&&c.fn&&!c.own?'<br>'+({q:"(x²)′ = 2x",c:"(x³ − 3x)′ = 3x² − 3",s:"(sin x)′ = cos x",e:"(2ˣ)′ = ln 2 · 2ˣ ≈ 0,693 · 2ˣ",w:"(√x)′ = 1 : (2√x)"}[AB.ctx]||''):''}</div></div>`:''}`;
+  PN.oninput=e=>{if(e.target.id==='bX'){AB.x=+e.target.value;AB.play=false}};
+  PN.onchange=e=>{const id=e.target.id;if(id==='bCx'){AB.ctx=e.target.value;const k=CX[AB.ctx];AB.x=k.xmin??k.x0;AB.sk.fill(NaN);AB.res='';if(AB.sketch)AB.reveal=false;bTools();bPanel()}else if(id==='bTr')AB.tri=e.target.checked;else if(id==='bEx')AB.ext=e.target.checked};
+  PN.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bSk2')bStartSketch();else if(b.id==='bRev2')bReveal()}}
+function bUpd(){const c=CX[AB.ctx],x=AB.x,k=der(c,x);syncRange('bX',x);setOut('bX',fx(c,x));
+  setHTML('bK',`<span>Stelle</span><b>${fx(c,x)}</b><span class="b">Funktionswert</span><b class="b">${fy(c,c.f(x))}</b><span class="v">Steigung der Tangente</span><b class="v">${AB.reveal?F(k,c.fn?2:c.rd)+(c.ru?' '+c.ru:''):'?'}</b>`);
+  setTxt('bD',AB.reveal?(c.fn?(Math.abs(k)<.005?'Hier ist die Tangente waagrecht: f′(x) = 0.':`f ${k>0?'steigt':'fällt'} hier, also ist f′(x) ${k>0?'positiv':'negativ'}.`):deut(c,x,x,k,true)):'Aufdecken zeigt die Steigungen.')}
+MODES.ableitung={enter(){if(!AB.init){AB.init=true;bLoad(0)}else{bTools();bPanel();renderLib('Versuche: Ableitungsfunktion (7. Klasse)',BP,AB.pi,bLoad)}},panel:bPanel,
+  frame(dt){if(AB.play){const c=CX[AB.ctx];AB.x+=dt*(c.x1-c.x0)/7;if(AB.x>=c.x1){AB.x=c.x1;AB.play=false;bTools()}}},draw:bDraw,upd:bUpd,down:bDown,move:bMove,up(){AB.drag=0;AB.paint={}},key(){return false}};
+
+/* =====================================================================
+   Start, Umschalten, Schleife
+   ===================================================================== */
+function fit(){const r=$('#cvw').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);CW=Math.max(50,r.width);CH=Math.max(50,r.height);cv.width=Math.round(CW*d);cv.height=Math.round(CH*d);ctx.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(()=>fit());ro.observe($('#cvw'));
+const thObs=new MutationObserver(()=>readCols());thObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readCols)}catch(e){}
+function setMode(m){if(!MODES[m])m='aenderung';if(m===APP.mode)return;if(APP.mode==='fahren'){RD.gas=RD.brk=false}APP.mode=m;
+  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mode===m)));MODES[m].enter();MODES[m].upd()}
+function setLvl(l){APP.lvl=l;try{localStorage.setItem('aend-lvl',String(l))}catch(e){}$$('.lvl button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.lvl===l)));MODES[APP.mode].panel();MODES[APP.mode].upd()}
+$$('.tabs button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.mode;setMode(b.dataset.mode)});
+$$('.lvl button').forEach(b=>b.onclick=()=>setLvl(+b.dataset.lvl));
+addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
+$('#bFull').onclick=()=>{const d=document;try{if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}MODES[APP.mode].down(...pos(e))});
+cv.addEventListener('pointermove',e=>MODES[APP.mode].move(...pos(e)));
+const up=()=>MODES[APP.mode].up();cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.repeat&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();return}if(MODES[APP.mode].key(e.key,e.shiftKey,true))e.preventDefault()});
+addEventListener('keyup',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;MODES[APP.mode].key(e.key,e.shiftKey,false)});
+addEventListener('blur',()=>{RD.gas=RD.brk=false});
+let lv=2;try{lv=+localStorage.getItem('aend-lvl')||2}catch(e){}APP.lvl=clamp(lv,1,3);$$('.lvl button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.lvl===APP.lvl)));
+readCols();fit();setMode(location.hash.slice(1)||'aenderung');
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;APP.frame++;const M=MODES[APP.mode];try{M.frame(dt);M.draw();if(APP.frame%6===0)M.upd()}catch(err){console.error(err)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

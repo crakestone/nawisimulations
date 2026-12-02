@@ -156,6 +156,7 @@ const TOPICS = [
   { id:'stoffwechsel', subject:'biologie', name:'Stoffwechsel & Enzyme', color:'#16a34a' },
   { id:'zelle', subject:'biologie', name:'Zelle & Vererbung', color:'#db2777' },
   { id:'trigo', subject:'mathematik', name:'Trigonometrie', color:'#8b5cf6' },
+  { id:'analysis', subject:'mathematik', name:'Änderungsraten', color:'#0ea5e9' },
   { id:'binaer', subject:'informatik', name:'Bits & Logik', color:'#0891b2' }
 ];
 /* Liste der Simulationen – neue Simulationen hier eintragen.
@@ -338,6 +339,14 @@ const SIMS = [
     thumb:'trig'
   },
   {
+    subject:'mathematik', topic:'analysis',
+    title:'Änderungslabor',
+    file:'Mathematik/Aenderungslabor.html',
+    text:'Absolute und relative Änderung, mittlere Änderungsrate (Differenzenquotient), selbst Auto fahren mit Tacho, Radar und Section Control, momentane Änderungsrate (Differenzialquotient) und Ableitungsfunktion.',
+    tags:['Prozent-Falle','Differenzenquotient','Section Control','Sekante → Tangente','f′ skizzieren','3 Niveaustufen'],
+    thumb:'aend'
+  },
+  {
     subject:'informatik', topic:'binaer',
     title:'Binärlabor',
     file:'Informatik/Binaerlabor.html',
@@ -349,6 +358,22 @@ const SIMS = [
 
 /* --- Vorschaubilder als SVG --- */
 const THUMBS = {
+  aend: (() => {
+    /* Kurve mit Sekante (rot), Tangente (violett) und Steigungsdreieck */
+    const X = x => 40 + x*40, Y = y => 150 - y*15, f = x => 0.12*x*x*x - 0.9*x*x + 2.4*x + 1.2;
+    let d = ''; for (let k = 0; k <= 80; k++){ const x = 0.2 + k/80*7.6; d += `${k ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(f(x)).toFixed(1)}`; }
+    const a = 1, b = 6, m = (f(b) - f(a))/(b - a), x0 = 6, k0 = 0.36*x0*x0 - 1.8*x0 + 2.4;
+    return `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="170" fill="#f0f9ff"/>
+      <g stroke="#dbeafe">${[80,120,160,200,240,280,320].map(x => `<line x1="${x}" y1="10" x2="${x}" y2="160"/>`).join('')}</g>
+      <line x1="${X(a)}" y1="${Y(f(a)).toFixed(1)}" x2="${X(b)}" y2="${Y(f(a)).toFixed(1)}" stroke="#c27a0e" stroke-width="3"/>
+      <line x1="${X(b)}" y1="${Y(f(a)).toFixed(1)}" x2="${X(b)}" y2="${Y(f(b)).toFixed(1)}" stroke="#c27a0e" stroke-width="3"/>
+      <line x1="${X(0.3)}" y1="${Y(f(a) + m*(0.3 - a)).toFixed(1)}" x2="${X(7.4)}" y2="${Y(f(a) + m*(7.4 - a)).toFixed(1)}" stroke="#df4329" stroke-width="3" stroke-linecap="round"/>
+      <line x1="${X(4.6)}" y1="${Y(f(x0) + k0*(4.6 - x0)).toFixed(1)}" x2="${X(7.6)}" y2="${Y(f(x0) + k0*(7.6 - x0)).toFixed(1)}" stroke="#7b3cc4" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="#2762c9" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="${X(a)}" cy="${Y(f(a)).toFixed(1)}" r="6" fill="#14212b"/><circle cx="${X(b)}" cy="${Y(f(b)).toFixed(1)}" r="6" fill="#14212b"/>
+    </svg>`;
+  })(),
   schroed: (() => {
     /* Energieniveaus im Kasten mit Wellenfunktionen ψ₁ … ψ₄ */
     const X0 = 104, X1 = 266, lev = [150, 122, 86, 42];
