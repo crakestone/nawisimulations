@@ -26,7 +26,7 @@ Schlagwörter. Ist nicht klar, in welches Fach eine neue Simulation gehört: nac
 | `Gravitation/` | `Gravitationslabor.html` | Gewicht & freier Fall auf neun Himmelskörpern (Waage, Fallturm mit Kugel und Feder, Lichtschranken), Gravitationsgesetz (zwei Körper, Cavendish-Drehwaage mit Lichtzeiger), Newtons Kanone (Satellitenbahnen bis Flucht- und Mondbahn, Energie), Keplersche Gesetze (Ellipse, Flächensatz, T² ~ a³, Massen von Sonne, Jupiter, Erde bestimmen), Gezeiten (Flutberge, Pegel, Spring- und Nippflut), Corioliskraft (Karussell aus zwei Kameras, Foucault-Pendel, Tiefdruckgebiet) |
 | `Vektorfelder/` | `Feldlabor.html` | Elektrische, magnetische und Gravitationsfelder als strömende Teilchen, Feldlinien, Pfeile und Äquipotentiallinien; 51 Versuche, Baukasten, eigene Funktionen, 2D- und 3D-Ansicht |
 | `Stromkreise/` | `Stromkreislabor.html` | Stromkreise bauen; Potenzial als Farbe, Höhe oder Elektronendruck; 12 Versuche, Messgeräte und Messspitzen |
-| `Bandstruktur/` | `Bandstrukturlabor.html` | Freies Elektron, reziproker Raum und Brillouin-Zonen, Kronig-Penney, Bragg-Reflexion, Tight-Binding, Bänder füllen, Si und GaAs |
+| `Bandstruktur/` | `Bandstrukturlabor.html` | Freies Elektron, reziproker Raum und Brillouin-Zonen, Kronig-Penney, Bragg-Reflexion, Tight-Binding, Bänder füllen, Si und GaAs; Niveau „Studium“: SSH/Peierls, ebene Wellen, Phononen, Fermi-Flächen, Graphen & Chern-Zahl, sp³s*, Bloch-Oszillationen, Hofstadter |
 | `Halbleiter/` | `Halbleiterlabor.html` | Bändermodell, Dotierung, innerer und äußerer Photoeffekt, pn-Übergang, Solarzelle, LED |
 | `Quantenphysik/` | `Quantenlabor.html` | Photoeffekt, Spektren, Doppelspalt mit Einzelobjekten (mit Zeigermodell) und Mach-Zehnder-Interferometer mit Quantenradierer |
 | `Quantenphysik/` | `Schroedingerlabor.html` | Lösungen der Schrödinger-Gleichung: Kasten (Messungen, Farbstoffe, Unschärfe), Schießverfahren, Potential-Baukasten, Wellenpaket (Tunneln, Resonanz), Überlagerung, Kristall (Bänder), 2D-Kasten und Wasserstoff-Orbitale in 3D, Stern-Gerlach |
@@ -227,6 +227,32 @@ Sieben Stationen (auch direkt über `#freies-elektron`, `#reziproker-raum`, `#kr
   entlang L–Γ–X mit Energien nach Messwerten; Photonabsorption direkt (GaAs) bzw. mit Phonon (Si); effektive Masse.
 
 Modell: ħ²/(2m_e) = 0,0381 eV·nm², Gitterkonstante der 1D-Modelle a = 0,4 nm.
+
+### Niveau „Studium“
+
+Das vierte Niveau schaltet eine zweite Reihe mit acht Stationen für Lehramts- und Physikstudium frei (auch direkt über
+`#zwei-atome`, `#ebene-wellen`, `#phononen`, `#fermi-flaeche`, `#graphen-topologie`, `#sp3s`, `#bloch-oszillationen`,
+`#hofstadter`; ein solcher Link stellt das Niveau automatisch ein). Alle Stationen rechnen numerisch mit einem eingebauten
+Eigenwertlöser (Householder + QL, hermitesche Matrizen über die reelle 2n-Darstellung):
+
+- **2 Atome pro Zelle:** ionische Lücke |ε_A − ε_B|, Dimerisierung (SSH) mit Lücke 2|t₁ − t₂|, endliche Kette exakt
+  diagonalisiert, topologische Randzustände bei E = 0, Windungszahl von d(k), Unordnung in t (chiral) oder ε, Peierls-Energie E(δ).
+- **Ebene Wellen:** zentrale Gleichung H_GG′ = ħ²(k+G)²/2m·δ + U_(G−G′) mit 3–31 ebenen Wellen; Kosinus, ein/zwei Gauß-Atome,
+  Kronig-Penney mit exakter Lösung zum Vergleich; gemessene Lücken gegen 2|U_G|, Strukturfaktor, Konvergenz, ψ_k und u_k.
+- **Phononen:** zweiatomige Kette (Massen in u, Federn in N/m), akustischer und optischer Zweig, animierte Schwingung,
+  Zustandsdichte mit van-Hove-Singularitäten, Schallgeschwindigkeit, Wärmekapazität C_V(T) aus der Zustandsdichte.
+- **Fermi-Fläche:** Quadrat-, Dreiecks- und Kagome-Gitter (Tight-Binding, t′), Farbkarte E(k) mit Fermi-Fläche (marching squares),
+  Bänder entlang Hochsymmetriewegen, Zustandsdichte, Füllung, Geschwindigkeit ∇E/ħ, Nesting, Lifshitz-Übergang, flaches Band.
+- **Graphen & Topologie:** Dirac-Kegel in 3D, Sublattice-Masse (hBN), Haldane-Modell, Berry-Krümmung und Chern-Zahl
+  (Fukui-Hatsugai-Suzuki, 60×60), Phasendiagramm, Zickzack-Nanoband mit Randzuständen.
+- **sp³s*-Bänder:** Tight-Binding nach Vogl, Hjalmarson & Dow (1983) für Si, Ge, Diamant, GaAs, AlAs und AlₓGa₁₋ₓAs:
+  zehn Bänder entlang L–Γ–X–U|K–Γ, Färbung nach Atom oder Orbital, (projizierte) Zustandsdichte, Absorption aus der
+  kombinierten Zustandsdichte, effektive Massen, Verspannung (Harrison d⁻²), 10×10-Hamilton-Matrix bei wählbarem k.
+  Ergebnisse: Si 1,17 eV indirekt bei 0,73·X, Ge 0,77 eV an L, GaAs 1,55 eV direkt, Γ-X-Übergang in AlGaAs bei x ≈ 0,4.
+- **Bloch-Oszillationen:** exakte Zeitentwicklung eines Wellenpakets in einer Kette aus 161 Quantentöpfen (a = 10 nm) im Feld,
+  gekipptes Band, Orts-Zeit-Bild mit halbklassischer Bahn, k(t), Wannier-Stark-Leiter, Esaki-Tsu-Driftgeschwindigkeit.
+- **Hofstadter:** Schmetterling aus der Harper-Gleichung (Bandkanten über die Chambers-Relation, q ≤ 48), Lücken nach
+  Hall-Leitwert gefärbt (Diophantische Gleichung, TKNN), Landau-Niveaus, Teilbänder E(kₓ) mit Chern-Zahlen.
 
 ## Schall – Schalllabor.html
 

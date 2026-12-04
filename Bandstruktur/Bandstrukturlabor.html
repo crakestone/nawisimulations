@@ -24,6 +24,10 @@
   .seg button + button{border-left:1px solid var(--line)}
   .seg button.on{background:var(--accent);color:#fff;font-weight:600}
   .seg.small{flex-wrap:nowrap}
+  .unirow{flex:1 1 100%}
+  .unirow[hidden]{display:none}
+  #uniSeg button.on{background:#7c3aed}
+  #lvlSeg button[data-v=uni].on{background:#7c3aed}
   .seg.small button{padding:.3rem .45rem;font-size:.8rem;white-space:nowrap}
   .btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:.42rem .8rem;font:inherit;font-size:.92rem;cursor:pointer;color:var(--ink)}
   .btn:hover{background:#f0f3f8}
@@ -62,9 +66,12 @@
   <h1><a href="../index.html" title="Zur Startseite">Bandstrukturlabor</a> <small>wie Energiebänder entstehen</small></h1>
   <div class="seg" id="stSeg"><button data-s="0" class="on">Freies Elektron</button><button data-s="1">Reziproker Raum</button><button data-s="2">Kristallpotential</button><button data-s="3">Bragg</button><button data-s="4">Atome → Band</button><button data-s="5">Bänder füllen</button><button data-s="6">Si &amp; GaAs</button></div>
   <div class="lvl"><span>Niveau:</span>
-    <div class="seg" id="lvlSeg"><button data-v="easy" class="on">Einfach</button><button data-v="mid">Mittel</button><button data-v="hard">Anspruchsvoll</button></div>
+    <div class="seg" id="lvlSeg"><button data-v="easy" class="on">Einfach</button><button data-v="mid">Mittel</button><button data-v="hard">Anspruchsvoll</button><button data-v="uni">Studium</button></div>
   </div>
   <button class="btn" id="fsBtn">Vollbild</button>
+  <div class="lvl unirow" id="uniRow" hidden><span>Studium:</span>
+    <div class="seg" id="uniSeg"><button data-s="7">2 Atome pro Zelle</button><button data-s="8">Ebene Wellen</button><button data-s="9">Phononen</button><button data-s="10">Fermi-Fläche</button><button data-s="11">Graphen &amp; Topologie</button><button data-s="12">sp³s*-Bänder</button><button data-s="13">Bloch-Oszillationen</button><button data-s="14">Hofstadter</button></div>
+  </div>
 </header>
 <div class="layout">
   <aside>
@@ -80,16 +87,21 @@
 <script>
 "use strict";
 /* =====================================================================
-   Bandstrukturlabor – sieben Stationen:
+   Bandstrukturlabor – sieben Stationen für die Schule:
    0 Freies Elektron · 1 Reziproker Raum · 2 Kristallpotential (Kronig-Penney)
    3 Bragg-Reflexion · 4 Atome → Band (Tight-Binding) · 5 Bänder füllen · 6 Si & GaAs
+   und acht Stationen auf dem Niveau „Studium“:
+   7 Zwei Atome pro Zelle (SSH, Peierls) · 8 Zentrale Gleichung (ebene Wellen) · 9 Phononen
+   10 2D-Gitter & Fermi-Fläche · 11 Graphen & Topologie (Haldane, Chern-Zahl)
+   12 sp³s*-Tight-Binding (Si, Ge, C, GaAs, AlAs) · 13 Bloch-Oszillationen · 14 Hofstadter-Schmetterling
    ===================================================================== */
 const $ = s => document.querySelector(s);
 const HC = 1239.84193;               /* h·c in eV·nm */
 const KB = 8.617333e-5;              /* Boltzmann-Konstante in eV/K */
 const QE = 1.602176634e-19, C_LIGHT = 2.99792458e8, H_PL = 6.62607015e-34;
 const S = { st:0, level:'easy', task:-1, showAnswer:false };
-const lvlNum = () => ({easy:0, mid:1, hard:2})[S.level];
+const lvlRaw = () => ({easy:0, mid:1, hard:2, uni:3})[S.level];
+const lvlNum = () => Math.min(2, lvlRaw());   /* Schulstationen: „Studium“ verhält sich wie „Anspruchsvoll“ */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random()*(b - a);
 
@@ -958,6 +970,1237 @@ function sgControls(){
 }
 
 /* =====================================================================
+   STUDIUM – Numerik-Kern: Eigenwerte reell-symmetrischer und hermitescher
+   Matrizen (Householder-Tridiagonalisierung + QL-Verfahren, nach EISPACK/JAMA)
+   ===================================================================== */
+function symEig(A, n, wantV){
+  /* A: Array von n Zeilen (Float64Array), wird überschrieben. Liefert {d, V}; V[k][i] = k-te Komponente des i-ten Eigenvektors */
+  const V = A, d = new Float64Array(n), e = new Float64Array(n);
+  for (let j = 0; j < n; j++) d[j] = V[n-1][j];
+  for (let i = n-1; i > 0; i--){
+    let scale = 0, h = 0;
+    for (let k = 0; k < i; k++) scale += Math.abs(d[k]);
+    if (scale === 0){
+      e[i] = d[i-1];
+      for (let j = 0; j < i; j++){ d[j] = V[i-1][j]; V[i][j] = 0; V[j][i] = 0; }
+    } else {
+      for (let k = 0; k < i; k++){ d[k] /= scale; h += d[k]*d[k]; }
+      let f = d[i-1], g = Math.sqrt(h);
+      if (f > 0) g = -g;
+      e[i] = scale*g; h -= f*g; d[i-1] = f - g;
+      for (let j = 0; j < i; j++) e[j] = 0;
+      for (let j = 0; j < i; j++){
+        f = d[j]; V[j][i] = f; g = e[j] + V[j][j]*f;
+        for (let k = j+1; k <= i-1; k++){ g += V[k][j]*d[k]; e[k] += V[k][j]*f; }
+        e[j] = g;
+      }
+      f = 0;
+      for (let j = 0; j < i; j++){ e[j] /= h; f += e[j]*d[j]; }
+      const hh = f/(h + h);
+      for (let j = 0; j < i; j++) e[j] -= hh*d[j];
+      for (let j = 0; j < i; j++){
+        f = d[j]; g = e[j];
+        for (let k = j; k <= i-1; k++) V[k][j] -= (f*e[k] + g*d[k]);
+        d[j] = V[i-1][j]; V[i][j] = 0;
+      }
+    }
+    d[i] = h;
+  }
+  if (wantV){
+    for (let i = 0; i < n-1; i++){
+      V[n-1][i] = V[i][i]; V[i][i] = 1;
+      const h = d[i+1];
+      if (h !== 0){
+        for (let k = 0; k <= i; k++) d[k] = V[k][i+1]/h;
+        for (let j = 0; j <= i; j++){
+          let g = 0;
+          for (let k = 0; k <= i; k++) g += V[k][i+1]*V[k][j];
+          for (let k = 0; k <= i; k++) V[k][j] -= g*d[k];
+        }
+      }
+      for (let k = 0; k <= i; k++) V[k][i+1] = 0;
+    }
+    for (let j = 0; j < n; j++){ d[j] = V[n-1][j]; V[n-1][j] = 0; }
+    V[n-1][n-1] = 1;
+  } else {
+    for (let j = 0; j < n; j++) d[j] = V[j][j];
+  }
+  e[0] = 0;
+  /* QL-Verfahren auf der Tridiagonalmatrix */
+  for (let i = 1; i < n; i++) e[i-1] = e[i];
+  e[n-1] = 0;
+  let f = 0, tst1 = 0; const eps = 2.220446049250313e-16;
+  for (let l = 0; l < n; l++){
+    tst1 = Math.max(tst1, Math.abs(d[l]) + Math.abs(e[l]));
+    let m = l;
+    while (m < n){ if (Math.abs(e[m]) <= eps*tst1) break; m++; }
+    if (m >= n) m = n - 1;
+    if (m > l){
+      let iter = 0;
+      do {
+        iter++;
+        let g = d[l], p = (d[l+1] - g)/(2*e[l]), r = Math.hypot(p, 1);
+        if (p < 0) r = -r;
+        d[l] = e[l]/(p + r); d[l+1] = e[l]*(p + r);
+        const dl1 = d[l+1]; let h = g - d[l];
+        for (let i = l+2; i < n; i++) d[i] -= h;
+        f += h;
+        p = d[m]; let c = 1, c2 = 1, c3 = 1; const el1 = e[l+1]; let s = 0, s2 = 0;
+        for (let i = m-1; i >= l; i--){
+          c3 = c2; c2 = c; s2 = s;
+          g = c*e[i]; h = c*p; r = Math.hypot(p, e[i]);
+          e[i+1] = s*r; s = e[i]/r; c = p/r; p = c*d[i] - s*g;
+          d[i+1] = h + s*(c*g + s*d[i]);
+          if (wantV) for (let k = 0; k < n; k++){ h = V[k][i+1]; V[k][i+1] = s*V[k][i] + c*h; V[k][i] = c*V[k][i] - s*h; }
+        }
+        p = -s*s2*c3*el1*e[l]/dl1; e[l] = s*p; d[l] = c*p;
+      } while (Math.abs(e[l]) > eps*tst1 && iter < 60);
+    }
+    d[l] += f; e[l] = 0;
+  }
+  /* aufsteigend sortieren */
+  const idx = Array.from(d.keys()).sort((a, b) => d[a] - d[b]);
+  const ds = Float64Array.from(idx, i => d[i]);
+  if (!wantV) return { d: ds };
+  const Vs = Array.from({length:n}, (_, k) => Float64Array.from(idx, i => V[k][i]));
+  return { d: ds, V: Vs };
+}
+const mat = n => Array.from({length:n}, () => new Float64Array(n));
+/* Hermitesche Matrix H = Hr + i·Hi (n×n) über die reelle 2n×2n-Darstellung [[Hr, −Hi], [Hi, Hr]].
+   Jeder Eigenwert erscheint doppelt; wir nehmen jeden zweiten. Gewichte |ψ_j|² werden über das Paar gemittelt. */
+function hermEig(Hr, Hi, n, wantV){
+  const A = mat(2*n);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    A[i][j] = Hr[i][j]; A[i+n][j+n] = Hr[i][j]; A[i][j+n] = -Hi[i][j]; A[i+n][j] = Hi[i][j];
+  }
+  const r = symEig(A, 2*n, wantV);
+  const d = new Float64Array(n); for (let b = 0; b < n; b++) d[b] = 0.5*(r.d[2*b] + r.d[2*b+1]);
+  if (!wantV) return { d };
+  const wts = [], vecs = [];
+  for (let b = 0; b < n; b++){
+    const w = new Float64Array(n);
+    for (const c of [2*b, 2*b+1]) for (let j = 0; j < n; j++) w[j] += 0.5*(r.V[j][c]**2 + r.V[j+n][c]**2);
+    wts.push(w);
+    const re = new Float64Array(n), im = new Float64Array(n);
+    for (let j = 0; j < n; j++){ re[j] = r.V[j][2*b]; im[j] = r.V[j+n][2*b]; }
+    vecs.push([re, im]);
+  }
+  return { d, wts, vecs };
+}
+/* Farbskalen */
+function cmapDiv(v){ /* −1 … 1: blau – weiß – rot */
+  v = clamp(v, -1, 1);
+  const a = Math.abs(v), c = v < 0 ? [37, 99, 235] : [220, 38, 38];
+  return [Math.round(255 + (c[0] - 255)*a), Math.round(255 + (c[1] - 255)*a), Math.round(255 + (c[2] - 255)*a)];
+}
+function cmapSeq(v){ /* 0 … 1: dunkelblau – türkis – gelb (viridis-ähnlich) */
+  v = clamp(v, 0, 1);
+  const P = [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+  const x = v*(P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), f = x - i;
+  return P[i].map((c, k) => Math.round(c + (P[i+1][k] - c)*f));
+}
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+/* Rechenergebnisse zwischenspeichern, solange sich die Parameter nicht ändern */
+function memo(obj, key, fn){ if (obj._k !== key){ obj._k = key; obj._v = fn(); } return obj._v; }
+/* kleine Helfer für Diagrammflächen */
+const inRect = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+function panel(r, title){ box(r.x, r.y, r.w, r.h, '#f8fafc', '#e2e8f0', 12); if (title) text(title, r.x + 12, r.y + 16, {weight:700, size:13}); }
+function polyline(pts, col, w, dash){ ctx.save(); if (dash) ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = w || 1.5; ctx.beginPath(); let pen = false; for (const p of pts){ if (!p || !isFinite(p[1])){ pen = false; continue; } pen ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); pen = true; } ctx.stroke(); ctx.restore(); }
+/* wie memo, aber bei schnellen Änderungen (Schieberegler) erst rechnen, wenn 150 ms Ruhe herrscht */
+function memoLazy(obj, key, fn){
+  const now = performance.now();
+  if (obj._k === key) return obj._v;
+  if (obj._pk !== key){ obj._pk = key; obj._pt = now; }
+  if (obj._v === undefined || now - obj._pt > 150){ obj._k = key; obj._v = fn(); }
+  return obj._v;
+}
+
+/* =====================================================================
+   STUDIUM 1: Zwei Atome pro Zelle – ionische Lücke, Dimerisierung (SSH-Modell),
+   topologische Randzustände, Windungszahl, Peierls-Instabilität
+   ===================================================================== */
+const DK = { mode:'ssh', t1:0.8, t2:1.4, eA:0, eB:0, N:14, open:true, extra:'wind', kappa:1.2, dis:0, disType:'hop', sel:-1 };
+const srand = i => { const x = Math.sin(i*127.1 + 311.7)*43758.5453; return x - Math.floor(x); };
+function dkParams(){
+  if (DK.mode === 'ion') return { t1:1, t2:1, eA:DK.eA, eB:DK.eB };
+  if (DK.mode === 'ssh') return { t1:DK.t1, t2:DK.t2, eA:0, eB:0 };
+  return { t1:DK.t1, t2:DK.t2, eA:DK.eA, eB:DK.eB };
+}
+/* endliche Kette: 2N Plätze A0 B0 A1 B1 …, Hüpfen −t1 innerhalb, −t2 zwischen den Zellen */
+function dkChain(){
+  const P = dkParams(), n = 2*DK.N;
+  return memo(dkChain, [P.t1, P.t2, P.eA, P.eB, DK.N, DK.open, DK.dis, DK.disType].join(), () => {
+    const A = mat(n);
+    for (let i = 0; i < n; i++){
+      A[i][i] = i % 2 ? P.eB : P.eA;
+      if (DK.disType === 'site') A[i][i] += DK.dis*(srand(i) - 0.5)*2;
+    }
+    const hop = (i, j, t) => { const v = -t*(1 + (DK.disType === 'hop' ? DK.dis*(srand(100 + i) - 0.5)*2 : 0)); A[i][j] = v; A[j][i] = v; };
+    for (let c = 0; c < DK.N; c++){
+      hop(2*c, 2*c + 1, P.t1);
+      if (c < DK.N - 1) hop(2*c + 1, 2*c + 2, P.t2);
+      else if (!DK.open) hop(2*c + 1, 0, P.t2);
+    }
+    const r = symEig(A, n, true);
+    /* Randgewicht: Aufenthaltswahrscheinlichkeit in den äußersten zwei Zellen */
+    r.edge = Array.from(r.d, (_, i) => { let w = 0; for (let j = 0; j < n; j++) if (j < 4 || j >= n - 4) w += r.V[j][i]**2; return w; });
+    return r;
+  });
+}
+function dkBulk(P, k){ /* k in Einheiten 1/a */
+  const m = (P.eA + P.eB)/2, D = (P.eA - P.eB)/2, f2 = P.t1*P.t1 + P.t2*P.t2 + 2*P.t1*P.t2*Math.cos(k), E = Math.sqrt(D*D + f2);
+  return { lo: m - E, hi: m + E, wA: (1 - D/(E || 1e-9))/2 };
+}
+/* Peierls: Energie pro Zelle bei halber Füllung (2 Elektronen pro Zelle) als Funktion der Dimerisierung δ */
+function dkPeierls(t, kappa, d){
+  const t1 = t*(1 + d), t2 = t*(1 - d); let s = 0; const nk = 400;
+  for (let i = 0; i < nk; i++){ const k = -Math.PI + (i + 0.5)*2*Math.PI/nk; s += Math.sqrt(t1*t1 + t2*t2 + 2*t1*t2*Math.cos(k)); }
+  return -2*s/nk + kappa*d*d;
+}
+function dkDraw(){
+  const wide = W > 900, P = dkParams(), ch = dkChain(), n = 2*DK.N;
+  const R = wide ? { chain:{x:W*0.015, y:H*0.02, w:W*0.97, h:H*0.25}, spec:{x:W*0.015, y:H*0.29, w:W*0.32, h:H*0.69}, band:{x:W*0.345, y:H*0.29, w:W*0.32, h:H*0.69}, extra:{x:W*0.675, y:H*0.29, w:W*0.31, h:H*0.69} }
+                 : { chain:{x:8, y:8, w:W - 16, h:H*0.2}, spec:{x:8, y:H*0.22, w:W*0.49 - 8, h:H*0.38}, band:{x:W*0.51, y:H*0.22, w:W*0.49 - 8, h:H*0.38}, extra:{x:8, y:H*0.62, w:W - 16, h:H*0.37} };
+  DK.geo = R;
+  const allE = Array.from(ch.d), eMax = Math.max(2.2, ...allE.map(Math.abs)) * 1.1, ymin = Math.min(-eMax, (P.eA + P.eB)/2 - eMax), ymax = Math.max(eMax, (P.eA + P.eB)/2 + eMax);
+  /* ---- Kette mit ausgewähltem Eigenzustand ---- */
+  const c = R.chain; panel(c, `Kette aus ${DK.N} Zellen (${n} Atome)${DK.open ? ', offene Enden' : ', Ring'}`);
+  const sel = DK.sel >= 0 && DK.sel < n ? DK.sel : null;
+  if (sel !== null) text(`Zustand ${sel + 1}: E = ${fmt(ch.d[sel], 3)} eV · Randgewicht ${fmt(100*ch.edge[sel], 0)} %`, c.x + c.w - 12, c.y + 16, {align:'right', size:12, col:'#334155'});
+  const x0 = c.x + 24, dx = (c.w - 48)/(n - 1 || 1), yA = c.y + c.h*0.62;
+  for (let i = 0; i < n - 1; i++){
+    const t = i % 2 ? P.t2 : P.t1, x1 = x0 + i*dx;
+    line(x1, yA, x1 + dx, yA, '#64748b', 1 + 3.2*t/Math.max(P.t1, P.t2, 0.1));
+  }
+  if (!DK.open){ ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0 + (n - 1)*dx, yA); ctx.quadraticCurveTo(c.x + c.w/2, c.y + c.h + 10, x0, yA); ctx.stroke(); ctx.restore(); }
+  if (DK.N <= 24) for (let cc = 0; cc < DK.N; cc++){ const xa = x0 + 2*cc*dx; ctx.strokeStyle = 'rgba(148,163,184,.5)'; ctx.lineWidth = 1; ctx.strokeRect(xa - dx*0.35, yA - 14, dx*1.7, 28); }
+  let amax = 1e-9; if (sel !== null) for (let j = 0; j < n; j++) amax = Math.max(amax, Math.abs(ch.V[j][sel]));
+  for (let j = 0; j < n; j++){
+    const x = x0 + j*dx, col = j % 2 ? '#ea580c' : '#2563eb';
+    if (sel !== null){ const a = ch.V[j][sel]/amax, hgt = a*c.h*0.36; ctx.fillStyle = a >= 0 ? 'rgba(22,163,74,.75)' : 'rgba(220,38,38,.75)'; ctx.fillRect(x - Math.max(2, dx*0.22), yA - 9 - Math.max(0, hgt), Math.max(4, dx*0.44), Math.abs(hgt)); }
+    circle(x, yA, Math.min(8, dx*0.32 + 2), col, '#fff', 1.5);
+  }
+  text('A', c.x + 12, yA - 22, {size:11, weight:700, col:'#2563eb'}); text('B', c.x + 12, yA + 22, {size:11, weight:700, col:'#ea580c'});
+  if (sel === null) text('Tippe rechts unten einen Eigenwert an, um seine Wellenfunktion zu sehen.', c.x + c.w - 12, c.y + 16, {align:'right', size:12, col:'#64748b'});
+  /* ---- Spektrum der endlichen Kette ---- */
+  const sp = plot(R.spec, { title:'Eigenwerte der endlichen Kette', x0:0, x1:n + 1, y0:ymin, y1:ymax, xt:[1, n], yt:[-3,-2,-1,0,1,2,3].filter(v => v >= ymin && v <= ymax), yf:v => v + '', xl:'Nummer', yl:'E (eV)', left:40 });
+  DK.sp = sp;
+  for (let i = 0; i < n; i++){
+    const edge = ch.edge[i] > 0.5, x = sp.X(i + 1), y = sp.Y(ch.d[i]);
+    circle(x, y, i === sel ? 6 : (edge ? 4.5 : 3), edge ? '#dc2626' : '#1d4ed8', i === sel ? '#0f172a' : null, 2);
+  }
+  const nEdge = ch.edge.filter(w => w > 0.5).length;
+  if (nEdge) text(`${nEdge} Randzustände`, sp.R - 4, sp.T + 10, {align:'right', size:12, weight:700, col:'#dc2626'});
+  /* ---- Bänder des unendlichen Kristalls ---- */
+  const bp = plot(R.band, { title:'Bänder E(k) im unendlichen Kristall', x0:-Math.PI, x1:Math.PI, y0:ymin, y1:ymax, xt:[-Math.PI, 0, Math.PI], xf:v => v < -1 ? '−π/a' : v > 1 ? 'π/a' : '0', yt:[-3,-2,-1,0,1,2,3].filter(v => v >= ymin && v <= ymax), yf:v => v + '', xl:'k', yl:'E (eV)', left:40 });
+  clipTo(bp);
+  /* einatomige Vergleichskette (gefaltet): t1 = t2 = Mittelwert, keine Lücke */
+  const tm = (P.t1 + P.t2)/2, em = (P.eA + P.eB)/2;
+  for (const sgn of [-1, 1]) polyline(Array.from({length:121}, (_, i) => { const k = -Math.PI + i/120*2*Math.PI; return [bp.X(k), bp.Y(em + sgn*2*tm*Math.abs(Math.cos(k/2)))]; }), '#94a3b8', 1.3, [5,4]);
+  for (const br of ['lo', 'hi']) for (let i = 0; i < 120; i++){
+    const k1 = -Math.PI + i/120*2*Math.PI, k2 = k1 + 2*Math.PI/120, b1 = dkBulk(P, k1), b2 = dkBulk(P, k2), wA = br === 'lo' ? b1.wA : 1 - b1.wA;
+    line(bp.X(k1), bp.Y(b1[br]), bp.X(k2), bp.Y(b2[br]), `rgb(${Math.round(234*(1 - wA) + 37*wA)},${Math.round(88*(1 - wA) + 99*wA)},${Math.round(12*(1 - wA) + 235*wA)})`, 3);
+  }
+  ctx.restore();
+  const gp = dkBulk(P, Math.PI), gap = gp.hi - gp.lo;
+  text(`Lücke bei π/a: ${fmt(gap, 2)} eV`, bp.L + 6, bp.T + 8, {size:12, weight:700, col:'#334155'});
+  text(DK.mode === 'ion' ? '= |ε_A − ε_B|' : DK.mode === 'ssh' ? '= 2|t₁ − t₂|' : '= 2√(Δ² + (t₁ − t₂)²), Δ = (ε_A − ε_B)/2', bp.L + 6, bp.T + 24, {size:11, col:'#475569'});
+  text('Farbe: blau = auf A, orange = auf B', bp.R - 4, bp.B - 10, {align:'right', size:10, col:'#64748b'});
+  /* ---- Zusatz: Windungszahl oder Peierls-Energie ---- */
+  const e = R.extra;
+  if (DK.extra === 'wind'){
+    panel(e, 'Windungszahl: Weg von d(k) für k = −π … π');
+    const cx = e.x + e.w/2, cy = e.y + e.h*0.47, r = Math.min(e.w, e.h)*0.2, sc = r/Math.max(P.t1, P.t2, 0.5);
+    line(e.x + 16, cy, e.x + e.w - 16, cy, '#cbd5e1', 1); line(cx, e.y + 34, cx, e.y + e.h*0.82, '#cbd5e1', 1);
+    text('d_x', e.x + e.w - 18, cy - 10, {align:'right', size:11, col:'#64748b'}); text('d_y', cx + 6, e.y + 40, {size:11, col:'#64748b'});
+    const pts = Array.from({length:121}, (_, i) => { const k = -Math.PI + i/120*2*Math.PI; return [cx - sc*(P.t1 + P.t2*Math.cos(k)), cy + sc*P.t2*Math.sin(k)]; });
+    polyline(pts, '#7c3aed', 2.6);
+    arrow(pts[70][0], pts[70][1], pts[76][0], pts[76][1], '#7c3aed', 2.2);
+    circle(cx, cy, 5, '#0f172a'); text('0', cx + 7, cy + 11, {size:11, weight:700});
+    const Wn = P.eA === P.eB ? (P.t2 > P.t1 ? 1 : 0) : null;
+    let y = e.y + e.h*0.84;
+    if (Wn === null) y = wrapText('Mit ε_A ≠ ε_B ist die chirale Symmetrie gebrochen: d(k) bekommt eine dritte Komponente, die Windungszahl ist nicht mehr festgelegt, und die Randzustände sind nicht mehr bei E = 0 geschützt.', e.x + 12, y, e.w - 24, {size:12, col:'#334155'});
+    else {
+      pill(`Windungszahl W = ${Wn}${Wn ? ' (topologisch)' : ' (trivial)'}`, e.x + 12, y, {align:'left', bg: Wn ? '#fee2e2' : '#e2e8f0', col: Wn ? '#991b1b' : '#334155'});
+      wrapText(Wn ? 'Der Kreis umläuft den Ursprung: An offenen Enden muss je ein Zustand bei E = 0 sitzen (Bulk-Rand-Korrespondenz). Zak-Phase π.' : 'Der Kreis umläuft den Ursprung nicht: keine geschützten Randzustände. Zak-Phase 0.', e.x + 12, y + 22, e.w - 24, {size:12, col:'#334155'});
+    }
+  } else {
+    const t = (P.t1 + P.t2)/2 || 1, ds = Array.from({length:161}, (_, i) => -0.5 + i/160);
+    const Es = ds.map(d => dkPeierls(t, DK.kappa, d)), E0 = dkPeierls(t, DK.kappa, 0);
+    const lo = Math.min(...Es) - E0, hi = Math.max(...Es.filter((_, i) => Math.abs(ds[i]) < 0.42)) - E0;
+    const pp = plot(e, { title:'Peierls: Energie pro Zelle bei halber Füllung', x0:-0.5, x1:0.5, y0:lo - 0.02, y1:Math.max(0.05, hi), xt:[-0.4,-0.2,0,0.2,0.4], xf:v => fmt(v,1), yt:[], xl:'Dimerisierung δ', yl:'E(δ) − E(0)', left:20 });
+    clipTo(pp); polyline(ds.map((d, i) => [pp.X(d), pp.Y(Es[i] - E0)]), '#0f766e', 2.6); ctx.restore();
+    let im = 0; Es.forEach((v, i) => { if (v < Es[im]) im = i; });
+    DK.dStar = Math.abs(ds[im]);
+    for (const s of [-1, 1]){ const d = s*DK.dStar; circle(pp.X(d), pp.Y(dkPeierls(t, DK.kappa, d) - E0), 5, '#dc2626'); }
+    const dNow = (DK.t1 - DK.t2)/(DK.t1 + DK.t2 || 1);
+    if (DK.mode !== 'ion') { dline(pp.X(dNow), pp.T, pp.X(dNow), pp.B, '#7c3aed', 1.5); text('jetzt', pp.X(dNow) + 4, pp.T + 10, {size:10, col:'#7c3aed'}); }
+    text(`Minimum bei δ = ±${fmt(DK.dStar, 3)}`, pp.L + 8, pp.B - 12, {size:12, weight:700, col:'#b91c1c'});
+  }
+}
+function dkClick(x, y){
+  const sp = DK.sp; if (!sp || x < sp.L - 8 || x > sp.R + 8 || y < sp.T - 8 || y > sp.B + 8) return false;
+  const ch = dkChain(); let best = -1, bd = 1e9;
+  for (let i = 0; i < ch.d.length; i++){ const d = Math.hypot(sp.X(i + 1) - x, (sp.Y(ch.d[i]) - y)*0.6); if (d < bd){ bd = d; best = i; } }
+  DK.sel = bd < 40 ? best : -1; return false;
+}
+function dkControls(){
+  UI.seg('Modell', [['ion','zwei Sorten'],['ssh','Dimerisierung'],['gen','beides']], () => DK.mode, v => { DK.mode = v; DK.sel = -1; if (v === 'ion'){ DK.eA = -0.6; DK.eB = 0.6; } if (v === 'ssh'){ DK.eA = 0; DK.eB = 0; } buildControls(); });
+  if (DK.mode !== 'ion'){
+    UI.slider('t₁ (innerhalb der Zelle)', {min:0, max:2, step:0.02, get:() => DK.t1, set:v => DK.t1 = v, fmt:v => `${fmt(v,2)} eV`});
+    UI.slider('t₂ (zur Nachbarzelle)', {min:0, max:2, step:0.02, get:() => DK.t2, set:v => DK.t2 = v, fmt:v => `${fmt(v,2)} eV`});
+  }
+  if (DK.mode !== 'ssh'){
+    UI.slider('ε_A (Atom A)', {min:-1.5, max:1.5, step:0.02, get:() => DK.eA, set:v => DK.eA = v, fmt:v => `${fmt(v,2)} eV`});
+    UI.slider('ε_B (Atom B)', {min:-1.5, max:1.5, step:0.02, get:() => DK.eB, set:v => DK.eB = v, fmt:v => `${fmt(v,2)} eV`});
+  }
+  UI.slider('Zellen in der Kette', {min:4, max:40, step:1, get:() => DK.N, set:v => { DK.N = v; DK.sel = -1; }, fmt:v => String(v)});
+  UI.seg('Enden', [['1','offen'],['0','Ring (periodisch)']], () => DK.open ? '1' : '0', v => DK.open = v === '1');
+  UI.slider('Unordnung', {min:0, max:0.6, step:0.02, get:() => DK.dis, set:v => DK.dis = v, fmt:v => v ? `±${fmt(100*v,0)} %` : 'keine'});
+  UI.seg('Art der Unordnung', [['hop','in t (chiral)'],['site','in ε (bricht Chiralität)']], () => DK.disType, v => DK.disType = v);
+  UI.seg('Zusatzbild', [['wind','Windungszahl'],['peierls','Peierls-Energie']], () => DK.extra, v => { DK.extra = v; buildControls(); });
+  if (DK.extra === 'peierls'){
+    UI.slider('Federsteifigkeit κ des Gitters', {min:0.3, max:4, step:0.05, get:() => DK.kappa, set:v => DK.kappa = v, fmt:v => `${fmt(v,2)} eV`});
+    UI.buttons([['Gitter verzerren lassen', () => { const t = (DK.t1 + DK.t2)/2 || 1; if (DK.mode === 'ion') DK.mode = 'ssh'; DK.t1 = t*(1 + DK.dStar); DK.t2 = t*(1 - DK.dStar); buildControls(); }, 'primary']]);
+  }
+  UI.note('Hamilton-Matrix der endlichen Kette wird exakt diagonalisiert. Grüne/rote Balken: Vorzeichen der Wellenfunktion.');
+}
+
+/* =====================================================================
+   STUDIUM 2: Zentrale Gleichung – Bänder aus ebenen Wellen,
+   Fourier-Komponenten U_G, Strukturfaktor bei mehreren Atomen, Konvergenz
+   ===================================================================== */
+const PW = { pot:'g2', V1:12, V2:12, x2:0.5, sig:0.035, U:2, bf:0.25, M:8, kf:0.35, band:0, wave:'psi', drag:false };
+const PW_POTS = [['cos','Kosinus (nur U₁)'],['g1','ein Atom pro Zelle'],['g2','zwei Atome pro Zelle'],['kp','Kronig-Penney (Rechtecke)']];
+/* Fourier-Komponente U_m des Gitterpotentials (komplex) zum reziproken Vektor G = 2πm/a */
+function pwU(m){
+  const a = AL, G = 2*Math.PI*m/a;
+  if (PW.pot === 'cos') return Math.abs(m) === 1 ? [-PW.U, 0] : [0, 0];
+  if (PW.pot === 'kp'){ const b = PW.bf*a, xc = a/2, s = m === 0 ? 1 : Math.sin(G*b/2)/(G*b/2), A = PW.V1*b/a*s; return [A*Math.cos(G*xc), -A*Math.sin(G*xc)]; }
+  const atoms = PW.pot === 'g1' ? [[PW.V1, 0]] : [[PW.V1, 0], [PW.V2, PW.x2*a]];
+  let re = 0, im = 0; const f = PW.sig*Math.sqrt(2*Math.PI)/a*Math.exp(-G*G*PW.sig*PW.sig/2);
+  for (const [V, x] of atoms){ re += -V*f*Math.cos(G*x); im += V*f*Math.sin(G*x); }
+  return [re, im];
+}
+function pwV(x){ /* Potential im Ortsraum */
+  const a = AL; let xr = ((x % a) + a) % a;
+  if (PW.pot === 'cos') return -2*PW.U*Math.cos(2*Math.PI*x/a);
+  if (PW.pot === 'kp') return Math.abs(xr - a/2) < PW.bf*a/2 ? PW.V1 : 0;
+  const atoms = PW.pot === 'g1' ? [[PW.V1, 0]] : [[PW.V1, 0], [PW.V2, PW.x2*a]];
+  let v = 0; for (const [V, x0] of atoms) for (let c = -2; c <= 2; c++) v -= V*Math.exp(-((xr - x0 - c*a)**2)/(2*PW.sig*PW.sig));
+  return v;
+}
+function pwSolve(k, M, wantV){
+  const n = 2*M + 1, Hr = mat(n), Hi = mat(n), Us = {};
+  for (let d = -2*M; d <= 2*M; d++) Us[d] = pwU(d);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const u = Us[i - j]; Hr[i][j] = u[0]; Hi[i][j] = u[1];
+    if (i === j) Hr[i][i] += C0*(k + 2*Math.PI*(i - M)/AL)**2;
+  }
+  return hermEig(Hr, Hi, n, wantV);
+}
+const pwKey = () => [PW.pot, PW.V1, PW.V2, PW.x2, PW.sig, PW.U, PW.bf].join();
+function pwBands(){
+  return memo(pwBands, pwKey() + '|' + PW.M, () => {
+    const ks = Array.from({length:81}, (_, i) => -KZ + i/80*2*KZ);
+    return { ks, E: ks.map(k => pwSolve(k, PW.M, false).d) };
+  });
+}
+function pwConv(){
+  return memo(pwConv, pwKey(), () => Array.from({length:15}, (_, i) => { const M = i + 1; return { M, G: pwSolve(0, M, false).d, X: pwSolve(KZ, M, false).d }; }));
+}
+function pwExactKP(){ /* exakte Kronig-Penney-Lösung zum Vergleich */
+  return memo(pwExactKP, [PW.V1, PW.bf].join(), () => {
+    const pts = [], b = PW.bf*AL, w = AL - b;
+    for (let i = 1; i <= 3000; i++){ const E = i*0.01; const F = kpF(E, PW.V1, w, b); if (Math.abs(F) <= 1){ const k = Math.acos(F)/AL; pts.push([k, E], [-k, E]); } }
+    return pts;
+  });
+}
+function pwDraw(){
+  const wide = W > 900, B = pwBands(), nb = Math.min(6, 2*PW.M + 1);
+  const R = wide ? { pot:{x:W*0.015, y:H*0.02, w:W*0.475, h:H*0.47}, four:{x:W*0.015, y:H*0.51, w:W*0.475, h:H*0.23}, conv:{x:W*0.015, y:H*0.76, w:W*0.475, h:H*0.22}, band:{x:W*0.505, y:H*0.02, w:W*0.48, h:H*0.96} }
+                 : { pot:{x:8, y:8, w:W - 16, h:H*0.3}, band:{x:8, y:H*0.32, w:W - 16, h:H*0.36}, four:{x:8, y:H*0.7, w:W*0.5 - 12, h:H*0.29}, conv:{x:W*0.5 + 4, y:H*0.7, w:W*0.5 - 12, h:H*0.29} };
+  PW.geo = R;
+  const Emin = Math.min(...B.E.map(d => d[0])), Emax = Math.max(...B.E.map(d => d[Math.min(nb, d.length) - 1]));
+  const y0 = Math.floor(Math.min(Emin, ...Array.from({length:60}, (_, i) => pwV(i/60*AL))) - 1), y1 = Math.ceil(Math.min(Emax, Emin + 40) + 1);
+  const yt = []; const st = (y1 - y0) > 24 ? 10 : 5; for (let v = Math.ceil(y0/st)*st; v <= y1; v += st) yt.push(v);
+  /* ---- Bänder ---- */
+  const bp = plot(R.band, { title:`Bänder aus ${2*PW.M + 1} ebenen Wellen (reduziertes Zonenschema)`, x0:-KZ, x1:KZ, y0, y1, xt:[-KZ, 0, KZ], xf:kLabel, yt, yf:v => v + '', xl:'k', yl:'E (eV)', left:40 });
+  PW.bp = bp;
+  clipTo(bp);
+  const U0 = pwU(0)[0];
+  for (let m = -3; m <= 3; m++) polyline(Array.from({length:61}, (_, i) => { const k = -KZ + i/60*2*KZ; return [bp.X(k), bp.Y(U0 + C0*(k + 2*m*KZ)**2)]; }), 'rgba(148,163,184,.8)', 1.1, [4,4]);
+  if (PW.pot === 'kp') for (const [k, E] of pwExactKP()) if (E >= y0 && E <= y1) circle(bp.X(k), bp.Y(E), 1.6, 'rgba(15,23,42,.35)');
+  const cols = ['#1d4ed8','#ea580c','#16a34a','#9333ea','#db2777','#0891b2'];
+  for (let b = 0; b < nb; b++) polyline(B.ks.map((k, i) => [bp.X(k), bp.Y(B.E[i][b])]), cols[b], 2.6);
+  ctx.restore();
+  /* ausgewählter Zustand */
+  const k = PW.kf*KZ, sol = pwSolve(k, PW.M, true), b = Math.min(PW.band, nb - 1), Esel = sol.d[b];
+  dline(bp.X(k), bp.T, bp.X(k), bp.B, '#64748b', 1);
+  circle(bp.X(k), bp.Y(Esel), 7, '#fff', cols[b], 3);
+  text('gestrichelt: freie Elektronen (verschobene Parabeln)' + (PW.pot === 'kp' ? ' · Punkte: exakte Lösung' : ''), bp.R - 4, bp.B - 10, {align:'right', size:10, col:'#64748b'});
+  /* ---- Potential und Bloch-Welle ---- */
+  const pp = plot(R.pot, { title:`Potential V(x) und Bloch-Welle (Band ${b + 1}, k = ${fmt(PW.kf,2)}·π/a)`, x0:-AL, x1:2*AL, y0, y1, xt:[-AL, 0, AL, 2*AL], xf:v => { const m = Math.round(v/AL); return m === 0 ? '0' : m === 1 ? 'a' : m === -1 ? '−a' : m + 'a'; }, yt, yf:v => v + '', xl:'x', yl:'E (eV)', left:40 });
+  clipTo(pp);
+  ctx.fillStyle = 'rgba(100,116,139,.18)'; ctx.beginPath(); ctx.moveTo(pp.L, pp.B);
+  for (let i = 0; i <= 300; i++){ const x = -AL + i/300*3*AL; ctx.lineTo(pp.X(x), pp.Y(pwV(x))); }
+  ctx.lineTo(pp.R, pp.B); ctx.fill();
+  polyline(Array.from({length:301}, (_, i) => { const x = -AL + i/300*3*AL; return [pp.X(x), pp.Y(pwV(x))]; }), '#475569', 2);
+  const [cr, ci] = sol.vecs[b], M = PW.M;
+  const psi = x => { let re = 0, im = 0; for (let j = 0; j <= 2*M; j++){ const q = (PW.wave === 'u' ? 0 : k) + 2*Math.PI*(j - M)/AL, c = Math.cos(q*x), s = Math.sin(q*x); re += cr[j]*c - ci[j]*s; im += cr[j]*s + ci[j]*c; } return [re, im]; };
+  const xs = Array.from({length:361}, (_, i) => -AL + i/360*3*AL), ps = xs.map(psi);
+  /* globale Phase so drehen, dass Re ψ bei x = 0 maximal ist */
+  const ph = Math.atan2(ps[120][1], ps[120][0]), cp = Math.cos(-ph), sp = Math.sin(-ph);
+  const pr = ps.map(([r, i]) => [r*cp - i*sp, r*sp + i*cp]);
+  const amp = Math.max(...pr.map(([r, i]) => Math.hypot(r, i))) || 1, sc = (y1 - y0)*0.16/amp;
+  dline(pp.L, pp.Y(Esel), pp.R, pp.Y(Esel), cols[b], 1.2, [6,4]);
+  ctx.fillStyle = rgba([37,99,235], 0.18); ctx.beginPath(); ctx.moveTo(pp.X(xs[0]), pp.Y(Esel));
+  pr.forEach(([r, i], j) => ctx.lineTo(pp.X(xs[j]), pp.Y(Esel + sc*amp*(r*r + i*i)/(amp*amp)))); ctx.lineTo(pp.X(xs[360]), pp.Y(Esel)); ctx.fill();
+  polyline(pr.map(([r], j) => [pp.X(xs[j]), pp.Y(Esel + sc*r)]), '#16a34a', 2.2);
+  polyline(pr.map(([, i], j) => [pp.X(xs[j]), pp.Y(Esel + sc*i)]), '#dc2626', 1.4, [4,3]);
+  ctx.restore();
+  text(PW.wave === 'u' ? 'grün: Re u_k(x), rot: Im u_k(x), blau: |u_k|²' : 'grün: Re ψ, rot: Im ψ, blau: |ψ|²', pp.R - 4, pp.T + 8, {align:'right', size:11, col:'#475569'});
+  /* ---- Fourier-Komponenten und Lücken ---- */
+  const nm = 6, gaps = [];
+  const EG = memo(pwDraw, pwKey() + '|' + PW.M, () => ({ G: pwSolve(0, PW.M, false).d, X: pwSolve(KZ, PW.M, false).d }));
+  for (let m = 1; m <= nm; m++){ const d = m % 2 ? EG.X : EG.G; gaps.push(m < d.length ? d[m] - d[m - 1] : 0); }
+  const Um = Array.from({length:nm}, (_, i) => 2*Math.hypot(...pwU(i + 1)));
+  const gmax = Math.max(0.5, ...gaps, ...Um)*1.15;
+  const fp = plot(R.four, { title:'Lücke Nr. m: gemessen (dunkel) und 2|U_G| (hell)', x0:0.4, x1:nm + 0.6, y0:0, y1:gmax, xt:Array.from({length:nm}, (_, i) => i + 1), xf:v => 'm=' + v, yt:[0, gmax/2, gmax].map(v => +v.toFixed(1)), yf:v => fmt(v,1), xl:'', yl:'eV', left:40 });
+  for (let m = 1; m <= nm; m++){
+    const bw = (fp.X(1) - fp.X(0))*0.28;
+    ctx.fillStyle = 'rgba(124,58,237,.3)'; ctx.fillRect(fp.X(m) + 1, fp.Y(Um[m - 1]), bw, fp.B - fp.Y(Um[m - 1]));
+    ctx.fillStyle = '#4c1d95'; ctx.fillRect(fp.X(m) - bw - 1, fp.Y(gaps[m - 1]), bw, fp.B - fp.Y(gaps[m - 1]));
+  }
+  if (PW.pot === 'g2') text(`Strukturfaktor: S_m = V₁ + V₂·e^(−i·2πm·x₂/a)`, fp.R - 4, fp.T + 6, {align:'right', size:11, col:'#475569'});
+  /* ---- Konvergenz ---- */
+  const cv2 = pwConv(), cE = cv2.map(r => Array.from(r.G.slice(0, 4))), cmin = Math.min(...cE.flat()), cmax = Math.max(...cE.map(r => r[3]).filter(v => isFinite(v)));
+  const cp2 = plot(R.conv, { title:'Konvergenz: Energien bei k = 0 gegen Anzahl der ebenen Wellen', x0:0, x1:16, y0:cmin - 1, y1:cmax + 1, xt:[1, 5, 10, 15], xf:v => String(2*v + 1), yt:[], xl:'Basisgröße 2M+1', yl:'', left:20 });
+  for (let b2 = 0; b2 < 4; b2++) polyline(cv2.filter(r => r.G.length > b2).map(r => [cp2.X(r.M), cp2.Y(r.G[b2])]), cols[b2], 2);
+  dline(cp2.X(PW.M), cp2.T, cp2.X(PW.M), cp2.B, '#0f172a', 1.2);
+}
+function pwPick(x, y){
+  const bp = PW.bp; if (!bp) return;
+  const k = clamp((x - bp.L)/(bp.R - bp.L)*2 - 1, -1, 1); PW.kf = k;
+  const d = pwSolve(k*KZ, PW.M, false).d; let best = 0, bd = 1e9;
+  for (let b = 0; b < Math.min(6, d.length); b++){ const dd = Math.abs(bp.Y(d[b]) - y); if (dd < bd){ bd = dd; best = b; } }
+  PW.band = best;
+}
+function pwClick(x, y){ if (!PW.bp || x < PW.bp.L || x > PW.bp.R || y < PW.bp.T || y > PW.bp.B) return false; PW.drag = true; pwPick(x, y); return true; }
+function pwMove(x, y){ if (PW.drag) pwPick(x, y); }
+function pwControls(){
+  UI.select('Gitterpotential', PW_POTS, () => PW.pot, v => { PW.pot = v; if (v === 'kp'){ PW.V1 = 6; } else if (v !== 'cos' && PW.V1 < 8) PW.V1 = 12; buildControls(); });
+  if (PW.pot === 'cos') UI.slider('Fourier-Komponente U₁', {min:0, max:5, step:0.05, get:() => PW.U, set:v => PW.U = v, fmt:v => `${fmt(v,2)} eV`});
+  if (PW.pot === 'kp'){
+    UI.slider('Barrierenhöhe V₀', {min:0, max:25, step:0.25, get:() => PW.V1, set:v => PW.V1 = v, fmt:v => `${fmt(v,1)} eV`});
+    UI.slider('Barrierenbreite', {min:0.05, max:0.6, step:0.01, get:() => PW.bf, set:v => PW.bf = v, fmt:v => `${fmt(v*AL,2)} nm`});
+  }
+  if (PW.pot === 'g1' || PW.pot === 'g2') UI.slider(PW.pot === 'g2' ? 'Tiefe Atom 1' : 'Tiefe des Atoms', {min:0, max:40, step:0.5, get:() => PW.V1, set:v => PW.V1 = v, fmt:v => `${fmt(v,1)} eV`});
+  if (PW.pot === 'g2'){
+    UI.slider('Tiefe Atom 2', {min:0, max:40, step:0.5, get:() => PW.V2, set:v => PW.V2 = v, fmt:v => `${fmt(v,1)} eV`});
+    UI.slider('Position Atom 2', {min:0.1, max:0.9, step:0.01, get:() => PW.x2, set:v => PW.x2 = v, fmt:v => `${fmt(v,2)}·a`});
+  }
+  if (PW.pot === 'g1' || PW.pot === 'g2') UI.slider('Breite der Atompotentiale σ', {min:0.015, max:0.08, step:0.001, get:() => PW.sig, set:v => PW.sig = v, fmt:v => `${fmt(v*1000,0)} pm`});
+  UI.slider('ebene Wellen M (Basis 2M+1)', {min:1, max:15, step:1, get:() => PW.M, set:v => PW.M = v, fmt:v => `${v} → ${2*v + 1}`});
+  UI.seg('Wellenfunktion', [['psi','ψ_k(x)'],['u','periodischer Teil u_k(x)']], () => PW.wave, v => PW.wave = v);
+  UI.note('Im Bänderbild klicken oder ziehen, um k und Band zu wählen. Gelöst wird H_GG′ = ħ²(k+G)²/2m·δ_GG′ + U_(G−G′) mit a = 0,4 nm.');
+}
+
+/* =====================================================================
+   STUDIUM 3: Gitterschwingungen – zweiatomige Kette, akustischer und optischer Zweig,
+   Zustandsdichte, Wärmekapazität
+   ===================================================================== */
+const PH = { m1:23, m2:35.5, C1:30, C2:30, kf:0.4, br:'ac', pol:'trans', T:300, t:0, drag:false };
+const AMU = 1.66053907e-27, HBAR_MEVPS = 0.6582119569; /* ħ in meV·ps */
+/* ω in rad/ps für Wellenzahl q (Einheiten 1/a), Zweig 0 = akustisch, 1 = optisch; dazu Polarisationsvektor */
+function phSolve(q){
+  const m1 = PH.m1*AMU, m2 = PH.m2*AMU, C1 = PH.C1, C2 = PH.C2;
+  const D11 = (C1 + C2)/m1, D22 = (C1 + C2)/m2, fr = -(C1 + C2*Math.cos(q))/Math.sqrt(m1*m2), fi = C2*Math.sin(q)/Math.sqrt(m1*m2);
+  const tr = (D11 + D22)/2, dd = Math.sqrt(((D11 - D22)/2)**2 + fr*fr + fi*fi);
+  const w2 = [Math.max(0, tr - dd), tr + dd];
+  const vecs = w2.map(l => { /* (D12, l − D11), normiert */ let a = [fr, -fi], b = [l - D11, 0]; let n = Math.hypot(a[0], a[1], b[0]); if (n < 1e-6*tr){ a = [l - D22, 0]; b = [fr, fi]; n = Math.hypot(a[0], b[0], b[1]); } return [[a[0]/n, a[1]/n], [b[0]/n, b[1]/n]]; });
+  return { w: w2.map(v => Math.sqrt(v)*1e-12), vecs };
+}
+const phE = w => HBAR_MEVPS*w;   /* meV */
+function phDOS(){
+  return memo(phDOS, [PH.m1, PH.m2, PH.C1, PH.C2].join(), () => {
+    const nk = 6000, ws = [];
+    for (let i = 0; i < nk; i++){ const q = -Math.PI + (i + 0.5)*2*Math.PI/nk, s = phSolve(q); ws.push(phE(s.w[0]), phE(s.w[1])); }
+    const Emax = Math.max(...ws)*1.05, nb = 140, h = new Float64Array(nb);
+    for (const E of ws){ const j = Math.min(nb - 1, Math.floor(E/Emax*nb)); h[j]++; }
+    const norm = nb/Emax/ws.length*2;  /* ∫g dE = 2 Moden pro Zelle */
+    return { ws, Emax, nb, g: Array.from(h, v => v*norm) };
+  });
+}
+function phCv(T){ /* Wärmekapazität pro Zelle in Einheiten k_B (klassisch: 2) */
+  const D = phDOS(); if (T <= 0) return 0; let c = 0; const kT = KB*1000*T;   /* meV */
+  for (const E of D.ws){ const x = E/kT; if (x < 1e-6){ c += 1; continue; } if (x > 60) continue; const ex = Math.exp(x); c += x*x*ex/((ex - 1)**2); }
+  return 2*c/D.ws.length;
+}
+function phDraw(dt){
+  const wide = W > 900, D = phDOS();
+  PH.t += dt;
+  const R = wide ? { chain:{x:W*0.015, y:H*0.02, w:W*0.97, h:H*0.3}, disp:{x:W*0.015, y:H*0.34, w:W*0.42, h:H*0.64}, dos:{x:W*0.445, y:H*0.34, w:W*0.2, h:H*0.64}, cv:{x:W*0.66, y:H*0.34, w:W*0.325, h:H*0.64} }
+                 : { chain:{x:8, y:8, w:W - 16, h:H*0.24}, disp:{x:8, y:H*0.26, w:W*0.62, h:H*0.4}, dos:{x:W*0.64, y:H*0.26, w:W*0.36 - 8, h:H*0.4}, cv:{x:8, y:H*0.68, w:W - 16, h:H*0.31} };
+  PH.geo = R;
+  const q = PH.kf*Math.PI, s = phSolve(q), bi = PH.br === 'ac' ? 0 : 1, w = s.w[bi], ev = s.vecs[bi];
+  /* ---- Kette in Bewegung ---- */
+  const c = R.chain; panel(c, `Schwingung: ${bi ? 'optischer' : 'akustischer'} Zweig, q = ${fmt(PH.kf,2)}·π/a, f = ${fmt(w/(2*Math.PI),2)} THz, ħω = ${fmt(phE(w),1)} meV`);
+  const nc = 12, x0 = c.x + 30, cw = (c.w - 60)/nc, yc = c.y + c.h*0.58;
+  const per = w > 1e-6 ? 2*Math.PI/w : 1e9, tt = PH.t*(per < 1e8 ? per/2.2 : 0);   /* 2,2 s pro Schwingung */
+  const amp = cw*0.22;
+  const disp = (n, j) => { const e = ev[j], mj = j ? PH.m2 : PH.m1, ph = q*n - w*tt, r = (e[0]*Math.cos(ph) - e[1]*Math.sin(ph))/Math.sqrt(mj/ Math.min(PH.m1, PH.m2)); return r; };
+  let umax = 1e-9; for (let n = 0; n < nc; n++) for (const j of [0, 1]){ const e = ev[j], mj = j ? PH.m2 : PH.m1; umax = Math.max(umax, Math.hypot(e[0], e[1])/Math.sqrt(mj/Math.min(PH.m1, PH.m2))); }
+  const pos = []; for (let n = 0; n < nc; n++) for (const j of [0, 1]){ const u = disp(n, j)/umax*amp, xe = x0 + (n + j*0.5)*cw + cw*0.25; pos.push(PH.pol === 'long' ? [xe + u, yc, j] : [xe, yc - u, j]); }
+  for (let i = 0; i < pos.length - 1; i++){ const [xa, ya] = pos[i], [xb, yb] = pos[i + 1], Cs = i % 2 ? PH.C2 : PH.C1; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1 + Cs/30; ctx.beginPath(); const nz = 8; for (let z = 0; z <= nz; z++){ const u = z/nz, px = xa + (xb - xa)*u, py = ya + (yb - ya)*u + (z % 2 ? 4 : -4)*(z > 0 && z < nz); z ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
+  for (const [x, y, j] of pos){ const m = j ? PH.m2 : PH.m1; circle(x, y, 4 + Math.sqrt(m)*1.1, j ? '#ea580c' : '#2563eb', '#fff', 1.5); }
+  text(`Masse ${fmt(PH.m1,1)} u`, c.x + 12, c.y + c.h - 12, {size:11, weight:700, col:'#2563eb'}); text(`Masse ${fmt(PH.m2,1)} u`, c.x + 110, c.y + c.h - 12, {size:11, weight:700, col:'#ea580c'});
+  const ratio = Math.hypot(...ev[0])/Math.sqrt(PH.m1) > 0 ? (ev[0][0]*ev[1][0] + ev[0][1]*ev[1][1]) : 0;
+  text(ratio >= 0 ? 'Atome einer Zelle schwingen gleichphasig' : 'Atome einer Zelle schwingen gegenphasig', c.x + c.w - 12, c.y + c.h - 12, {align:'right', size:12, weight:700, col: ratio >= 0 ? '#0f766e' : '#b91c1c'});
+  /* ---- Dispersion ---- */
+  const Em = D.Emax;
+  const yt = []; const st = Em > 60 ? 20 : Em > 30 ? 10 : 5; for (let v = 0; v <= Em; v += st) yt.push(v);
+  const dp = plot(R.disp, { title:'Dispersion ω(q)', x0:-1, x1:1, y0:0, y1:Em, xt:[-1, 0, 1], xf:v => v < -0.5 ? '−π/a' : v > 0.5 ? 'π/a' : '0', yt, yf:v => v + '', xl:'q', yl:'ħω (meV)', left:40 });
+  PH.dp = dp;
+  for (const b of [0, 1]) polyline(Array.from({length:161}, (_, i) => { const qq = -1 + i/80; return [dp.X(qq), dp.Y(phE(phSolve(qq*Math.PI).w[b]))]; }), b ? '#dc2626' : '#2563eb', b === bi ? 3.2 : 2);
+  /* Schallgeschwindigkeit: Steigung bei q → 0 */
+  const dq = 1e-3, vs = (phSolve(dq).w[0])*1e12*AL*1e-9/dq;   /* m/s mit a = 0,4 nm */
+  polyline([[dp.X(0), dp.Y(0)], [dp.X(0.35), dp.Y(phE(phSolve(dq).w[0]/dq*0.35*Math.PI))]], '#16a34a', 1.4, [5,4]);
+  circle(dp.X(PH.kf), dp.Y(phE(w)), 7, '#fff', bi ? '#dc2626' : '#2563eb', 3);
+  const wA = phE(phSolve(Math.PI).w[0]), wO = phE(phSolve(Math.PI).w[1]);
+  text('optisch', dp.X(-0.95), dp.Y(phE(phSolve(0.05*Math.PI).w[1])) - 12, {size:11, weight:700, col:'#dc2626'});
+  text('akustisch', dp.X(0.55), dp.Y(phE(phSolve(0.55*Math.PI).w[0])) + 14, {size:11, weight:700, col:'#2563eb'});
+  if (wO - wA > 0.3){ ctx.fillStyle = 'rgba(148,163,184,.18)'; ctx.fillRect(dp.L, dp.Y(wO), dp.R - dp.L, dp.Y(wA) - dp.Y(wO)); text(`Lücke ${fmt(wO - wA,1)} meV`, dp.X(0.5), (dp.Y(wO) + dp.Y(wA))/2, {align:'center', size:11, weight:700, col:'#475569'}); }
+  text(`Schall: v = ${fmt(vs,0)} m/s (bei a = 0,4 nm)`, dp.R - 4, dp.B - 10, {align:'right', size:11, col:'#15803d'});
+  /* ---- Zustandsdichte (seitlich, gleiche Energieachse) ---- */
+  const r = R.dos; panel(r, 'Zustandsdichte g(ħω)');
+  const T = dp.T, Bm = dp.B, gmax = Math.max(...D.g.slice(1, -1))*1.05 || 1;
+  ctx.fillStyle = 'rgba(124,58,237,.3)'; ctx.strokeStyle = '#6d28d9'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(r.x + 10, Bm);
+  D.g.forEach((g, i) => { const y = Bm - (i + 0.5)/D.nb*(Bm - T); ctx.lineTo(r.x + 10 + Math.min(1, g/gmax)*(r.w - 24), y); });
+  ctx.lineTo(r.x + 10, T); ctx.closePath(); ctx.fill(); ctx.stroke();
+  line(r.x + 10, T, r.x + 10, Bm, '#64748b', 1.2);
+  text('Spitzen: van-Hove-', r.x + r.w - 8, Bm + 10, {align:'right', size:10, col:'#64748b'}); text('Singularitäten', r.x + r.w - 8, Bm + 22, {align:'right', size:10, col:'#64748b'});
+  /* ---- Wärmekapazität ---- */
+  const Tm = 600, cp = plot(R.cv, { title:'Wärmekapazität pro Zelle (aus g(ħω) berechnet)', x0:0, x1:Tm, y0:0, y1:2.3, xt:[0, 200, 400, 600], yt:[0, 1, 2], yf:v => v + ' k_B', xl:'T (K)', yl:'C_V', left:50 });
+  const cvc = memo(phCv, [PH.m1, PH.m2, PH.C1, PH.C2].join(), () => Array.from({length:121}, (_, i) => { const T2 = i/120*Tm; return [T2, phCv(T2)]; }));
+  polyline(cvc.map(([T2, c]) => [cp.X(T2), cp.Y(c)]), '#0f766e', 2.6);
+  dline(cp.L, cp.Y(2), cp.R, cp.Y(2), '#dc2626', 1.2); text('Dulong-Petit: 2 k_B (2 Atome)', cp.R - 4, cp.Y(2) - 10, {align:'right', size:11, col:'#b91c1c'});
+  const cT = phCv(PH.T); circle(cp.X(PH.T), cp.Y(cT), 6, '#0f766e', '#fff', 2);
+  text(`T = ${PH.T} K: C_V = ${fmt(cT,2)} k_B`, cp.L + 8, cp.B - 30, {size:11, weight:700, col:'#334155'});
+  text(`Debye-Temperatur ≈ ħω_max/k_B = ${fmt(Em/1.05/(KB*1000),0)} K`, cp.L + 8, cp.B - 13, {size:11, col:'#334155'});
+}
+function phPick(x){ const dp = PH.dp; PH.kf = clamp((x - dp.L)/(dp.R - dp.L)*2 - 1, -1, 1); }
+function phClick(x, y){ const dp = PH.dp; if (!dp || x < dp.L || x > dp.R || y < dp.T || y > dp.B) return false; PH.drag = true; phPick(x);
+  const s = phSolve(PH.kf*Math.PI); PH.br = Math.abs(dp.Y(phE(s.w[1])) - y) < Math.abs(dp.Y(phE(s.w[0])) - y) ? 'op' : 'ac'; buildControls(); return true; }
+function phMove(x){ if (PH.drag) phPick(x); }
+function phControls(){
+  UI.select('Beispiel', [['nacl','NaCl-artig (23 u / 35,5 u)'],['gaas','GaAs-artig (69,7 u / 74,9 u)'],['mono','gleiche Atome (einatomig, gefaltet)'],['light','sehr leicht/schwer (1 u / 80 u)']], () => PH.ex || 'nacl', v => { PH.ex = v; Object.assign(PH, v === 'nacl' ? {m1:23, m2:35.5, C1:30, C2:30} : v === 'gaas' ? {m1:69.7, m2:74.9, C1:45, C2:45} : v === 'mono' ? {m1:30, m2:30, C1:30, C2:30} : {m1:1, m2:80, C1:30, C2:30}); buildControls(); });
+  UI.slider('Masse Atom 1 (blau)', {min:1, max:120, step:0.5, get:() => PH.m1, set:v => PH.m1 = v, fmt:v => `${fmt(v,1)} u`});
+  UI.slider('Masse Atom 2 (orange)', {min:1, max:120, step:0.5, get:() => PH.m2, set:v => PH.m2 = v, fmt:v => `${fmt(v,1)} u`});
+  UI.slider('Feder C₁ (in der Zelle)', {min:2, max:80, step:1, get:() => PH.C1, set:v => PH.C1 = v, fmt:v => `${v} N/m`});
+  UI.slider('Feder C₂ (zur Nachbarzelle)', {min:2, max:80, step:1, get:() => PH.C2, set:v => PH.C2 = v, fmt:v => `${v} N/m`});
+  UI.seg('Zweig', [['ac','akustisch'],['op','optisch']], () => PH.br, v => PH.br = v);
+  UI.slider('Wellenzahl q', {min:-1, max:1, step:0.01, get:() => PH.kf, set:v => PH.kf = v, fmt:v => `${fmt(v,2)}·π/a`});
+  UI.seg('Darstellung', [['trans','quer (anschaulich)'],['long','längs (wie gerechnet)']], () => PH.pol, v => PH.pol = v);
+  UI.slider('Temperatur', {min:5, max:600, step:5, get:() => PH.T, set:v => PH.T = v, fmt:v => `${v} K`});
+  UI.note('Phononen sind die „Bänder“ der Gitterschwingungen. Ein Phonon nahe der Zonengrenze liefert in Silizium den Impuls für den indirekten Übergang.');
+}
+
+/* =====================================================================
+   STUDIUM 4: Zweidimensionale Gitter – E(kx, ky), Fermi-Fläche, Zustandsdichte,
+   van-Hove-Singularitäten, Nesting, flaches Band im Kagome-Gitter
+   ===================================================================== */
+const FS = { lat:'sq', tp:0, n:1, band:0, probe:[1.2, 0.5], drag:false, nest:false };
+const FS_LATS = { sq:['Quadratgitter', 1], tri:['Dreiecksgitter', 1], kag:['Kagome-Gitter (3 Atome)', 3] };
+const S3 = Math.sqrt(3);
+/* Energien aller Bänder bei k (t = 1 eV, Gitterkonstante a = 1) */
+function fsE(kx, ky){
+  if (FS.lat === 'sq') return [-2*(Math.cos(kx) + Math.cos(ky)) - 4*FS.tp*Math.cos(kx)*Math.cos(ky)];
+  if (FS.lat === 'tri') return [-2*(Math.cos(kx) + 2*Math.cos(kx/2)*Math.cos(S3*ky/2)) - 2*FS.tp*(Math.cos(S3*ky) + 2*Math.cos(1.5*kx)*Math.cos(S3*ky/2))];
+  const c1 = Math.cos(kx/2), c2 = Math.cos((kx/2 + S3*ky/2)/2), c3 = Math.cos((-kx/2 + S3*ky/2)/2);
+  const A = [Float64Array.of(0, -2*c1, -2*c2), Float64Array.of(-2*c1, 0, -2*c3), Float64Array.of(-2*c2, -2*c3, 0)];
+  return Array.from(symEig(A, 3, false).d);
+}
+const fsHex = () => FS.lat !== 'sq';
+const fsRecip = () => fsHex() ? [[2*Math.PI, -2*Math.PI/S3], [0, 4*Math.PI/S3]] : [[2*Math.PI, 0], [0, 2*Math.PI]];
+function fsBZ(){ if (!fsHex()){ const p = Math.PI; return [[p,p],[-p,p],[-p,-p],[p,-p]]; } const r = 4*Math.PI/3; return Array.from({length:6}, (_, i) => [r*Math.cos(i*Math.PI/3), r*Math.sin(i*Math.PI/3)]); }
+function fsPath(){
+  const P = fsHex() ? [['Γ',[0,0]],['M',[Math.PI, Math.PI/S3]],['K',[4*Math.PI/3, 0]],['Γ',[0,0]]] : [['Γ',[0,0]],['X',[Math.PI,0]],['M',[Math.PI,Math.PI]],['Γ',[0,0]]];
+  const pts = [], ticks = []; let s = 0;
+  for (let i = 0; i < P.length - 1; i++){ const a = P[i][1], b = P[i+1][1], L = Math.hypot(b[0]-a[0], b[1]-a[1]); ticks.push([s, P[i][0]]); const n = Math.round(40*L); for (let j = i ? 1 : 0; j <= n; j++){ const u = j/n; pts.push({ s: s + u*L, k: [a[0] + u*(b[0]-a[0]), a[1] + u*(b[1]-a[1])] }); } s += L; }
+  ticks.push([s, P[P.length-1][0]]);
+  return { pts, ticks, len: s };
+}
+const fsKey = () => FS.lat + '|' + FS.tp;
+function fsDOS(){
+  return memo(fsDOS, fsKey(), () => {
+    const ng = 260, [b1, b2] = fsRecip(), Es = [];
+    for (let i = 0; i < ng; i++) for (let j = 0; j < ng; j++){ const u = (i + 0.5)/ng, v = (j + 0.5)/ng; Es.push(...fsE(u*b1[0] + v*b2[0], u*b1[1] + v*b2[1])); }
+    Es.sort((a, b) => a - b);
+    const lo = Es[0], hi = Es[Es.length - 1], nb = 150, h = new Float64Array(nb), span = (hi - lo) || 1;
+    for (const E of Es) h[Math.min(nb - 1, Math.floor((E - lo)/span*nb))]++;
+    const nBands = FS_LATS[FS.lat][1];
+    const g0 = Array.from(h, v => v/(ng*ng)*nb/span), K = [1, 4, 6, 4, 1];   /* leicht glätten */
+    const g = g0.map((_, i) => { let s = 0, w = 0; K.forEach((kk, d) => { const j = i + d - 2; if (j >= 0 && j < nb){ s += kk*g0[j]; w += kk; } }); return s/w; });
+    return { Es, lo, hi, nb, g, nBands };
+  });
+}
+/* Fermi-Energie zur Füllung n (Elektronen pro Zelle, mit Spin) */
+function fsEF(){ const D = fsDOS(), f = clamp(FS.n/2, 0, D.nBands); const i = Math.round(f/D.nBands*(D.Es.length - 1)); return f <= 0 ? D.lo - 0.01 : f >= D.nBands ? D.hi + 0.01 : D.Es[i]; }
+function fsGrid(L, ng){
+  return memo(fsGrid, fsKey() + '|' + L + '|' + ng, () => { const g = []; for (let j = 0; j < ng; j++){ const row = []; for (let i = 0; i < ng; i++) row.push(fsE(-L + 2*L*(i + 0.5)/ng, L - 2*L*(j + 0.5)/ng)); g.push(row); } return g; });
+}
+/* Höhenlinie E(k) = E_F mit „marching squares“ */
+function fsContour(grid, b, EF, X, Y){
+  const ng = grid.length; ctx.beginPath();
+  for (let j = 0; j < ng - 1; j++) for (let i = 0; i < ng - 1; i++){
+    const v = [grid[j][i][b], grid[j][i+1][b], grid[j+1][i+1][b], grid[j+1][i][b]].map(e => e - EF);
+    const cr = [];
+    const P = [[i, j], [i+1, j], [i+1, j+1], [i, j+1]];
+    for (let e = 0; e < 4; e++){ const a = v[e], c = v[(e+1)%4]; if ((a < 0) !== (c < 0)){ const t = a/(a - c), p = P[e], q = P[(e+1)%4]; cr.push([p[0] + t*(q[0]-p[0]), p[1] + t*(q[1]-p[1])]); } }
+    if (cr.length === 2){ ctx.moveTo(X(cr[0][0]), Y(cr[0][1])); ctx.lineTo(X(cr[1][0]), Y(cr[1][1])); }
+    else if (cr.length === 4){ ctx.moveTo(X(cr[0][0]), Y(cr[0][1])); ctx.lineTo(X(cr[1][0]), Y(cr[1][1])); ctx.moveTo(X(cr[2][0]), Y(cr[2][1])); ctx.lineTo(X(cr[3][0]), Y(cr[3][1])); }
+  }
+  ctx.stroke();
+}
+function fsDraw(){
+  const wide = W > 900, D = fsDOS(), EF = fsEF(), nB = D.nBands, band = Math.min(FS.band, nB - 1);
+  const side = wide ? Math.min(W*0.46, H*0.96) : Math.min(W - 16, H*0.48);
+  const R = wide ? { map:{x:W*0.012, y:H*0.02, w:side, h:side}, path:{x:W*0.012 + side + 10, y:H*0.02, w:W*0.79 - side - 10, h:H*0.6}, dos:{x:W*0.81, y:H*0.02, w:W*0.178, h:H*0.6}, info:{x:W*0.012 + side + 10, y:H*0.64, w:W*0.976 - side - 10, h:H*0.34} }
+                 : { map:{x:8, y:8, w:side, h:side}, path:{x:8, y:side + 16, w:W*0.64, h:H*0.3}, dos:{x:W*0.66, y:side + 16, w:W*0.34 - 8, h:H*0.3}, info:{x:8, y:side + 24 + H*0.3, w:W - 16, h:H - side - 32 - H*0.3} };
+  FS.geo = R;
+  /* ---- Karte E(k) ---- */
+  const m = R.map; panel(m, `E(k) im k-Raum${nB > 1 ? ` (Band ${band + 1})` : ''} – Fermi-Fläche schwarz`);
+  const L = fsHex() ? 1.2*4*Math.PI/3 : 1.25*Math.PI, ng = 150, grid = fsGrid(L, ng);
+  const mx = m.x + 10, my = m.y + 30, ms = Math.min(m.w - 20, m.h - 40);
+  const key = fsKey() + '|' + band + '|' + EF.toFixed(4) + '|' + ms;
+  const img = memo(fsDraw, key, () => {
+    const oc = document.createElement('canvas'); oc.width = ng; oc.height = ng; const o = oc.getContext('2d'), id = o.createImageData(ng, ng);
+    const lo = D.lo, hi = D.hi;
+    for (let j = 0; j < ng; j++) for (let i = 0; i < ng; i++){
+      const E = grid[j][i][band], c = cmapSeq((E - lo)/(hi - lo)), occ = E <= EF, p = 4*(j*ng + i);
+      const f = occ ? 1 : 0.38;
+      id.data[p] = Math.round(255 - (255 - c[0])*f); id.data[p+1] = Math.round(255 - (255 - c[1])*f); id.data[p+2] = Math.round(255 - (255 - c[2])*f); id.data[p+3] = 255;
+    }
+    o.putImageData(id, 0, 0); return oc;
+  });
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(img, mx, my, ms, ms);
+  const X = i => mx + i/ng*ms + ms/ng/2, Y = j => my + j/ng*ms + ms/ng/2;
+  const KX = kx => mx + (kx + L)/(2*L)*ms, KY = ky => my + (L - ky)/(2*L)*ms;
+  FS.map = { mx, my, ms, L };
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, ms, ms); ctx.clip();
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.4;
+  for (let b = 0; b < nB; b++){ ctx.globalAlpha = b === band ? 1 : 0.35; fsContour(grid, b, EF, X, Y); }
+  ctx.globalAlpha = 1;
+  const bz = fsBZ(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([6,4]); ctx.beginPath(); bz.forEach(([a, b], i) => i ? ctx.lineTo(KX(a), KY(b)) : ctx.moveTo(KX(a), KY(b))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  /* Weg durch die Zone */
+  const path = fsPath(); polyline(path.pts.map(p => [KX(p.k[0]), KY(p.k[1])]), 'rgba(220,38,38,.9)', 1.6, [3,3]);
+  for (const [s, nm] of path.ticks.slice(0, -1)){ const p = path.pts.find(q => Math.abs(q.s - s) < 1e-9); text(nm, KX(p.k[0]) + 5, KY(p.k[1]) - 9, {size:13, weight:800, col:'#b91c1c'}); }
+  /* Sonde: Geschwindigkeit v = ∇E/ħ steht senkrecht auf der Fermi-Fläche */
+  const [px, py] = FS.probe, h = 1e-3, E0 = fsE(px, py)[band], gx = (fsE(px + h, py)[band] - fsE(px - h, py)[band])/(2*h), gy = (fsE(px, py + h)[band] - fsE(px, py - h)[band])/(2*h);
+  const gl = Math.hypot(gx, gy) || 1, al = Math.min(60, 18 + 14*gl);
+  circle(KX(px), KY(py), 6, '#fff', '#0f172a', 2.5);
+  if (gl > 1e-6) arrow(KX(px), KY(py), KX(px) + gx/gl*al, KY(py) - gy/gl*al, '#dc2626', 2.6);
+  if (FS.nest && FS.lat === 'sq'){ arrow(KX(-Math.PI/2), KY(-Math.PI/2), KX(Math.PI/2), KY(Math.PI/2), '#f59e0b', 3); text('Q = (π, π)/a', KX(0) + 8, KY(0) + 16, {size:13, weight:800, col:'#b45309'}); }
+  ctx.restore();
+  text('kₓ', mx + ms - 4, my + ms - 10, {align:'right', size:12, weight:700, col:'#334155'}); text('k_y', mx + 6, my + 10, {size:12, weight:700, col:'#334155'});
+  FS.probeInfo = { E0, v: gl };
+  /* ---- Bänder entlang des Weges ---- */
+  const pE = path.pts.map(p => fsE(p.k[0], p.k[1]));
+  const pp = plot(R.path, { title:'Bänder entlang Γ-X-M-Γ'.replace('Γ-X-M-Γ', fsHex() ? 'Γ-M-K-Γ' : 'Γ-X-M-Γ'), x0:0, x1:path.len, y0:D.lo - 0.4, y1:D.hi + 0.4, xt:path.ticks.map(t => t[0]), xf:v => (path.ticks.find(t => Math.abs(t[0] - v) < 1e-9) || ['', ''])[1], yt:[-6,-4,-2,0,2,4,6].filter(v => v > D.lo - 0.4 && v < D.hi + 0.4), yf:v => v + '', xl:'', yl:'E (t)', left:36 });
+  ctx.fillStyle = 'rgba(37,99,235,.08)'; ctx.fillRect(pp.L, pp.Y(EF), pp.R - pp.L, pp.B - pp.Y(EF));
+  for (let b = 0; b < nB; b++) polyline(path.pts.map((p, i) => [pp.X(p.s), pp.Y(pE[i][b])]), b === band ? '#1d4ed8' : '#64748b', b === band ? 2.8 : 2);
+  dline(pp.L, pp.Y(EF), pp.R, pp.Y(EF), '#dc2626', 1.6); text('E_F', pp.R - 4, pp.Y(EF) - 9, {align:'right', size:12, weight:800, col:'#dc2626'});
+  /* ---- Zustandsdichte ---- */
+  const r = R.dos; panel(r, 'Zustandsdichte');
+  const gmax = Math.max(...D.g)*1.05;
+  ctx.save(); ctx.beginPath(); ctx.rect(r.x + 8, pp.T, r.w - 16, pp.B - pp.T); ctx.clip();
+  for (const occ of [true, false]){
+    ctx.fillStyle = occ ? 'rgba(37,99,235,.45)' : 'rgba(148,163,184,.3)'; ctx.beginPath(); ctx.moveTo(r.x + 10, pp.Y(D.lo));
+    D.g.forEach((g, i) => { const E = D.lo + (i + 0.5)/D.nb*(D.hi - D.lo); if ((E <= EF) === occ) ctx.lineTo(r.x + 10 + g/gmax*(r.w - 24), pp.Y(E)); else ctx.lineTo(r.x + 10, pp.Y(E)); });
+    ctx.lineTo(r.x + 10, pp.Y(D.hi)); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  dline(r.x + 8, pp.Y(EF), r.x + r.w - 8, pp.Y(EF), '#dc2626', 1.6);
+  /* ---- Info ---- */
+  const inf = R.info; panel(inf, 'Messwerte');
+  let y = inf.y + 38;
+  y = wrapText(`Füllung: ${fmt(FS.n, 2)} Elektronen pro Zelle (mit Spin) · E_F = ${fmt(EF, 2)} t`, inf.x + 12, y, inf.w - 24, {size:13, weight:600}) + 2;
+  const gEF = D.g[clamp(Math.floor((EF - D.lo)/(D.hi - D.lo)*D.nb), 0, D.nb - 1)];
+  y = wrapText(`Zustandsdichte bei E_F: ${fmt(gEF, 3)} Zustände/(t·Zelle·Spin)`, inf.x + 12, y, inf.w - 24, {size:13}) + 2;
+  y = wrapText(`Sonde: E = ${fmt(E0, 2)} t, |v| = |∇E|/ħ = ${fmt(gl, 2)} t·a/ħ (roter Pfeil)`, inf.x + 12, y, inf.w - 24, {size:13}) + 4;
+  wrapText(FS.lat === 'kag' ? 'Das Kagome-Gitter hat ein vollkommen flaches Band bei E = 2t: Elektronen darin haben keine Geschwindigkeit (destruktive Interferenz auf Sechsecken). Flache Bänder sind heute ein großes Forschungsthema (Supraleitung, Magnetismus).'
+          : FS.lat === 'sq' ? 'Bei halber Füllung und t′ = 0 ist die Fermi-Fläche ein Quadrat: Ganze Teile werden durch denselben Vektor Q = (π, π) aufeinander abgebildet (Nesting). Das begünstigt Ladungs- und Spindichtewellen. Bei E = −4t′ läuft E_F durch die Sattelpunkte bei X – logarithmische van-Hove-Singularität und Lifshitz-Übergang.'
+          : 'Im Dreiecksgitter ist die Fermi-Fläche bei kleiner Füllung ein Kreis (freies Elektron), bei großer Füllung ein Sechseck um K-Punkte. Elektron- und Lochseite sind nicht symmetrisch.', inf.x + 12, y, inf.w - 24, {size:12, col:'#334155'});
+}
+function fsPick(x, y){ const M = FS.map; FS.probe = [-M.L + (x - M.mx)/M.ms*2*M.L, M.L - (y - M.my)/M.ms*2*M.L]; }
+function fsClick(x, y){ const M = FS.map; if (!M || x < M.mx || x > M.mx + M.ms || y < M.my || y > M.my + M.ms) return false; FS.drag = true; fsPick(x, y); return true; }
+function fsMove(x, y){ if (FS.drag) fsPick(x, y); }
+function fsControls(){
+  UI.seg('Gitter', Object.entries(FS_LATS).map(([k, v]) => [k, v[0].split(' ')[0]]), () => FS.lat, v => { FS.lat = v; FS.band = 0; FS.tp = 0; FS.n = Math.min(FS.n, 2*FS_LATS[v][1]); buildControls(); });
+  const nb = FS_LATS[FS.lat][1];
+  UI.slider('Füllung (Elektronen pro Zelle)', {min:0, max:2*nb, step:0.02, get:() => FS.n, set:v => FS.n = v, fmt:v => fmt(v,2) + (Math.abs(v - nb) < 0.011 ? ' (halb voll)' : '')});
+  if (FS.lat !== 'kag') UI.slider('übernächste Nachbarn t′/t', {min:-0.45, max:0.45, step:0.01, get:() => FS.tp, set:v => FS.tp = v, fmt:v => fmt(v,2)});
+  if (nb > 1) UI.seg('Band in der Karte', [['0','1'],['1','2'],['2','3 (flach)']], () => String(FS.band), v => FS.band = +v);
+  if (FS.lat === 'sq') UI.check('Nesting-Vektor Q zeigen', () => FS.nest, v => FS.nest = v);
+  UI.buttons([['halb gefüllt', () => { FS.n = nb; buildControls(); }], ['fast leer', () => { FS.n = 0.2; buildControls(); }]]);
+  UI.note('In der Karte klicken oder ziehen: Der rote Pfeil zeigt die Geschwindigkeit v = ∇E/ħ. Tight-Binding mit t = 1, Gitterkonstante a = 1.');
+}
+
+/* =====================================================================
+   STUDIUM 5: Graphen und Topologie – Dirac-Kegel, Masse durch Sublattice-Potential
+   (hBN), Haldane-Modell, Berry-Krümmung, Chern-Zahl, Randzustände im Nanoband
+   ===================================================================== */
+const GR = { t:2.7, M:0, t2:0, phi:Math.PI/2, Ny:14, view:'cone', rotX:-0.9, rotY:0.5, drag:null, ribbon:'zz' };
+/* Gitter: a1 = (1,0), a2 = (1/2, √3/2) (Einheiten a = 0,246 nm). Hüpfprozesse als Liste (von, nach, Zellversatz, Amplitude) */
+function grHops(){
+  const t = GR.t, c = GR.t2*Math.cos(GR.phi), s = GR.t2*Math.sin(GR.phi), L = [];
+  for (const R of [[0,0],[1,-1],[0,-1]]) L.push([0, 1, R, [-t, 0]]);             /* A → B */
+  for (const R of [[1,0],[0,-1],[-1,1]]){ L.push([0, 0, R, [c, s]]); L.push([1, 1, R, [c, -s]]); }   /* übernächste Nachbarn mit Phase ±φ */
+  return L;
+}
+function grH(kx, ky){ /* 2×2 Bloch-Hamilton-Matrix */
+  const Hr = mat(2), Hi = mat(2); Hr[0][0] = GR.M; Hr[1][1] = -GR.M;
+  for (const [i, j, R, [ar, ai]] of grHops()){
+    const rx = R[0] + R[1]/2, ry = R[1]*S3/2, th = kx*rx + ky*ry, cr = Math.cos(th), ci = Math.sin(th);
+    const vr = ar*cr - ai*ci, vi = ar*ci + ai*cr;            /* Amplitude·e^{ik·R} für Element (j, i) */
+    Hr[j][i] += vr; Hi[j][i] += vi; Hr[i][j] += vr; Hi[i][j] -= vi;
+  }
+  return { Hr, Hi };
+}
+function grE(kx, ky){ const { Hr, Hi } = grH(kx, ky); const a = (Hr[0][0] + Hr[1][1])/2, d = (Hr[0][0] - Hr[1][1])/2, r = Math.hypot(d, Hr[0][1], Hi[0][1]); return [a - r, a + r]; }
+function grLower(kx, ky){ /* Eigenvektor des unteren Bandes */
+  const { Hr, Hi } = grH(kx, ky), a = (Hr[0][0] + Hr[1][1])/2, d = (Hr[0][0] - Hr[1][1])/2, r = Math.hypot(d, Hr[0][1], Hi[0][1]), l = a - r;
+  let v = [Hr[0][1], Hi[0][1], l - Hr[0][0], 0];               /* (H01, λ − H00) */
+  if (Math.hypot(...v) < 1e-9) v = [l - Hr[1][1], 0, Hr[0][1], -Hi[0][1]];   /* (λ − H11, H10) */
+  const n = Math.hypot(...v); return v.map(x => x/n);
+}
+const GR_K = [4*Math.PI/3, 0];
+function grKey(){ return [GR.t, GR.M, GR.t2, GR.phi].join(); }
+/* Berry-Krümmung und Chern-Zahl nach Fukui, Hatsugai & Suzuki (2005) */
+function grBerry(){
+  return memo(grBerry, grKey(), () => {
+    const N = 60, b1 = [2*Math.PI, -2*Math.PI/S3], b2 = [0, 4*Math.PI/S3], U = [];
+    for (let i = 0; i <= N; i++){ const row = []; for (let j = 0; j <= N; j++){ const u = (i % N)/N, v = (j % N)/N; row.push(grLower(u*b1[0] + v*b2[0], u*b1[1] + v*b2[1])); } U.push(row); }
+    const dot = (a, b) => [a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3], a[0]*b[1] - a[1]*b[0] + a[2]*b[3] - a[3]*b[2]];   /* ⟨a|b⟩ */
+    const mul = (p, q) => [p[0]*q[0] - p[1]*q[1], p[0]*q[1] + p[1]*q[0]];
+    const F = []; let C = 0, fmax = 1e-12;
+    for (let i = 0; i < N; i++){ const row = []; for (let j = 0; j < N; j++){
+      const z = mul(mul(dot(U[i][j], U[i+1][j]), dot(U[i+1][j], U[i+1][j+1])), mul(dot(U[i+1][j+1], U[i][j+1]), dot(U[i][j+1], U[i][j])));
+      const f = Math.atan2(z[1], z[0]); row.push(f); C += f; fmax = Math.max(fmax, Math.abs(f)); } F.push(row); }
+    const gK = grE(...GR_K), gKp = grE(-GR_K[0], 0), gmin = Math.min(gK[1] - gK[0], gKp[1] - gKp[0]);
+    return { N, F, C: gmin > 0.02 ? Math.round(C/(2*Math.PI)) : null, fmax, b1, b2 };
+  });
+}
+/* Zickzack-Nanoband: periodisch entlang a1, Ny Zellen entlang a2 */
+function grRibbon(){
+  return memoLazy(grRibbon, grKey() + '|' + GR.Ny, () => {
+    const Ny = GR.Ny, n = 2*Ny, nk = 90, out = [];
+    for (let q = 0; q < nk; q++){
+      const th = q/(nk - 1)*2*Math.PI, Hr = mat(n), Hi = mat(n);
+      for (let j = 0; j < Ny; j++){ Hr[2*j][2*j] = GR.M; Hr[2*j+1][2*j+1] = -GR.M; }
+      for (let j = 0; j < Ny; j++) for (const [a, b, R, [ar, ai]] of grHops()){
+        const j2 = j + R[1]; if (j2 < 0 || j2 >= Ny) continue;
+        const cr = Math.cos(th*R[0]), ci = Math.sin(th*R[0]), vr = ar*cr - ai*ci, vi = ar*ci + ai*cr, I = 2*j + a, J = 2*j2 + b;
+        Hr[J][I] += vr; Hi[J][I] += vi; Hr[I][J] += vr; Hi[I][J] -= vi;
+      }
+      /* äußerstes A unten und äußerstes B oben entfernen: aus „bärtigen“ Rändern werden Zickzack-Ränder */
+      const m = n - 2, sub = A => { const S = mat(m); for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) S[i][j] = A[i + 1][j + 1]; return S; };
+      const r = hermEig(sub(Hr), sub(Hi), m, true);
+      out.push({ th, d: r.d, edge: r.wts.map(w => { let lo = 0, hi = 0; for (let j = 0; j < m; j++){ if (j < 4) lo += w[j]; if (j >= m - 4) hi += w[j]; } return [lo, hi]; }) });
+    }
+    return out;
+  });
+}
+function grProj(x, y, z, cx, cy, sc){
+  const cy1 = Math.cos(GR.rotY), sy1 = Math.sin(GR.rotY), cx1 = Math.cos(GR.rotX), sx1 = Math.sin(GR.rotX);
+  const x1 = x*cy1 - y*sy1, y1 = x*sy1 + y*cy1;          /* Drehung um die z-Achse */
+  const y2 = y1*Math.cos(GR.rotX) - z*Math.sin(GR.rotX), z2 = y1*Math.sin(GR.rotX) + z*Math.cos(GR.rotX);
+  return [cx + x1*sc, cy - z2*sc, y2];
+}
+function grDraw(dt){
+  const wide = W > 900, B = grBerry();
+  const R = wide ? { top:{x:W*0.012, y:H*0.02, w:W*0.42, h:H*0.55}, band:{x:W*0.44, y:H*0.02, w:W*0.27, h:H*0.55}, phase:{x:W*0.72, y:H*0.02, w:W*0.268, h:H*0.55}, rib:{x:W*0.012, y:H*0.59, w:W*0.6, h:H*0.39}, info:{x:W*0.62, y:H*0.59, w:W*0.368, h:H*0.39} }
+                 : { top:{x:8, y:8, w:W - 16, h:H*0.32}, band:{x:8, y:H*0.34, w:W*0.5 - 12, h:H*0.24}, phase:{x:W*0.5 + 4, y:H*0.34, w:W*0.5 - 12, h:H*0.24}, rib:{x:8, y:H*0.6, w:W - 16, h:H*0.22}, info:{x:8, y:H*0.83, w:W - 16, h:H*0.16} };
+  GR.geo = R;
+  const top = R.top, Emax = 3*GR.t + 2;
+  if (GR.view === 'cone'){
+    panel(top, 'Bänder E(kx, ky) – ziehen zum Drehen');
+    if (!GR.drag) GR.rotY += dt*0.12;
+    const cx = top.x + top.w/2, cy = top.y + top.h*0.56, sc = Math.min(top.w, top.h)*0.085, zs = 0.42;
+    const L = 4.6, n = 34, grid = memo(grProj, grKey(), () => { const g = []; for (let i = 0; i <= n; i++){ const row = []; for (let j = 0; j <= n; j++){ const kx = -L + 2*L*i/n, ky = -L + 2*L*j/n; row.push(grE(kx, ky)); } g.push(row); } return g; });
+    for (const b of [0, 1]){
+      ctx.strokeStyle = b ? 'rgba(234,88,12,.55)' : 'rgba(37,99,235,.55)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= n; i++){ ctx.beginPath(); for (let j = 0; j <= n; j++){ const p = grProj(-L + 2*L*i/n, -L + 2*L*j/n, grid[i][j][b]*zs, cx, cy, sc); j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); }
+      for (let j = 0; j <= n; j++){ ctx.beginPath(); for (let i = 0; i <= n; i++){ const p = grProj(-L + 2*L*i/n, -L + 2*L*j/n, grid[i][j][b]*zs, cx, cy, sc); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); }
+    }
+    const hx = Array.from({length:7}, (_, i) => { const r = 4*Math.PI/3, a = i*Math.PI/3; return grProj(r*Math.cos(a), r*Math.sin(a), 0, cx, cy, sc); });
+    polyline(hx, '#0f172a', 2);
+    for (let i = 0; i < 6; i++){ const p = hx[i]; circle(p[0], p[1], 4, i % 2 ? '#7c3aed' : '#dc2626'); text(i % 2 ? 'K′' : 'K', p[0] + 6, p[1] - 6, {size:12, weight:800, col: i % 2 ? '#7c3aed' : '#dc2626'}); }
+  } else {
+    panel(top, B.C === null ? 'Berry-Krümmung – Lücke geschlossen, C nicht definiert' : `Berry-Krümmung des unteren Bandes – Chern-Zahl C = ${B.C}`);
+    const N = B.N, oc = memo(grDraw, grKey(), () => { const c = document.createElement('canvas'); c.width = N; c.height = N; const o = c.getContext('2d'), id = o.createImageData(N, N);
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const col = cmapDiv(B.F[i][j]/B.fmax), p = 4*((N - 1 - j)*N + i); id.data[p] = col[0]; id.data[p+1] = col[1]; id.data[p+2] = col[2]; id.data[p+3] = 255; }
+      o.putImageData(id, 0, 0); return c; });
+    const cx = top.x + top.w/2, cy = top.y + top.h/2 + 12, sc = Math.min(top.w, top.h - 30)/(2*1.25*4*Math.PI/3);
+    /* Parallelogramm der reziproken Zelle mehrfach zeichnen (periodisch) und auf Sechseck-Umgebung beschneiden */
+    ctx.save(); ctx.beginPath(); ctx.rect(top.x + 6, top.y + 28, top.w - 12, top.h - 34); ctx.clip();
+    for (let m1 = -2; m1 <= 1; m1++) for (let m2 = -2; m2 <= 1; m2++){
+      const ox = m1*B.b1[0] + m2*B.b2[0], oy = m1*B.b1[1] + m2*B.b2[1];
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const dpr = cv.width/W; ctx.scale(dpr, dpr);
+      ctx.transform(B.b1[0]*sc/N, -B.b1[1]*sc/N, -B.b2[0]*sc/N, B.b2[1]*sc/N, cx + ox*sc + B.b2[0]*sc, cy - oy*sc - B.b2[1]*sc);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(oc, 0, 0); ctx.restore();
+    }
+    ctx.restore();
+    const hx = Array.from({length:7}, (_, i) => { const r = 4*Math.PI/3, a = i*Math.PI/3; return [cx + r*Math.cos(a)*sc, cy - r*Math.sin(a)*sc]; });
+    polyline(hx, '#0f172a', 2);
+    for (let i = 0; i < 6; i++){ const p = hx[i]; text(i % 2 ? 'K′' : 'K', p[0] + 6, p[1] - 6, {size:12, weight:800, col:'#0f172a'}); }
+    text('rot/blau: Krümmung positiv/negativ', top.x + top.w - 10, top.y + top.h - 10, {align:'right', size:11, col:'#475569'});
+  }
+  /* ---- Bänder entlang Γ-K-M-K′-Γ ---- */
+  const K = GR_K, Kp = [-K[0], 0], Mp = [Math.PI, Math.PI/S3], pth = [['Γ',[0,0]],['K',K],['M',Mp],['K′',[2*Math.PI/3, 2*Math.PI/S3]],['Γ',[0,0]]];
+  const pts = [], ticks = []; let s = 0;
+  for (let i = 0; i < pth.length - 1; i++){ const a = pth[i][1], b = pth[i+1][1], Ls = Math.hypot(b[0]-a[0], b[1]-a[1]); ticks.push([s, pth[i][0]]); for (let j = i ? 1 : 0; j <= 60; j++){ const u = j/60; pts.push([s + u*Ls, grE(a[0] + u*(b[0]-a[0]), a[1] + u*(b[1]-a[1]))]); } s += Ls; }
+  ticks.push([s, 'Γ']);
+  const bp = plot(R.band, { title:'Bänder entlang Γ-K-M-K′-Γ', x0:0, x1:s, y0:-Emax, y1:Emax, xt:ticks.map(t => t[0]), xf:v => (ticks.find(t => Math.abs(t[0] - v) < 1e-9) || ['',''])[1], yt:[-8,-4,0,4,8], yf:v => v + '', xl:'', yl:'E (eV)', left:34 });
+  for (const b of [0, 1]) polyline(pts.map(p => [bp.X(p[0]), bp.Y(p[1][b])]), b ? '#ea580c' : '#1d4ed8', 2.4);
+  const gK = grE(...K), gKp = grE(...Kp);
+  text(`Lücke bei K: ${fmt(gK[1] - gK[0], 2)} eV, bei K′: ${fmt(gKp[1] - gKp[0], 2)} eV`, bp.L + 6, bp.B - 12, {size:11, weight:700, col:'#334155'});
+  /* ---- Phasendiagramm des Haldane-Modells ---- */
+  const ph = R.phase, pp = plot(ph, { title:'Haldane-Phasendiagramm', x0:-Math.PI, x1:Math.PI, y0:-6, y1:6, xt:[-Math.PI, -Math.PI/2, 0, Math.PI/2, Math.PI], xf:v => ['−π','−π/2','0','π/2','π'][Math.round(v/(Math.PI/2)) + 2], yt:[-6,-3,0,3,6], yf:v => v + '', xl:'φ', yl:'M/t₂', left:34 });
+  const chi = memo(grDraw.chi || (grDraw.chi = {}), String(GR.t), () => { const save = [GR.M, GR.t2, GR.phi]; GR.M = 0; GR.t2 = 0.3; GR.phi = Math.PI/2; grBerry._k = null; const c = grBerry().C; [GR.M, GR.t2, GR.phi] = save; grBerry._k = null; return c; });
+  for (const sgn of [1, -1]){ ctx.fillStyle = sgn*chi > 0 ? 'rgba(220,38,38,.22)' : 'rgba(37,99,235,.22)'; ctx.beginPath(); for (let i = 0; i <= 60; i++){ const f = sgn > 0 ? i/60*Math.PI : -i/60*Math.PI; ctx.lineTo(pp.X(f), pp.Y(3*S3*Math.sin(f))); } for (let i = 60; i >= 0; i--){ const f = sgn > 0 ? i/60*Math.PI : -i/60*Math.PI; ctx.lineTo(pp.X(f), pp.Y(-3*S3*Math.sin(f))); } ctx.fill(); }
+  text(`C = ${chi > 0 ? '+1' : '−1'}`, pp.X(Math.PI/2), pp.Y(0), {align:'center', size:13, weight:800, col: chi > 0 ? '#b91c1c' : '#1d4ed8'});
+  text(`C = ${chi > 0 ? '−1' : '+1'}`, pp.X(-Math.PI/2), pp.Y(0), {align:'center', size:13, weight:800, col: chi > 0 ? '#1d4ed8' : '#b91c1c'});
+  text('C = 0', pp.X(0), pp.Y(4.5), {align:'center', size:12, weight:700, col:'#475569'});
+  if (GR.t2 > 0.005) { const yv = clamp(GR.M/GR.t2, -6, 6); circle(pp.X(((GR.phi + Math.PI) % (2*Math.PI)) - Math.PI), pp.Y(yv), 6, '#0f172a', '#fff', 2); }
+  else text('t₂ = 0: Punkt liegt bei ±∞', pp.R - 4, pp.T + 10, {align:'right', size:11, col:'#64748b'});
+  /* ---- Nanoband ---- */
+  const rb = grRibbon(), rp = plot(R.rib, { title:`Zickzack-Nanoband aus ${GR.Ny} Zellen: E(kₓ), Randzustände farbig`, x0:0, x1:2*Math.PI, y0:-Emax*0.75, y1:Emax*0.75, xt:[0, Math.PI, 2*Math.PI], xf:v => ['0','π/a','2π/a'][Math.round(v/Math.PI)], yt:[-6,-3,0,3,6].filter(v => Math.abs(v) < Emax*0.75), yf:v => v + '', xl:'kₓ', yl:'E (eV)', left:34 });
+  clipTo(rp);
+  for (let q = 0; q < rb.length; q++) for (let b = 0; b < rb[q].d.length; b++){
+    const [lo, hi] = rb[q].edge[b], ed = lo + hi > 0.45, col = !ed ? 'rgba(71,85,105,.55)' : hi > 2*lo ? '#dc2626' : lo > 2*hi ? '#2563eb' : '#9333ea';
+    circle(rp.X(rb[q].th), rp.Y(rb[q].d[b]), ed ? 2.2 : 1.4, col);
+  }
+  ctx.restore();
+  text('rot: oberer Rand · blau: unterer Rand · lila: beide', rp.R - 4, rp.T + 8, {align:'right', size:11, col:'#475569'});
+  /* ---- Info ---- */
+  const inf = R.info; panel(inf, 'Topologie');
+  let y = inf.y + 38;
+  const vF = 1.5*GR.t*0.142e-9/(6.582e-16);
+  y = wrapText(B.C === null ? 'Lücke geschlossen: Chern-Zahl nicht definiert (Metall/Halbmetall)' : `Chern-Zahl C = ${B.C} · Hall-Leitwert σ_xy = ${B.C}·e²/h`, inf.x + 12, y, inf.w - 24, {size:13, weight:700, col: B.C ? '#b91c1c' : '#0f172a'}) + 4;
+  y = wrapText(`Fermi-Geschwindigkeit (M = t₂ = 0): v = 3t·a_CC/(2ħ) ≈ ${fmt(vF/1e6, 2)}·10⁶ m/s`, inf.x + 12, y, inf.w - 24, {size:12}) + 4;
+  wrapText(B.C ? `Isolator im Inneren, aber |C| = ${Math.abs(B.C)} chiraler Randkanal pro Rand: Im Nanoband kreuzen rote und blaue Zustände die Lücke. Sie laufen nur in eine Richtung und lassen sich nicht wegstreuen – Quanten-Hall-Effekt ohne Magnetfeld (Haldane 1988, Nobelpreis 2016).`
+        : B.C === null && (GR.M !== 0 || GR.t2 > 0) ? 'Hier ist die Lücke an K oder K′ geschlossen – genau an der Grenze im Phasendiagramm. Nur an solchen Punkten kann sich die Chern-Zahl ändern (topologischer Phasenübergang).'
+        : GR.M !== 0 || GR.t2 > 0 ? 'Trivialer Isolator: Die Lücke ist offen, aber die Berry-Krümmung an K und K′ hebt sich auf. Randzustände können existieren, kreuzen die Lücke aber nicht geschützt.'
+        : 'Reines Graphen: Bei K und K′ berühren sich die Bänder in Dirac-Kegeln. Elektronen verhalten sich dort wie masselose Teilchen mit E = ħv|k|. Zickzack-Ränder tragen flache Randbänder.', inf.x + 12, y, inf.w - 24, {size:12, col:'#334155'});
+}
+function grClick(x, y){ if (GR.view === 'cone' && inRect(GR.geo && GR.geo.top, x, y)){ GR.drag = [x, y]; return true; } return false; }
+function grMove(x, y){ if (!GR.drag) return; GR.rotY += (x - GR.drag[0])*0.01; GR.rotX = clamp(GR.rotX + (y - GR.drag[1])*0.01, -1.55, 0); GR.drag = [x, y]; }
+function grControls(){
+  UI.seg('Oben links', [['cone','Dirac-Kegel (3D)'],['berry','Berry-Krümmung']], () => GR.view, v => GR.view = v);
+  UI.slider('Sublattice-Potential M (wie in hBN)', {min:-1.5, max:1.5, step:0.02, get:() => GR.M, set:v => GR.M = v, fmt:v => `${fmt(v,2)} eV`});
+  UI.slider('Haldane-Hüpfen t₂', {min:0, max:0.4, step:0.005, get:() => GR.t2, set:v => GR.t2 = v, fmt:v => `${fmt(v,3)} eV`});
+  UI.slider('Phase φ', {min:-Math.PI, max:Math.PI, step:Math.PI/60, get:() => GR.phi, set:v => GR.phi = v, fmt:v => `${fmt(v/Math.PI,2)}·π`});
+  UI.slider('Breite des Nanobandes', {min:6, max:24, step:1, get:() => GR.Ny, set:v => GR.Ny = v, fmt:v => `${v} Zellen`});
+  UI.buttons([['Graphen', () => { Object.assign(GR, {M:0, t2:0}); buildControls(); }], ['hBN-artig', () => { Object.assign(GR, {M:1.2, t2:0}); buildControls(); }], ['Chern-Isolator', () => { Object.assign(GR, {M:0.3, t2:0.25, phi:Math.PI/2}); buildControls(); }]]);
+  UI.note('Chern-Zahl numerisch aus Überlappungen der Bloch-Zustände auf einem 60×60-Gitter (Methode von Fukui, Hatsugai, Suzuki). t = 2,7 eV.');
+}
+
+/* ---------- sp³s*-Tight-Binding nach Vogl, Hjalmarson & Dow (1983) ----------
+   Parameter in eV. Reihenfolge der Orbitale: s_a, s_c, p_a(x,y,z), p_c(x,y,z), s*_a, s*_c
+   (a = Anion, c = Kation; bei Elementhalbleitern sind beide Atome gleich) */
+const SP_MATS = {
+  Si:   { name:'Silizium', a:0.5431, el:true,  Esa:-4.2,    Epa:1.715,  Esc:-4.2,    Epc:1.715,  Essa:6.685,  Essc:6.685,  Vss:-8.3,    Vxx:1.715,  Vxy:4.575,  Vsapc:5.7292, Vscpa:5.7292, Vssapc:5.3749, Vpassc:5.3749, exp:'1,12 eV indirekt (X)' },
+  Ge:   { name:'Germanium', a:0.5658, el:true, Esa:-5.88,   Epa:1.61,   Esc:-5.88,   Epc:1.61,   Essa:6.39,   Essc:6.39,   Vss:-6.78,   Vxx:1.61,   Vxy:4.90,   Vsapc:5.4649, Vscpa:5.4649, Vssapc:5.2191, Vpassc:5.2191, exp:'0,66 eV indirekt (L)' },
+  C:    { name:'Diamant', a:0.3567, el:true,   Esa:-4.545,  Epa:3.84,   Esc:-4.545,  Epc:3.84,   Essa:11.37,  Essc:11.37,  Vss:-22.725, Vxx:3.84,   Vxy:11.67,  Vsapc:15.2206,Vscpa:15.2206,Vssapc:8.2109, Vpassc:8.2109, exp:'5,5 eV indirekt (nahe X)' },
+  GaAs: { name:'Galliumarsenid', a:0.5653, el:false, Esa:-8.3431, Epa:1.0414, Esc:-2.6569, Epc:3.6686, Essa:8.5914, Essc:6.7386, Vss:-6.4513, Vxx:1.9546, Vxy:5.0779, Vsapc:4.4800, Vscpa:5.7839, Vssapc:4.8422, Vpassc:4.8077, exp:'1,42 eV direkt (Γ)' },
+  AlAs: { name:'Aluminiumarsenid', a:0.5661, el:false, Esa:-7.5273, Epa:0.9833, Esc:-1.1627, Epc:3.5867, Essa:7.4833, Essc:6.7267, Vss:-6.6642, Vxx:1.8780, Vxy:4.2919, Vsapc:5.1106, Vscpa:5.4965, Vssapc:4.5216, Vpassc:4.9950, exp:'2,15 eV indirekt (X)' }
+};
+const SP_KEYS = ['Esa','Epa','Esc','Epc','Essa','Essc','Vss','Vxx','Vxy','Vsapc','Vscpa','Vssapc','Vpassc'];
+const SP_ORB = ['s (A)','s (K)','pₓ (A)','p_y (A)','p_z (A)','pₓ (K)','p_y (K)','p_z (K)','s* (A)','s* (K)'];
+/* Parametersatz: Material oder Legierung Al_xGa_{1−x}As, dazu Verspannung (Harrison: V ∝ d⁻²) */
+function spParams(mat, x, strain){
+  let P;
+  if (mat === 'AlGaAs'){ P = {}; for (const k of SP_KEYS) P[k] = (1 - x)*SP_MATS.GaAs[k] + x*SP_MATS.AlAs[k]; P.a = (1 - x)*SP_MATS.GaAs.a + x*SP_MATS.AlAs.a; }
+  else P = Object.assign({}, SP_MATS[mat]);
+  const f = Math.pow(1 + strain, -2);
+  for (const k of ['Vss','Vxx','Vxy','Vsapc','Vscpa','Vssapc','Vpassc']) P[k] *= f;
+  P.a *= 1 + strain;
+  return P;
+}
+/* Hamilton-Matrix bei k (in Einheiten 2π/a) */
+function spH(P, k){
+  const D = [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+  const ph = D.map(d => Math.PI/2*(k[0]*d[0] + k[1]*d[1] + k[2]*d[2]));
+  const er = ph.map(Math.cos), ei = ph.map(Math.sin);
+  const S = [[1,1,1,1],[1,1,-1,-1],[1,-1,1,-1],[1,-1,-1,1]];
+  const gr = S.map(s => (s[0]*er[0] + s[1]*er[1] + s[2]*er[2] + s[3]*er[3])/4), gi = S.map(s => (s[0]*ei[0] + s[1]*ei[1] + s[2]*ei[2] + s[3]*ei[3])/4);
+  const Hr = mat(10), Hi = mat(10);
+  const set = (i, j, v, g) => { Hr[i][j] = v*gr[g]; Hi[i][j] = v*gi[g]; Hr[j][i] = v*gr[g]; Hi[j][i] = -v*gi[g]; };
+  Hr[0][0] = P.Esa; Hr[1][1] = P.Esc; for (let q = 0; q < 3; q++){ Hr[2+q][2+q] = P.Epa; Hr[5+q][5+q] = P.Epc; } Hr[8][8] = P.Essa; Hr[9][9] = P.Essc;
+  set(0, 1, P.Vss, 0);
+  for (let q = 0; q < 3; q++){
+    set(0, 5+q, P.Vsapc, 1+q);      /* s_a – p_c */
+    set(2+q, 1, -P.Vscpa, 1+q);     /* p_a – s_c */
+    set(8, 5+q, P.Vssapc, 1+q);     /* s*_a – p_c */
+    set(2+q, 9, -P.Vpassc, 1+q);    /* p_a – s*_c */
+    set(2+q, 5+q, P.Vxx, 0);        /* p_a – p_c gleiche Richtung */
+  }
+  set(2, 6, P.Vxy, 3); set(2, 7, P.Vxy, 2); set(3, 5, P.Vxy, 3); set(3, 7, P.Vxy, 1); set(4, 5, P.Vxy, 2); set(4, 6, P.Vxy, 1);
+  return { Hr, Hi };
+}
+function spBands(P, k, wantW){ const { Hr, Hi } = spH(P, k); return hermEig(Hr, Hi, 10, wantW); }
+/* Weg durch die Brillouin-Zone: L – Γ – X – U|K – Γ */
+const SP_PATH = [ ['L',[0.5,0.5,0.5]], ['Γ',[0,0,0]], ['X',[1,0,0]], ['U|K',[1,0.25,0.25], [0.75,0.75,0]], ['Γ',[0,0,0]] ];
+function spPath(nPer){
+  const pts = [], ticks = []; let s = 0;
+  for (let i = 0; i < SP_PATH.length - 1; i++){
+    const jump = i > 0 && SP_PATH[i][2], a = jump ? SP_PATH[i][2] : SP_PATH[i][1], b = SP_PATH[i+1][1];
+    const L = Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+    ticks.push([s, SP_PATH[i][0]]);
+    const n = Math.max(6, Math.round(nPer*L));
+    for (let j = (i === 0 || jump ? 0 : 1); j <= n; j++){ const u = j/n; pts.push({ s: s + u*L, brk: jump && j === 0, k: [a[0] + u*(b[0]-a[0]), a[1] + u*(b[1]-a[1]), a[2] + u*(b[2]-a[2])] }); }
+    s += L;
+  }
+  ticks.push([s, 'Γ']);
+  return { pts, ticks, len: s };
+}
+
+/* =====================================================================
+   STUDIUM 6: Echte Bandstrukturen aus dem sp³s*-Tight-Binding-Modell
+   (zwei Atome pro Zelle, zehn Orbitale, zehn Bänder) – Fat Bands, Zustandsdichte,
+   Absorption, effektive Massen, Legierung und Verspannung
+   ===================================================================== */
+const SP = { mat:'Si', x:0.3, strain:0, fat:'atom', sel:null, drag:false };
+const SP_BULK = { Si:98, Ge:75, C:443, GaAs:75, AlAs:77, AlGaAs:76 };  /* Kompressionsmodul in GPa */
+const SP_EXPM = { Si:'gemessen: m_l = 0,92, m_t = 0,19, m_hh ≈ 0,5, m_lh ≈ 0,16', Ge:'gemessen: m_l = 1,6, m_t = 0,08 (an L)', C:'gemessen: m_l ≈ 1,4, m_t ≈ 0,36', GaAs:'gemessen: m_e = 0,067, m_hh ≈ 0,5, m_lh ≈ 0,08', AlAs:'gemessen: m_l ≈ 1,1, m_t ≈ 0,2 (an X)', AlGaAs:'' };
+const spKey = () => [SP.mat, SP.mat === 'AlGaAs' ? SP.x : 0, SP.strain].join();
+const spP = () => spParams(SP.mat, SP.x, SP.strain);
+function spPathData(){
+  return memo(spPathData, spKey(), () => { const P = spP(), path = spPath(48); path.res = path.pts.map(p => spBands(P, p.k, true)); return path; });
+}
+/* Bandkanten und effektive Massen */
+function spEdges(){
+  return memo(spEdges, spKey(), () => {
+    const P = spP(), path = spPathData(); let vb = { E:-1e9 }, cb = { E:1e9 };
+    path.pts.forEach((p, i) => { const d = path.res[i].d; if (d[3] > vb.E) vb = { E:d[3], k:p.k, s:p.s }; if (d[4] < cb.E) cb = { E:d[4], k:p.k, s:p.s }; });
+    /* Minimum entlang der Linie verfeinern (goldener Schnitt zwischen Nachbarpunkten) */
+    const kc = cb.k, a = P.a, h = 0.006, f = 2*C0*(h*2*Math.PI/a)**2;
+    const E = (k, b) => spBands(P, k, false).d[b];
+    const mass = (k, u, b) => { const kp = k.map((v, i) => v + h*u[i]), km = k.map((v, i) => v - h*u[i]); return f/(E(kp, b) + E(km, b) - 2*E(k, b)); };
+    const atG = Math.hypot(...kc) < 1e-6, atL = Math.abs(kc[0] - kc[1]) < 1e-6 && Math.abs(kc[1] - kc[2]) < 1e-6 && kc[0] > 0.01;
+    let me;
+    if (atG) me = { t:'m_e', v:[mass(kc, [1,0,0], 4)] };
+    else if (atL){ const r = 1/S3; me = { t:'L', v:[mass(kc, [r,r,r], 4), mass(kc, [1/Math.SQRT2, -1/Math.SQRT2, 0], 4)] }; }
+    else me = { t:'X', v:[mass(kc, [1,0,0], 4), mass(kc, [0,1,0], 4)] };
+    const mhh = -mass([0,0,0], [1,0,0], 3), mlh = -mass([0,0,0], [1,0,0], 1);
+    const G = spBands(P, [0,0,0]).d, X = spBands(P, [1,0,0]).d, Lp = spBands(P, [0.5,0.5,0.5]).d;
+    return { vb, cb, Eg: cb.E - vb.E, direct: atG, me, mhh, mlh, gG: G[4] - G[3], gX: X[4] - G[3], gL: Lp[4] - G[3], where: atG ? 'Γ' : atL ? 'L' : (Math.abs(kc[1]) < 1e-6 && Math.abs(kc[2]) < 1e-6 ? `${fmt(kc[0],2)}·X (Δ-Linie)` : 'K-Γ') };
+  });
+}
+/* Zustandsdichte (gesamt und projiziert) und kombinierte Zustandsdichte auf einem 12³-Gitter */
+function spDOS(){
+  return memoLazy(spDOS, spKey(), () => {
+    const P = spP(), Ng = 12, b = [[-1,1,1],[1,-1,1],[1,1,-1]], E0 = -30, E1 = 20, nb = 500, dE = (E1 - E0)/nb, sg = 0.14;
+    const tot = new Float64Array(nb), pa = new Float64Array(nb), ps = new Float64Array(nb), pp = new Float64Array(nb), pst = new Float64Array(nb), jd = new Float64Array(nb);
+    const addJ = E => { const sJ = 0.22, c = (E - E0)/dE; for (let j = Math.max(0, Math.floor(c - 4*sJ/dE)); j < Math.min(nb, Math.ceil(c + 4*sJ/dE)); j++){ const x = (E0 + (j + 0.5)*dE - E)/sJ; jd[j] += sg/sJ*Math.exp(-x*x/2); } };
+    const add = (arr, E, w) => { const c = (E - E0)/dE; for (let j = Math.max(0, Math.floor(c - 4*sg/dE)); j < Math.min(nb, Math.ceil(c + 4*sg/dE)); j++){ const x = (E0 + (j + 0.5)*dE - E)/sg; arr[j] += w*Math.exp(-x*x/2); } };
+    for (let i = 0; i < Ng; i++) for (let j = 0; j < Ng; j++) for (let l = 0; l < Ng; l++){
+      const u = [(i + 0.5)/Ng, (j + 0.5)/Ng, (l + 0.5)/Ng], k = [0,1,2].map(c => u[0]*b[0][c] + u[1]*b[1][c] + u[2]*b[2][c]);
+      const r = spBands(P, k, true);
+      for (let n = 0; n < 10; n++){
+        const w = r.wts[n], E = r.d[n];
+        add(tot, E, 1); add(pa, E, w[0] + w[2] + w[3] + w[4] + w[8]); add(ps, E, w[0] + w[1]); add(pp, E, w[2] + w[3] + w[4] + w[5] + w[6] + w[7]); add(pst, E, w[8] + w[9]);
+      }
+      for (let v = 0; v < 4; v++) for (let c = 4; c < 8; c++){ const dEn = r.d[c] - r.d[v]; if (dEn < 15) addJ(dEn); }
+    }
+    const norm = 1/(Ng**3*sg*Math.sqrt(2*Math.PI));
+    for (const arr of [tot, pa, ps, pp, pst, jd]) for (let j = 0; j < nb; j++) arr[j] *= norm;
+    return { E0, dE, nb, tot, pa, ps, pp, pst, jd };
+  });
+}
+function spColor(w){
+  if (SP.fat === 'atom'){ const a = w[0] + w[2] + w[3] + w[4] + w[8]; return `rgb(${Math.round(234 + (37 - 234)*a)},${Math.round(88 + (99 - 88)*a)},${Math.round(12 + (235 - 12)*a)})`; }
+  if (SP.fat === 'orb'){ const s = w[0] + w[1], p = w[2] + w[3] + w[4] + w[5] + w[6] + w[7], ss = w[8] + w[9]; return `rgb(${Math.round(220*s + 30*p + 22*ss)},${Math.round(38*s + 64*p + 163*ss)},${Math.round(38*s + 235*p + 74*ss)})`; }
+  return null;
+}
+function spDraw(){
+  const wide = W > 900, path = spPathData(), ed = spEdges(), D = spDOS(), P = spP();
+  const R = wide ? { band:{x:W*0.012, y:H*0.02, w:W*0.53, h:H*0.63}, dos:{x:W*0.55, y:H*0.02, w:W*0.15, h:H*0.63}, info:{x:W*0.71, y:H*0.02, w:W*0.278, h:H*0.63}, opt:{x:W*0.012, y:H*0.67, w:W*0.47, h:H*0.31}, ham:{x:W*0.49, y:H*0.67, w:W*0.498, h:H*0.31} }
+                 : { band:{x:8, y:8, w:W*0.7, h:H*0.38}, dos:{x:W*0.71, y:8, w:W*0.29 - 8, h:H*0.38}, info:{x:8, y:H*0.4, w:W - 16, h:H*0.25}, opt:{x:8, y:H*0.66, w:W - 16, h:H*0.16}, ham:{x:8, y:H*0.83, w:W - 16, h:H*0.165} };
+  SP.geo = R;
+  const allLo = Math.min(...path.res.map(r => r.d[0])), y0 = Math.floor(allLo - 1), y1 = Math.ceil(Math.min(Math.max(...path.res.map(r => r.d[7])), ed.cb.E + 10) + 0.5);
+  const yt = []; const st = (y1 - y0) > 30 ? 10 : 5; for (let v = Math.ceil(y0/st)*st; v <= y1; v += st) yt.push(v);
+  const name = SP.mat === 'AlGaAs' ? `Al${fmt(SP.x,2)}Ga${fmt(1 - SP.x,2)}As` : SP_MATS[SP.mat].name;
+  const bp = plot(R.band, { title:`${name}: zehn Bänder aus sp³s*-Tight-Binding`, x0:0, x1:path.len, y0, y1, xt:path.ticks.map(t => t[0]), xf:v => (path.ticks.find(t => Math.abs(t[0] - v) < 1e-9) || ['',''])[1], yt, yf:v => v + '', xl:'', yl:'E (eV)', left:40 });
+  SP.bp = bp;
+  ctx.fillStyle = 'rgba(148,163,184,.16)'; ctx.fillRect(bp.L, bp.Y(ed.cb.E), bp.R - bp.L, bp.Y(ed.vb.E) - bp.Y(ed.cb.E));
+  clipTo(bp);
+  for (let b = 0; b < 10; b++){
+    if (SP.fat === 'none'){ polyline(path.pts.flatMap((p, i) => [p.brk ? null : undefined, [bp.X(p.s), bp.Y(path.res[i].d[b])]].filter(v => v !== undefined)), b < 4 ? '#1d4ed8' : '#ea580c', 2.2); continue; }
+    for (let i = 0; i < path.pts.length - 1; i++){ const p = path.pts[i], q = path.pts[i + 1]; if (q.brk) continue; line(bp.X(p.s), bp.Y(path.res[i].d[b]), bp.X(q.s), bp.Y(path.res[i + 1].d[b]), spColor(path.res[i].wts[b]), 3); }
+  }
+  ctx.restore();
+  for (const t of path.ticks) dline(bp.X(t[0]), bp.T, bp.X(t[0]), bp.B, '#cbd5e1', 1);
+  circle(bp.X(ed.vb.s), bp.Y(ed.vb.E), 5, '#0f172a'); circle(bp.X(ed.cb.s), bp.Y(ed.cb.E), 5, '#0f172a');
+  arrow(bp.X(ed.vb.s), bp.Y(ed.vb.E), bp.X(ed.cb.s), bp.Y(ed.cb.E) + 6, '#0f172a', 1.8);
+  pill(`E_g = ${fmt(ed.Eg, 2)} eV ${ed.direct ? 'direkt' : 'indirekt'}`, bp.X(ed.cb.s) + 8, bp.Y(ed.cb.E) - 18, {align:'left', bg:'#0f172a', col:'#fde68a', size:12});
+  if (SP.sel !== null){ const p = path.pts[SP.sel]; dline(bp.X(p.s), bp.T, bp.X(p.s), bp.B, '#7c3aed', 1.6); }
+  const leg = SP.fat === 'atom' ? (P.el === false || SP.mat === 'GaAs' || SP.mat === 'AlAs' || SP.mat === 'AlGaAs' ? 'blau: Anion (As) · orange: Kation (Ga/Al)' : 'blau/orange: die zwei Atome der Basis (gleichwertig)') : SP.fat === 'orb' ? 'rot: s · blau: p · grün: s*' : '';
+  if (leg) text(leg, bp.R - 4, bp.B - 10, {align:'right', size:11, col:'#475569'});
+  /* ---- Zustandsdichte seitlich ---- */
+  const r = R.dos; panel(r, 'Zustandsdichte');
+  const idx = E => Math.round((E - D.E0)/D.dE), j0 = Math.max(0, idx(y0)), j1 = Math.min(D.nb - 1, idx(y1));
+  let gm = 1e-9; for (let j = j0; j <= j1; j++) gm = Math.max(gm, D.tot[j]);
+  const gx = g => r.x + 8 + g/gm*(r.w - 18);
+  ctx.save(); ctx.beginPath(); ctx.rect(r.x + 4, bp.T, r.w - 8, bp.B - bp.T); ctx.clip();
+  const curve = (arr, col, fill) => { ctx.beginPath(); ctx.moveTo(r.x + 8, bp.Y(D.E0 + j0*D.dE)); for (let j = j0; j <= j1; j++) ctx.lineTo(gx(arr[j]), bp.Y(D.E0 + (j + 0.5)*D.dE)); ctx.lineTo(r.x + 8, bp.Y(D.E0 + j1*D.dE)); if (fill){ ctx.fillStyle = fill; ctx.fill(); } ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke(); };
+  curve(D.tot, '#334155', 'rgba(148,163,184,.25)');
+  if (SP.fat === 'atom') curve(D.pa, '#2563eb');
+  if (SP.fat === 'orb'){ curve(D.ps, '#dc2626'); curve(D.pp, '#2563eb'); curve(D.pst, '#16a34a'); }
+  ctx.restore();
+  dline(r.x + 4, bp.Y(ed.vb.E), r.x + r.w - 4, bp.Y(ed.vb.E), '#0f172a', 1);
+  /* ---- Messwerte ---- */
+  const inf = R.info; panel(inf, 'Aus dem Modell berechnet');
+  let y = inf.y + 38; const L = (t, o) => { y = wrapText(t, inf.x + 12, y, inf.w - 24, Object.assign({size:12}, o || {})) + 2; };
+  L(`Bandlücke: ${fmt(ed.Eg, 3)} eV, Leitungsband-Minimum bei ${ed.where}`, {weight:700});
+  L(`Abstände zum Valenzband-Maximum: Γ ${fmt(ed.gG,2)} · X ${fmt(ed.gX,2)} · L ${fmt(ed.gL,2)} eV`);
+  if (SP.mat !== 'AlGaAs') L(`gemessen: ${SP_MATS[SP.mat].exp}`, {col:'#64748b'});
+  y += 4;
+  if (ed.me.t === 'm_e') L(`Elektronenmasse m* = ${fmt(ed.me.v[0], 3)} m_e (isotrop)`);
+  else L(`Elektronen: m_längs = ${fmt(ed.me.v[0], 2)} m_e, m_quer = ${fmt(ed.me.v[1], 2)} m_e`);
+  L(`Löcher [100]: schwer ${fmt(ed.mhh, 2)} m_e, leicht ${fmt(ed.mlh, 2)} m_e`);
+  if (SP_EXPM[SP.mat]) L(SP_EXPM[SP.mat], {col:'#64748b'});
+  y += 4;
+  L(`Gitterkonstante ${fmt(P.a, 4)} nm${SP.strain ? `, Verspannung ${fmt(100*SP.strain, 1)} % ≈ ${fmt(-3*SP_BULK[SP.mat]*SP.strain, 1)} GPa` : ''}`);
+  wrapText('Valenzbänder (4): bindende sp³-Hybride. Leitungsbänder: antibindende Zustände. Spin-Bahn-Kopplung ist hier nicht enthalten (kein Split-off-Band).', inf.x + 12, y + 4, inf.w - 24, {size:11, col:'#475569'});
+  /* ---- Absorption ---- */
+  const ox0 = 0, ox1 = Math.min(12, ed.Eg + 10), jE = E => Math.round((E - D.E0)/D.dE);
+  const eps = []; let em = 1e-9; for (let E = 0.2; E <= ox1; E += 0.04){ const g = D.jd[clamp(jE(E), 0, D.nb - 1)]/(E*E); eps.push([E, g]); em = Math.max(em, g); }
+  const op = plot(R.opt, { title:'Absorption ε₂(ħω) ∝ kombinierte Zustandsdichte / (ħω)²', x0:ox0, x1:ox1, y0:0, y1:em*1.1, xt:Array.from({length:Math.floor(ox1/2) + 1}, (_, i) => 2*i), yt:[], xl:'Photonenenergie (eV)', yl:'', left:16 });
+  ctx.fillStyle = 'rgba(124,58,237,.2)'; ctx.beginPath(); ctx.moveTo(op.X(eps[0][0]), op.B); for (const [E, g] of eps) ctx.lineTo(op.X(E), op.Y(g)); ctx.lineTo(op.X(eps[eps.length - 1][0]), op.B); ctx.fill();
+  polyline(eps.map(([E, g]) => [op.X(E), op.Y(g)]), '#6d28d9', 2);
+  dline(op.X(ed.gG), op.T, op.X(ed.gG), op.B, '#dc2626', 1.2); text('direkte Lücke an Γ', op.X(ed.gG) + 4, op.T + 8, {size:10, col:'#b91c1c'});
+  /* sichtbarer Bereich */
+  const v0 = 1.65, v1 = 3.26; const gr = ctx.createLinearGradient(op.X(v0), 0, op.X(v1), 0); for (let i = 0; i <= 10; i++){ const E = v0 + (v1 - v0)*i/10; gr.addColorStop(i/10, rgba(nmRGB(HC/E), 0.9)); } ctx.fillStyle = gr; ctx.fillRect(op.X(v0), op.B - 5, op.X(v1) - op.X(v0), 5);
+  /* ---- Hamilton-Matrix ---- */
+  const hm = R.ham, k = SP.sel !== null ? path.pts[SP.sel].k : [0,0,0];
+  panel(hm, `Hamilton-Matrix |H_ij| bei k = (${k.map(v => fmt(v, 2)).join(', ')})·2π/a – im Bänderbild anklicken`);
+  const { Hr, Hi } = spH(P, k), cell = Math.min((hm.w - 140)/10, (hm.h - 44)/10), gx0 = hm.x + 86, gy0 = hm.y + 32;
+  let hmax = 0; for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) hmax = Math.max(hmax, Math.hypot(Hr[i][j], Hi[i][j]));
+  for (let i = 0; i < 10; i++){
+    text(SP_ORB[i], gx0 - 6, gy0 + (i + 0.5)*cell, {align:'right', size:10, col: i % 2 === 0 && i !== 2 && i !== 4 && i !== 6 ? '#334155' : '#334155'});
+    for (let j = 0; j < 10; j++){ const v = Math.hypot(Hr[i][j], Hi[i][j])/hmax, c = cmapSeq(v); ctx.fillStyle = v < 1e-9 ? '#f1f5f9' : `rgb(${c[0]},${c[1]},${c[2]})`; ctx.fillRect(gx0 + j*cell + 0.5, gy0 + i*cell + 0.5, cell - 1, cell - 1); }
+  }
+  const ev = spBands(P, k, false).d;
+  const ex = gx0 + 10*cell + 14;
+  text('Eigenwerte (eV):', ex, gy0 + 6, {size:11, weight:700});
+  ev.forEach((e, i) => text(fmt(e, 2), ex + (i < 5 ? 0 : 52), gy0 + 24 + (i % 5)*15, {size:11, mono:true, col: i < 4 ? '#1d4ed8' : '#c2410c'}));
+}
+function spPick(x){ const bp = SP.bp, path = spPathData(), s = (x - bp.L)/(bp.R - bp.L)*path.len; let best = 0; path.pts.forEach((p, i) => { if (Math.abs(p.s - s) < Math.abs(path.pts[best].s - s)) best = i; }); SP.sel = best; }
+function spClick(x, y){ const bp = SP.bp; if (!bp || x < bp.L || x > bp.R || y < bp.T || y > bp.B) return false; SP.drag = true; spPick(x); return true; }
+function spMove(x){ if (SP.drag) spPick(x); }
+function spControls(){
+  UI.select('Material', [['Si','Silizium'],['Ge','Germanium'],['C','Diamant'],['GaAs','Galliumarsenid'],['AlAs','Aluminiumarsenid'],['AlGaAs','Legierung AlₓGa₁₋ₓAs']], () => SP.mat, v => { SP.mat = v; SP.sel = null; buildControls(); });
+  if (SP.mat === 'AlGaAs') UI.slider('Aluminiumanteil x', {min:0, max:1, step:0.01, get:() => SP.x, set:v => SP.x = v, fmt:v => fmt(v,2)});
+  UI.slider('Gitterkonstante (Druck/Zug)', {min:-0.04, max:0.03, step:0.002, get:() => SP.strain, set:v => SP.strain = v, fmt:v => (v > 0 ? '+' : '') + fmt(100*v,1) + ' %'});
+  UI.seg('Bänder einfärben nach', [['none','–'],['atom','Atomsorte'],['orb','Orbital (s, p, s*)']], () => SP.fat, v => SP.fat = v);
+  UI.note('Parameter nach Vogl, Hjalmarson & Dow (1983). Verspannung: Hüpfintegrale skaliert mit d⁻² (Harrison). Legierung: Parameter linear gemittelt (virtueller Kristall). Zustandsdichte auf 12³ k-Punkten, 0,14 eV verbreitert.');
+}
+
+/* =====================================================================
+   STUDIUM 7: Elektronen im elektrischen Feld – Bloch-Oszillationen eines Wellenpakets,
+   Wannier-Stark-Leiter, Esaki-Tsu-Driftgeschwindigkeit (Übergitter, a = 10 nm)
+   ===================================================================== */
+const BO = { F:8, bw:80, sig:3, k0:0, tau:0.3, ws:false, t:0, rows:[], rowT:0, paused:false, key:'' };
+const BO_N = 161, BO_A = 10, HBAR_MEVFS = 658.2119569, H_MEVFS = 4135.667696;   /* a in nm; ħ, h in meV·fs */
+function boSys(){
+  return memo(boSys, BO.F + '|' + BO.bw, () => {
+    const N = BO_N, A = mat(N), t = BO.bw/4, c = (N - 1)/2;
+    for (let j = 0; j < N; j++){ A[j][j] = -BO.F*(j - c); if (j < N - 1){ A[j][j+1] = -t; A[j+1][j] = -t; } }
+    return symEig(A, N, true);
+  });
+}
+function boStart(){
+  const sys = boSys(), N = BO_N, L = Math.min(BO.bw/Math.max(BO.F, 1e-3), N*0.45), c0 = (N - 1)/2 - L/2*Math.cos(0) + (BO.k0 ? 0 : 0);
+  BO.c0 = BO.F > 0.2 ? c0 : (N - 1)/2;
+  const re = new Float64Array(N), im = new Float64Array(N); let n2 = 0;
+  for (let j = 0; j < N; j++){ const g = Math.exp(-((j - BO.c0)**2)/(4*BO.sig*BO.sig)); re[j] = g*Math.cos(BO.k0*Math.PI*j); im[j] = g*Math.sin(BO.k0*Math.PI*j); n2 += g*g; }
+  const cr = new Float64Array(N), ci = new Float64Array(N);
+  for (let n = 0; n < N; n++){ let a = 0, b = 0; for (let j = 0; j < N; j++){ a += sys.V[j][n]*re[j]; b += sys.V[j][n]*im[j]; } cr[n] = a/Math.sqrt(n2); ci[n] = b/Math.sqrt(n2); }
+  BO.c = [cr, ci]; BO.t = 0; BO.rows = []; BO.rowT = 0; BO.key = BO.F + '|' + BO.bw + '|' + BO.sig + '|' + BO.k0;
+}
+function boPsi(t){
+  const sys = boSys(), N = BO_N, [cr, ci] = BO.c, pr = new Float64Array(N), pi = new Float64Array(N);
+  for (let n = 0; n < N; n++){ const ph = -sys.d[n]*t/HBAR_MEVFS, c = Math.cos(ph), s = Math.sin(ph), ar = cr[n]*c - ci[n]*s, ai = cr[n]*s + ci[n]*c; if (Math.abs(ar) + Math.abs(ai) < 1e-7) continue; for (let j = 0; j < N; j++){ pr[j] += sys.V[j][n]*ar; pi[j] += sys.V[j][n]*ai; } }
+  return [pr, pi];
+}
+function boDraw(dt){
+  const wide = W > 900, N = BO_N, sys = boSys();
+  if (BO.key !== BO.F + '|' + BO.bw + '|' + BO.sig + '|' + BO.k0) boStart();
+  const TB = BO.F > 0.05 ? H_MEVFS/BO.F : Infinity, TBv = Math.min(TB, 6000), rate = TBv/2.6, HT = 220, dRow = 3*TBv/HT;
+  if (!BO.paused){ const tn = BO.t + dt*rate; while (BO.rowT <= tn){ const [a, b] = boPsi(BO.rowT); const r = Float32Array.from(a, (v, j) => v*v + b[j]*b[j]); r.t = BO.rowT; BO.rows.push(r); if (BO.rows.length > HT) BO.rows.shift(); BO.rowT += dRow; } BO.t = tn; }
+  const [pr, pi] = boPsi(BO.t), rho = Array.from(pr, (v, j) => v*v + pi[j]*pi[j]);
+  let xm = 0, Em = 0; rho.forEach((r, j) => xm += r*j);
+  for (let n = 0; n < N; n++){ const [cr, ci] = BO.c; Em += (cr[n]**2 + ci[n]**2)*sys.d[n]; }
+  const R = wide ? { band:{x:W*0.012, y:H*0.02, w:W*0.63, h:H*0.44}, st:{x:W*0.012, y:H*0.48, w:W*0.63, h:H*0.5}, k:{x:W*0.655, y:H*0.02, w:W*0.333, h:H*0.44}, et:{x:W*0.655, y:H*0.48, w:W*0.333, h:H*0.5} }
+                 : { band:{x:8, y:8, w:W - 16, h:H*0.3}, st:{x:8, y:H*0.32, w:W - 16, h:H*0.3}, k:{x:8, y:H*0.64, w:W*0.5 - 12, h:H*0.35}, et:{x:W*0.5 + 4, y:H*0.64, w:W*0.5 - 12, h:H*0.35} };
+  /* ---- gekipptes Band im Ortsraum ---- */
+  const c = (N - 1)/2, t = BO.bw/4, Ls = BO.F > 0.05 ? BO.bw/BO.F : N;
+  const half = Math.round(clamp(Ls/2 + 4*BO.sig + 12, 20, (N - 1)/2)), jl = c - half, jr = c + half;   /* Ausschnitt um die Schwingung */
+  const span = BO.F*half + 2*t + 6, xt = []; const xs = half > 60 ? 40 : half > 30 ? 20 : 10; for (let v = Math.ceil(jl/xs)*xs; v <= jr; v += xs) xt.push(v);
+  const xfmt = v => fmt((v - c)*BO_A, 0) + ' nm';
+  const bp = plot(R.band, { title:`Band im Feld: Bandkanten ±${fmt(2*t,0)} meV, gekippt um eFa = ${fmt(BO.F,1)} meV pro Periode`, x0:jl, x1:jr, y0:-span, y1:span, xt, xf:xfmt, yt:[], xl:'Ort x', yl:'Energie', left:16 });
+  clipTo(bp);
+  ctx.fillStyle = 'rgba(37,99,235,.12)'; ctx.beginPath(); ctx.moveTo(bp.X(0), bp.Y(-BO.F*(0 - c) - 2*t)); ctx.lineTo(bp.X(N - 1), bp.Y(-BO.F*(N - 1 - c) - 2*t)); ctx.lineTo(bp.X(N - 1), bp.Y(-BO.F*(N - 1 - c) + 2*t)); ctx.lineTo(bp.X(0), bp.Y(-BO.F*(0 - c) + 2*t)); ctx.fill();
+  for (const s of [-1, 1]) line(bp.X(0), bp.Y(BO.F*c + s*2*t), bp.X(N - 1), bp.Y(-BO.F*(N - 1 - c) + s*2*t), '#2563eb', 1.8);
+  if (BO.ws){ /* Wannier-Stark-Zustände: lokalisiert, Energieabstand eFa */
+    const mid = Math.floor(N/2);
+    for (let n = mid - 3; n <= mid + 3; n++){ let mx = 0; for (let j = 0; j < N; j++) mx = Math.max(mx, sys.V[j][n]**2); ctx.strokeStyle = 'rgba(124,58,237,.8)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let j = 0; j < N; j++){ const y = bp.Y(sys.d[n]) - sys.V[j][n]**2/mx*span*0.12; j ? ctx.lineTo(bp.X(j), y) : ctx.moveTo(bp.X(j), y); } ctx.stroke(); dline(bp.L, bp.Y(sys.d[n]), bp.R, bp.Y(sys.d[n]), 'rgba(124,58,237,.35)', 1, [2,3]); }
+  }
+  const rmax = Math.max(...rho) || 1;
+  ctx.fillStyle = 'rgba(220,38,38,.55)'; ctx.beginPath(); ctx.moveTo(bp.X(0), bp.Y(Em)); rho.forEach((r, j) => ctx.lineTo(bp.X(j), bp.Y(Em) - r/rmax*(bp.B - bp.T)*0.22)); ctx.lineTo(bp.X(N - 1), bp.Y(Em)); ctx.fill();
+  dline(bp.L, bp.Y(Em), bp.R, bp.Y(Em), 'rgba(220,38,38,.6)', 1);
+  ctx.restore();
+  arrow(bp.R - 90, bp.T + 14, bp.R - 30, bp.T + 14, '#0f172a', 2); text('Kraft auf e⁻', bp.R - 96, bp.T + 14, {align:'right', size:11, col:'#0f172a'});
+  /* ---- Orts-Zeit-Bild ---- */
+  const sp = plot(R.st, { title:'Aufenthaltswahrscheinlichkeit |ψ(x, t)|² – Zeit läuft nach unten (letzte 3 Perioden)', x0:jl, x1:jr, y0:-3*TBv, y1:0, xt, xf:xfmt, yt:[0, -TBv, -2*TBv, -3*TBv].filter(v => isFinite(v)), yf:v => { const m = Math.round(-v/TBv); return m ? m + '·T_B' : '0'; }, xl:'Ort x', yl:'', left:56 });
+  const img = boDraw.img || (boDraw.img = document.createElement('canvas')); img.width = N; img.height = HT; const o = img.getContext('2d'), id = o.createImageData(N, HT);
+  let gm = 1e-9; for (const r of BO.rows) for (const v of r) gm = Math.max(gm, v);
+  BO.rows.forEach((r, i) => { const y = i; for (let j = 0; j < N; j++){ const col = cmapSeq(Math.sqrt(r[j]/gm)), p = 4*(y*N + j); id.data[p] = col[0]; id.data[p+1] = col[1]; id.data[p+2] = col[2]; id.data[p+3] = 255; } });
+  o.putImageData(id, 0, 0); ctx.imageSmoothingEnabled = true;
+  if (BO.rows.length) ctx.drawImage(img, jl, 0, jr - jl + 1, BO.rows.length, sp.L, sp.T, sp.R - sp.L, (sp.B - sp.T)*BO.rows.length/HT);
+  /* halbklassische Bahn */
+  if (BO.F > 0.2){ const kk = BO.k0*Math.PI, pts = []; for (let i = 0; i < BO.rows.length; i++){ const tt = BO.rows[i].t, x = BO.c0 + (2*t/BO.F)*(Math.cos(kk) - Math.cos(kk + BO.F*tt/HBAR_MEVFS)); pts.push([sp.X(x), sp.T + (i + 0.5)/HT*(sp.B - sp.T)]); } polyline(pts, 'rgba(255,255,255,.9)', 1.4, [4,4]); }
+  text('weiß gestrichelt: halbklassisch ħ dk/dt = −eE', sp.R - 4, sp.B - 10, {align:'right', size:10, col:'#e2e8f0'});
+  /* ---- k-Raum ---- */
+  const kp = plot(R.k, { title:'Bewegung im k-Raum: k wächst gleichmäßig', x0:-1, x1:1, y0:-2.6*t, y1:2.6*t, xt:[-1, 0, 1], xf:v => v < -0.5 ? '−π/a' : v > 0.5 ? 'π/a' : '0', yt:[-2*t, 0, 2*t].map(v => Math.round(v)), yf:v => v + '', xl:'k', yl:'E (meV)', left:40 });
+  polyline(Array.from({length:101}, (_, i) => { const k = -1 + i/50; return [kp.X(k), kp.Y(-2*t*Math.cos(k*Math.PI))]; }), '#2563eb', 2.6);
+  const kn = BO.k0 + BO.F*BO.t/HBAR_MEVFS/Math.PI, kw = ((kn + 1) % 2 + 2) % 2 - 1;
+  circle(kp.X(kw), kp.Y(-2*t*Math.cos(kw*Math.PI)), 7, '#dc2626', '#fff', 2);
+  const v = Math.sin(kw*Math.PI);
+  arrow(kp.X(kw), kp.Y(-2*t*Math.cos(kw*Math.PI)) - 16, kp.X(kw) + 34*v, kp.Y(-2*t*Math.cos(kw*Math.PI)) - 16, '#16a34a', 2);
+  text(v >= 0 ? 'v > 0: läuft mit der Kraft' : 'v < 0: läuft gegen die Kraft (negative eff. Masse)', kp.L + 6, kp.B - 12, {size:11, weight:700, col: v >= 0 ? '#15803d' : '#b91c1c'});
+  /* ---- Esaki-Tsu ---- */
+  const Fmax = 30, vd = F => { const wt = F*BO.tau*1000/HBAR_MEVFS; return BO.bw*1e-3*BO_A*1e-9/(2*6.582119569e-16)*wt/(1 + wt*wt); };
+  const vmax = BO.bw*1e-3*BO_A*1e-9/(2*6.582119569e-16)/2;
+  const ep = plot(R.et, { title:'Driftgeschwindigkeit mit Streuung (Esaki-Tsu)', x0:0, x1:Fmax, y0:0, y1:vmax*1.15/1e5, xt:[0, 10, 20, 30], yt:[0, 1, 2, 3, 4, 5].filter(v => v <= vmax*1.15/1e5), yf:v => v + '', xl:'Feld (kV/cm)', yl:'v (10⁵ m/s)', left:40 });
+  polyline(Array.from({length:121}, (_, i) => { const F = i/120*Fmax; return [ep.X(F), ep.Y(vd(F)/1e5)]; }), '#0f766e', 2.6);
+  circle(ep.X(Math.min(BO.F, Fmax)), ep.Y(vd(BO.F)/1e5), 6, '#dc2626', '#fff', 2);
+  const Fc = HBAR_MEVFS/(BO.tau*1000);
+  dline(ep.X(Fc), ep.T, ep.X(Fc), ep.B, '#94a3b8', 1); text('ω_Bτ = 1', ep.X(Fc) + 4, ep.T + 8, {size:10, col:'#64748b'});
+  text(Fc < Fmax ? 'rechts davon: negativer differentieller Widerstand' : '', ep.R - 4, ep.B - 12, {align:'right', size:11, col:'#b91c1c'});
+  /* Kennzahlen */
+  const yInfo = bp.T + 32;
+  text(`T_B = h/(eFa) = ${isFinite(TB) ? fmt(TB/1000, 2) + ' ps' : '∞'}   ·   Amplitude Δ/(eF) = ${BO.F > 0.05 ? fmt(BO.bw/BO.F*BO_A, 0) + ' nm' : '∞'}   ·   t = ${fmt(BO.t/1000, 2)} ps`, bp.L + 8, yInfo, {size:12, weight:700, col:'#334155'});
+}
+function boControls(){
+  UI.slider('Elektrisches Feld', {min:0, max:30, step:0.5, get:() => BO.F, set:v => BO.F = v, fmt:v => `${fmt(v,1)} kV/cm`});
+  UI.slider('Bandbreite Δ (Minibands im Übergitter)', {min:20, max:200, step:5, get:() => BO.bw, set:v => BO.bw = v, fmt:v => `${v} meV`});
+  UI.slider('Breite des Wellenpakets', {min:1.5, max:15, step:0.5, get:() => BO.sig, set:v => BO.sig = v, fmt:v => `${fmt(v*BO_A,0)} nm`});
+  UI.slider('Start-Wellenzahl k₀', {min:-1, max:1, step:0.05, get:() => BO.k0, set:v => BO.k0 = v, fmt:v => `${fmt(v,2)}·π/a`});
+  UI.slider('Streuzeit τ (für Esaki-Tsu)', {min:0.05, max:2, step:0.05, get:() => BO.tau, set:v => BO.tau = v, fmt:v => `${fmt(v,2)} ps`});
+  UI.check('Wannier-Stark-Zustände zeigen', () => BO.ws, v => BO.ws = v);
+  UI.buttons([['Neu starten', () => boStart(), 'primary'], [BO.paused ? 'Weiter' : 'Pause', () => { BO.paused = !BO.paused; buildControls(); }]]);
+  UI.note(`Exakte Zeitentwicklung einer Tight-Binding-Kette aus ${BO_N} Quantentöpfen (Periode a = 10 nm) im Feld. Gemessen 1992 in GaAs/AlGaAs-Übergittern (Feldmann, Leo u. a.).`);
+}
+
+/* =====================================================================
+   STUDIUM 8: Kristall im Magnetfeld – Hofstadter-Schmetterling,
+   Landau-Niveaus, Hall-Leitwert der Lücken (TKNN, Diophantische Gleichung)
+   ===================================================================== */
+const HS = { Q:32, a:1/3, chern:true, landau:true, drag:false };
+const HS_POS = [[220,38,38],[249,115,22],[234,179,8],[132,204,22],[236,72,153],[168,85,247],[190,18,60],[251,146,60]];
+const HS_NEG = [[37,99,235],[6,182,212],[16,185,129],[139,92,246],[14,165,233],[100,116,139],[29,78,216],[45,212,191]];
+function hsFracs(Q){ return memo(hsFracs, Q, () => { const L = []; for (let q = 1; q <= Q; q++) for (let p = 0; p <= q; p++) if (gcd(p, q) === 1) L.push([p, q, p/q]); L.sort((a, b) => a[2] - b[2]); return L; }); }
+/* Harper-Matrix (reell) bei kx = ky = 0 bzw. π/q; t = 1 */
+function hsEdgeEig(p, q, half){
+  if (q === 1) return [half ? 4 : -4];
+  const A = mat(q), sh = half ? Math.PI/q : 0, cc = half ? -1 : 1;
+  for (let m = 0; m < q; m++){ A[m][m] = -2*Math.cos(2*Math.PI*p/q*m + sh); if (m < q - 1){ A[m][m+1] += -1; A[m+1][m] += -1; } }
+  A[q-1][0] += -cc; A[0][q-1] += -cc;
+  return Array.from(symEig(A, q, false).d);
+}
+function hsBands(p, q){ const e = hsEdgeEig(p, q, false).concat(hsEdgeEig(p, q, true)).sort((a, b) => a - b); const B = []; for (let i = 0; i < q; i++) B.push([e[2*i], e[2*i+1]]); return B; }
+const hsAll = () => memo(hsAll, HS.Q, () => hsFracs(HS.Q).map(([p, q, a]) => ({ p, q, a, B: hsBands(p, q) })));
+/* Hall-Leitwert der r-ten Lücke: r = q·s + p·t mit |t| ≤ q/2 */
+function hsT(r, p, q){ if (r === 0 || r === q) return 0; for (let t = -Math.floor(q/2); t <= Math.floor(q/2); t++){ if (((r - p*t) % q + q) % q === 0) return t; } return 0; }
+function hsNearest(a){ const L = hsAll(); let lo = 0, hi = L.length - 1; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (L[m].a < a) lo = m; else hi = m; } return Math.abs(L[lo].a - a) <= Math.abs(L[hi].a - a) ? L[lo] : L[hi]; }
+function hsColor(t){ if (!t) return [255,255,255]; const c = t > 0 ? HS_POS[(t - 1) % 8] : HS_NEG[(-t - 1) % 8]; return c.map(v => Math.round(255 - (255 - v)*0.78)); }
+function hsDraw(){
+  const wide = W > 900, sel = hsNearest(HS.a);
+  const R = wide ? { bf:{x:W*0.012, y:H*0.02, w:W*0.6, h:H*0.96}, sp:{x:W*0.625, y:H*0.02, w:W*0.363, h:H*0.5}, info:{x:W*0.625, y:H*0.54, w:W*0.363, h:H*0.44} }
+                 : { bf:{x:8, y:8, w:W - 16, h:H*0.48}, sp:{x:8, y:H*0.5, w:W - 16, h:H*0.26}, info:{x:8, y:H*0.78, w:W - 16, h:H*0.21} };
+  const bp = plot(R.bf, { title:'Hofstadter-Schmetterling: erlaubte Energien gegen den Fluss pro Elementarzelle', x0:0, x1:1, y0:-4.2, y1:4.2, xt:[0, 0.25, 1/3, 0.5, 2/3, 0.75, 1], xf:v => ({0:'0', 0.25:'1/4', 0.5:'1/2', 0.75:'3/4', 1:'1'})[v] || (v < 0.5 ? '1/3' : '2/3'), yt:[-4,-2,0,2,4], yf:v => v + '', xl:'α = Φ/Φ₀', yl:'E (t)', left:36 });
+  HS.bp = bp;
+  const iw = Math.max(50, Math.round(bp.R - bp.L)), ih = Math.max(50, Math.round(bp.B - bp.T));
+  const img = memo(hsDraw, [HS.Q, HS.chern, iw, ih].join(), () => {
+    const L = hsAll(), oc = document.createElement('canvas'); oc.width = iw; oc.height = ih; const o = oc.getContext('2d'), id = o.createImageData(iw, ih), dE = 8.4/ih;
+    for (let x = 0; x < iw; x++){
+      const f = hsNearest((x + 0.5)/iw), Bs = f.B, exact = Math.abs(f.a*iw - (x + 0.5)) <= 0.75;   /* liegt der Bruch in dieser Pixelspalte? */
+      for (let y = 0; y < ih; y++){
+        const E = 4.2 - (y + 0.5)*dE; let r = 0, inside = false;
+        for (const [lo, hi] of Bs){ if (E >= lo - dE*0.6 && E <= hi + dE*0.6){ inside = true; break; } if (E > hi) r++; }
+        const c = inside ? (exact ? [15,23,42] : [203,213,225]) : (HS.chern ? hsColor(hsT(r, f.p, f.q)) : [255,255,255]), p = 4*(y*iw + x);
+        id.data[p] = c[0]; id.data[p+1] = c[1]; id.data[p+2] = c[2]; id.data[p+3] = 255;
+      }
+    }
+    o.putImageData(id, 0, 0); return oc;
+  });
+  ctx.drawImage(img, bp.L, bp.T, bp.R - bp.L, bp.B - bp.T);
+  if (HS.landau){
+    clipTo(bp);
+    for (let n = 0; n < 8; n++) for (const side of [0, 1]) for (const sg of [-1, 1]){
+      const pts = Array.from({length:61}, (_, i) => { const a = i/60*0.35, E = sg*(-4 + 4*Math.PI*a*(n + 0.5)); return [bp.X(side ? 1 - a : a), bp.Y(E)]; });
+      polyline(pts, 'rgba(22,163,74,.9)', 1.3, [4,3]);
+    }
+    ctx.restore();
+  }
+  line(bp.X(sel.a), bp.T, bp.X(sel.a), bp.B, '#7c3aed', 2);
+  pill(`α = ${sel.p}/${sel.q}`, bp.X(sel.a), bp.T + 14, {bg:'#7c3aed', col:'#fff', size:12});
+  /* ---- Bänder bei gewähltem α ---- */
+  const { p, q } = sel;
+  const spec = memo(hsBands, p + '/' + q, () => {
+    const nk = q > 1 ? 41 : 2, out = [];
+    for (let i = 0; i < nk; i++){
+      const kx = -Math.PI/q + i/(nk - 1)*2*Math.PI/q;
+      if (q === 1){ out.push([kx, [-2*Math.cos(kx) - 2]]); continue; }
+      const Hr = mat(q), Hi = mat(q);
+      for (let m = 0; m < q; m++){ Hr[m][m] = -2*Math.cos(2*Math.PI*p/q*m); if (m < q - 1){ Hr[m][m+1] += -1; Hr[m+1][m] += -1; } }
+      Hr[q-1][0] += -Math.cos(q*kx); Hi[q-1][0] += -Math.sin(q*kx); Hr[0][q-1] += -Math.cos(q*kx); Hi[0][q-1] += Math.sin(q*kx);
+      out.push([kx, Array.from(hermEig(Hr, Hi, q, false).d)]);
+    }
+    return out;
+  });
+  const kM = Math.PI/q, sp2 = plot(R.sp, { title:`${q} Teilbänder bei α = ${p}/${q} (k_y = 0) mit Chern-Zahlen`, x0:-kM, x1:kM, y0:-4.2, y1:4.2, xt:[-kM, 0, kM], xf:v => v < 0 ? '−π/(qa)' : v > 0 ? 'π/(qa)' : '0', yt:[-4,-2,0,2,4], yf:v => v + '', xl:'kₓ', yl:'E (t)', left:36 });
+  const Bs = sel.B;
+  for (let r = 1; r < q; r++){ const tr = hsT(r, p, q), c = hsColor(tr); ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.fillRect(sp2.L, sp2.Y(Bs[r][0]), sp2.R - sp2.L, sp2.Y(Bs[r - 1][1]) - sp2.Y(Bs[r][0])); if (q <= 12 && sp2.Y(Bs[r - 1][1]) - sp2.Y(Bs[r][0]) > 13) text(`σ = ${tr > 0 ? '+' : ''}${tr} e²/h`, sp2.L + 6, (sp2.Y(Bs[r][0]) + sp2.Y(Bs[r - 1][1]))/2, {size:10, weight:700, col:'#0f172a'}); }
+  if (q > 1) for (let b = 0; b < q; b++) polyline(spec.map(([kx, d]) => [sp2.X(kx), sp2.Y(d[b])]), '#0f172a', 1.8);
+  else polyline([[sp2.L, sp2.Y(-4)], [sp2.R, sp2.Y(-4)]], '#0f172a', 1.8);
+  if (q > 1 && q <= 16) for (let b = 0; b < q; b++){ const Cb = hsT(b + 1, p, q) - hsT(b, p, q); text(`C=${Cb}`, sp2.R - 4, sp2.Y((Bs[b][0] + Bs[b][1])/2), {align:'right', size:10, weight:700, col:'#7c3aed'}); }
+  /* ---- Info ---- */
+  const inf = R.info; panel(inf, 'Einordnung');
+  let y = inf.y + 38;
+  const Bfield = a => sel.a*4.1357e-15/(a*a);
+  y = wrapText(`Fluss pro Zelle Φ = ${p}/${q}·Φ₀ (Φ₀ = h/e): das Band zerfällt in ${q} Teilbänder.`, inf.x + 12, y, inf.w - 24, {size:12, weight:700}) + 2;
+  y = wrapText(`nötiges Magnetfeld: ${sel.a ? Math.round(Bfield(0.3e-9)).toLocaleString('de-AT') + ' T bei a = 0,3 nm' : '0'}${sel.a ? ', ' + fmt(Bfield(14e-9), 0) + ' T bei a = 14 nm (Moiré)' : ''}`, inf.x + 12, y, inf.w - 24, {size:12}) + 4;
+  y = wrapText('Schwarz: Teilbänder bei α = p/q (q ≤ Grenze), grau: Bänder benachbarter Brüche. Lücken sind nach ihrem Hall-Leitwert σ = t·e²/h eingefärbt (weiß: t = 0). t folgt aus der Diophantischen Gleichung r = q·s + p·t, r = Anzahl der Teilbänder darunter (Thouless, Kohmoto, Nightingale, den Nijs 1982). Grün gestrichelt: Landau-Niveaus E = −4t + 4πα·t·(n + ½) für kleine Felder.', inf.x + 12, y, inf.w - 24, {size:11, col:'#334155'});
+  wrapText('Beobachtet 2013 in Graphen auf hBN: Das Moiré-Übergitter macht die Zelle groß genug für erreichbare Felder.', inf.x + 12, y + 4, inf.w - 24, {size:11, col:'#475569'});
+}
+function hsPick(x){ const bp = HS.bp; HS.a = clamp((x - bp.L)/(bp.R - bp.L), 0, 1); }
+function hsClick(x, y){ const bp = HS.bp; if (!bp || x < bp.L || x > bp.R || y < bp.T || y > bp.B) return false; HS.drag = true; hsPick(x); return true; }
+function hsMove(x){ if (HS.drag) hsPick(x); }
+function hsControls(){
+  UI.slider('größter Nenner q', {min:4, max:48, step:1, get:() => HS.Q, set:v => HS.Q = v, fmt:v => String(v)});
+  UI.slider('Fluss α = Φ/Φ₀', {min:0, max:1, step:0.001, get:() => HS.a, set:v => HS.a = v, fmt:v => { const s = hsNearest(v); return `${fmt(v,3)} → ${s.p}/${s.q}`; }});
+  UI.buttons([['1/2', () => { HS.a = 0.5; buildControls(); }], ['1/3', () => { HS.a = 1/3; buildControls(); }], ['1/4', () => { HS.a = 0.25; buildControls(); }], ['2/5', () => { HS.a = 0.4; buildControls(); }], ['1/10', () => { HS.a = 0.1; buildControls(); }]]);
+  UI.check('Lücken nach Hall-Leitwert färben', () => HS.chern, v => HS.chern = v);
+  UI.check('Landau-Niveaus einzeichnen', () => HS.landau, v => HS.landau = v);
+  UI.note('Quadratgitter mit Hüpfen t im senkrechten Magnetfeld (Peierls-Phase, Landau-Eichung). Bandkanten aus der Harper-Gleichung bei zwei k-Punkten (Chambers-Relation). Im Schmetterling klicken oder ziehen.');
+}
+
+/* =====================================================================
    Aufträge
    ===================================================================== */
 const TASKS = [
@@ -1051,16 +2294,170 @@ const TASKS = [
       a:'Je stärker gekrümmt das Band, desto kleiner die effektive Masse: m*(GaAs) ≈ 0,067 m_e, in Si (längs) 0,98 m_e. Elektronen in GaAs sind deshalb sehr beweglich – das nutzt man für Hochfrequenz-Transistoren.' }
   ]
 ];
+/* ---------- Aufträge der Studium-Stationen ---------- */
+const UNI_TASKS = [
+  [ /* Zwei Atome pro Zelle */
+    { n:'Zwei Atomsorten', min:3, setup(){ Object.assign(DK, {mode:'ion', eA:-0.8, eB:0.8, N:14, open:true, dis:0, extra:'wind', sel:-1}); },
+      q:'Gib den Atomen A und B verschiedene Energien. Wo öffnet sich die Lücke, und auf welchem Atom sitzen die Elektronen des unteren Bandes?',
+      a:'Die Lücke öffnet sich an der Zonengrenze π/a und ist bei t₁ = t₂ genau |ε_A − ε_B| groß. Das untere Band liegt überwiegend auf dem Atom mit der tieferen Energie (blau): Die Elektronen sitzen beim elektronegativeren Atom – das ist die ionische Bindung wie in NaCl. Bei k = 0 mischen beide Atome stärker als an der Zonengrenze.' },
+    { n:'Dimerisierung', min:3, setup(){ Object.assign(DK, {mode:'ssh', t1:1.4, t2:0.8, N:14, open:false, dis:0, extra:'wind', sel:-1}); },
+      q:'Gleiche Atome, aber abwechselnd kurze und lange Bindungen. Vergleiche mit der gestrichelten einatomigen Kette. Wie groß ist die Lücke?',
+      a:'Durch die doppelte Zelle wird die einatomige Bandstruktur in die halb so große Brillouin-Zone zurückgefaltet (gestrichelt). Die Bindungsalternanz öffnet an π/a eine Lücke von 2|t₁ − t₂|. Bei t₁ = t₂ verschwindet sie wieder – dann ist die Verdopplung der Zelle rein formal.' },
+    { n:'Topologische Randzustände', min:3, setup(){ Object.assign(DK, {mode:'ssh', t1:0.6, t2:1.4, N:14, open:true, dis:0, extra:'wind', sel:13}); },
+      q:'Bei t₁ < t₂ und offenen Enden liegen zwei Eigenwerte mitten in der Lücke. Wo sitzen diese Zustände? Was passiert bei t₁ > t₂ oder im Ring?',
+      a:'Die beiden Zustände bei E = 0 sind an den Enden lokalisiert und fallen ins Innere exponentiell ab. Sie existieren genau dann, wenn die Windungszahl W = 1 ist (der Kreis d(k) umläuft den Ursprung). Bei t₁ > t₂ ist W = 0 und die Randzustände verschwinden; im Ring gibt es keine Enden. Das ist das einfachste Beispiel der Bulk-Rand-Korrespondenz (Su, Schrieffer, Heeger 1979).' },
+    { n:'Geschützt durch Symmetrie', min:3, setup(){ Object.assign(DK, {mode:'ssh', t1:0.6, t2:1.4, N:14, open:true, dis:0.4, disType:'hop', extra:'wind', sel:13}); },
+      q:'Die Hüpfamplituden sind jetzt zufällig gestört. Bleiben die Randzustände bei E = 0? Schalte auf Unordnung in den Energien ε um.',
+      a:'Unordnung in t erhält die chirale Symmetrie (das Spektrum bleibt symmetrisch um E = 0): Die Randzustände bleiben exakt bei null. Unordnung in ε bricht diese Symmetrie, die Randzustände wandern von E = 0 weg. Topologischer Schutz gilt immer nur relativ zu einer Symmetrie.' },
+    { n:'Peierls-Instabilität', min:3, setup(){ Object.assign(DK, {mode:'ssh', t1:1, t2:1, N:14, open:false, dis:0, extra:'peierls', kappa:1.2, sel:-1}); },
+      q:'Bei halber Füllung ist die gleichmäßige Kette ein Metall. Was zeigt die Energie E(δ)? Verändere κ und lass das Gitter verzerren.',
+      a:'Die elektronische Energie sinkt bei kleiner Verzerrung schneller (∝ δ² ln δ) als die elastische Energie κδ² steigt. Deshalb liegt das Minimum für jedes κ bei δ ≠ 0: Ein eindimensionales Metall dimerisiert spontan und wird zum Isolator (Peierls-Übergang, z. B. Polyacetylen). Je steifer das Gitter, desto kleiner die Verzerrung – aber nie null.' }
+  ],
+  [ /* Zentrale Gleichung */
+    { n:'Nur eine Fourier-Komponente', min:3, setup(){ Object.assign(PW, {pot:'cos', U:2, M:8, kf:1, band:0}); },
+      q:'Das Potential ist ein reiner Kosinus: nur U₁ ≠ 0. Vergleiche die gemessenen Lücken mit 2|U_G|.',
+      a:'Die erste Lücke ist ziemlich genau 2|U₁| = 4 eV. Die höheren Lücken sind nicht null, aber klein: Sie entstehen erst in höherer Ordnung der Störungsrechnung (die Welle wird zweimal an U₁ gestreut). Die Faustregel „Lücke = 2|U_G|“ gilt also für schwache Potentiale.' },
+    { n:'Zwei gleiche Atome', min:3, setup(){ Object.assign(PW, {pot:'g2', V1:12, V2:12, x2:0.5, sig:0.035, M:8, kf:1, band:0}); },
+      q:'Zwei gleiche Atome bei 0 und a/2. Welche Lücken fehlen? Verschiebe dann Atom 2 ein wenig.',
+      a:'Alle ungeraden Lücken (m = 1, 3, 5) verschwinden: Der Strukturfaktor S_m = V(1 + e^(−iπm)) ist dort null – die Streuwellen der beiden Atome löschen sich aus. Physikalisch ist die Periode in Wahrheit a/2. Sobald man das Atom verschiebt, öffnen sich die Lücken wieder. Dasselbe Prinzip erklärt ausgelöschte Reflexe in der Röntgenbeugung.' },
+    { n:'Zwei verschiedene Atome', min:3, setup(){ Object.assign(PW, {pot:'g2', V1:14, V2:6, x2:0.5, sig:0.035, M:8, kf:1, band:0}); },
+      q:'Jetzt sind die Atome verschieden tief. Wovon hängt die Größe der ungeraden Lücken ab?',
+      a:'Bei x₂ = a/2 ist S_m für ungerade m proportional zu V₁ − V₂: Die Lücke misst den Unterschied der beiden Atome. Genau so wird aus Silizium (zwei gleiche Atome) ein polarer Halbleiter wie GaAs mit zusätzlicher „ionischer“ Lücke.' },
+    { n:'Wie viele ebene Wellen?', min:3, setup(){ Object.assign(PW, {pot:'g1', V1:30, sig:0.02, M:2, kf:0, band:0}); },
+      q:'Ein schmales, tiefes Atompotential. Erhöhe M von 2 bis 15 und beobachte das Konvergenzbild.',
+      a:'Ein schmales Potential hat viele große Fourier-Komponenten, deshalb braucht man viele ebene Wellen, bis die Energien stabil sind. Echte Atomkerne sind noch viel „spitzer“ – darum ersetzt man sie in Bandstrukturrechnungen (Dichtefunktionaltheorie) durch glatte Pseudopotentiale.' },
+    { n:'Vergleich mit der exakten Lösung', min:3, setup(){ Object.assign(PW, {pot:'kp', V1:8, bf:0.25, M:4, kf:0.5, band:0}); },
+      q:'Für Rechteckbarrieren ist die exakte Lösung bekannt (Punkte). Ab welchem M stimmen die ebenen Wellen überein?',
+      a:'Die unteren Bänder passen schon bei kleinem M, die oberen brauchen mehr ebene Wellen. Die scharfen Kanten des Rechteckpotentials erzeugen langsam abfallende Fourier-Komponenten – deshalb konvergiert die Rechnung hier langsamer als beim Kosinus.' },
+    { n:'Bloch-Funktion', min:3, setup(){ Object.assign(PW, {pot:'g1', V1:12, sig:0.035, M:8, kf:0.5, band:0, wave:'u'}); },
+      q:'Schalte zwischen ψ_k und u_k um und verschiebe k. Was ist an u_k besonders? Was passiert an der Zonengrenze?',
+      a:'u_k(x) ist gitterperiodisch, ψ_k(x) = e^(ikx)·u_k(x) ist es nicht (Bloch-Theorem). An der Zonengrenze werden die Bloch-Funktionen reell: stehende Wellen. Im unteren Band liegen die Maxima von |ψ|² auf den Atomen, im oberen dazwischen.' }
+  ],
+  [ /* Phononen */
+    { n:'Akustisch und optisch', min:3, setup(){ Object.assign(PH, {m1:23, m2:35.5, C1:30, C2:30, kf:0.05, br:'ac', ex:'nacl'}); },
+      q:'Vergleiche bei kleinem q die beiden Zweige. Wie bewegen sich die Atome einer Zelle jeweils?',
+      a:'Im akustischen Zweig schwingen beide Atome gleichphasig – das ist Schall, ω wächst linear mit q. Im optischen Zweig schwingen sie gegeneinander. Sind die Atome verschieden geladen (Na⁺, Cl⁻), entsteht ein schwingender Dipol, der mit Infrarotlicht koppelt – daher der Name.' },
+    { n:'Gleiche Massen', min:3, setup(){ Object.assign(PH, {m1:30, m2:30, C1:30, C2:30, kf:0.95, br:'ac', ex:'mono'}); },
+      q:'Beide Atome und beide Federn sind gleich. Warum verschwindet die Lücke an der Zonengrenze?',
+      a:'Dann ist die Kette in Wahrheit einatomig mit halber Gitterkonstante. Der „optische“ Zweig ist nur der zurückgefaltete akustische Zweig. Erst ein Unterschied in Masse oder Federkonstante öffnet eine Lücke – genau wie bei den Elektronenbändern.' },
+    { n:'Leichtes und schweres Atom', min:3, setup(){ Object.assign(PH, {m1:1, m2:80, C1:30, C2:30, kf:0.5, br:'op', ex:'light'}); },
+      q:'Ein sehr leichtes und ein sehr schweres Atom. Wie sieht der optische Zweig aus, und was zeigt die Zustandsdichte?',
+      a:'Der optische Zweig wird fast flach: Das leichte Atom schwingt nahezu allein zwischen den schweren (lokale Mode). In der Zustandsdichte erscheint ein scharfer Peak – Einsteins Modell eines Festkörpers ist für solche Moden eine gute Näherung.' },
+    { n:'Wärmekapazität', min:3, setup(){ Object.assign(PH, {m1:23, m2:35.5, C1:30, C2:30, T:20, ex:'nacl'}); },
+      q:'Erhöhe die Temperatur von 5 K bis 600 K. Warum ist C_V bei tiefen Temperaturen klein?',
+      a:'Eine Schwingung mit ħω ≫ k_BT kann nicht angeregt werden – sie „friert ein“. Bei tiefen Temperaturen tragen nur die langwelligen akustischen Phononen bei. Oberhalb der Debye-Temperatur sind alle Moden angeregt, und man erhält den klassischen Wert k_B pro Freiheitsgrad (Dulong-Petit).' }
+  ],
+  [ /* 2D & Fermi-Fläche */
+    { n:'Vom Kreis zum Quadrat', min:3, setup(){ Object.assign(FS, {lat:'sq', tp:0, n:0.2, band:0, nest:false}); },
+      q:'Erhöhe die Füllung im Quadratgitter von 0,2 bis 1. Wie verändert sich die Fermi-Fläche? Was zeigt die Zustandsdichte bei halber Füllung?',
+      a:'Bei kleiner Füllung ist die Fermi-Fläche fast ein Kreis – wie beim freien Elektron. Bei halber Füllung wird sie ein Quadrat, das die Punkte X verbindet. Dort laufen Sattelpunkte von E(k): Die Zustandsdichte divergiert logarithmisch (van-Hove-Singularität).' },
+    { n:'Nesting', min:3, setup(){ Object.assign(FS, {lat:'sq', tp:0, n:1, band:0, nest:true}); },
+      q:'Bei halber Füllung bildet der Vektor Q = (π, π) ganze Seiten der Fermi-Fläche aufeinander ab. Was passiert mit t′ ≠ 0?',
+      a:'Perfektes Nesting macht das Elektronensystem instabil gegenüber Ladungs- oder Spindichtewellen mit Wellenvektor Q (z. B. Antiferromagnetismus). Mit t′ ≠ 0 wölbt sich die Fermi-Fläche, das Nesting ist nicht mehr perfekt – das ist ein Grundmodell für Kuprat-Supraleiter.' },
+    { n:'Lifshitz-Übergang', min:3, setup(){ Object.assign(FS, {lat:'sq', tp:-0.3, n:0.6, band:0, nest:false}); },
+      q:'Mit t′ = −0,3 t: Erhöhe die Füllung langsam. Bei welcher Füllung ändert die Fermi-Fläche ihre Gestalt grundlegend?',
+      a:'Zuerst ist die Fermi-Fläche geschlossen um Γ (elektronenartig). Wenn E_F die Sattelpunkte bei X überschreitet, „reißt“ sie auf und umschließt die Ecken M (lochartig). Diese Änderung der Topologie heißt Lifshitz-Übergang; sie fällt mit dem Maximum der Zustandsdichte zusammen.' },
+    { n:'Elektronen und Löcher', min:3, setup(){ Object.assign(FS, {lat:'tri', tp:0, n:1.8, band:0, probe:[2.2, 1.6]}); },
+      q:'Das Dreiecksgitter ist fast voll. Wohin zeigt die Geschwindigkeit an der Fermi-Fläche?',
+      a:'Die Fermi-Flächen umschließen jetzt die unbesetzten Bereiche um K: Es sind Lochtaschen. Die Geschwindigkeit ∇E/ħ zeigt in diese Taschen hinein. Das Dreiecksgitter ist nicht elektron-loch-symmetrisch – volles und leeres Band sehen verschieden aus.' },
+    { n:'Flaches Band', min:3, setup(){ Object.assign(FS, {lat:'kag', n:5.5, band:2}); },
+      q:'Im Kagome-Gitter: Wähle Band 3. Wie sieht E(k) aus, und was bedeutet das für die Zustandsdichte?',
+      a:'Band 3 ist exakt flach bei E = 2t: Die Elektronen haben keine Geschwindigkeit, die Zustandsdichte ist ein Deltapeak. Ursache ist destruktive Interferenz – Wellenfunktionen, die auf einem Sechseck gefangen sind. Ist ein flaches Band teilweise gefüllt, dominiert die Wechselwirkung (Magnetismus, Supraleitung, z. B. in verdrehtem Doppelgraphen).' }
+  ],
+  [ /* Graphen & Topologie */
+    { n:'Dirac-Kegel', min:3, setup(){ Object.assign(GR, {M:0, t2:0, view:'cone'}); },
+      q:'Drehe das 3D-Bild. Wo berühren sich die Bänder, und wie verläuft E(k) dort?',
+      a:'An den sechs Ecken K und K′ der Brillouin-Zone berühren sich Valenz- und Leitungsband in Kegeln: E = ±ħv|k − K| mit v ≈ 10⁶ m/s. Elektronen verhalten sich dort wie masselose relativistische Teilchen (Dirac-Gleichung in 2D). Mit einem Elektron pro Atom liegt E_F genau an der Spitze.' },
+    { n:'Masse durch zwei Atomsorten', min:3, setup(){ Object.assign(GR, {M:1.2, t2:0, view:'berry'}); },
+      q:'Die beiden Untergitter bekommen verschiedene Energien (wie B und N in hBN). Was passiert an K und K′, und wie sieht die Berry-Krümmung aus?',
+      a:'An K und K′ öffnet sich eine Lücke 2M – die Dirac-Teilchen werden massiv. Die Berry-Krümmung ist an K und K′ entgegengesetzt gleich groß, die Chern-Zahl ist 0: ein gewöhnlicher Isolator. Die getrennten „Täler“ tragen aber je eine halbe Hall-Leitfähigkeit mit verschiedenem Vorzeichen (Tal-Hall-Effekt).' },
+    { n:'Chern-Isolator', min:3, setup(){ Object.assign(GR, {M:0.3, t2:0.25, phi:Math.PI/2, view:'berry', Ny:14}); },
+      q:'Das Haldane-Hüpfen bricht die Zeitumkehr. Welche Chern-Zahl ergibt sich, und was zeigt das Nanoband?',
+      a:'Jetzt haben die Lücken an K und K′ verschiedene Vorzeichen der Masse, die Berry-Krümmung addiert sich: C = ±1. Im Nanoband laufen je ein Randzustand pro Rand durch die Lücke, oben und unten in entgegengesetzte Richtungen (chiral). Das ist ein Quanten-Hall-Zustand ohne äußeres Magnetfeld; 2013 in magnetisch dotierten Topologischen Isolatoren gemessen.' },
+    { n:'Topologischer Phasenübergang', min:3, setup(){ Object.assign(GR, {M:0.6, t2:0.25, phi:Math.PI/2, view:'berry'}); },
+      q:'Erhöhe M langsam bis 1,5 eV. Was passiert an der Grenze im Phasendiagramm mit der Lücke und den Randzuständen?',
+      a:'Bei M = 3√3·t₂·sin φ ≈ 1,3 eV schließt sich die Lücke an einem der K-Punkte. Nur dort kann sich die Chern-Zahl ändern – sie springt von 1 auf 0, und die Randzustände verschwinden aus der Lücke. Eine topologische Invariante lässt sich nicht stetig ändern, ohne die Lücke zu schließen.' },
+    { n:'Ohne Zeitumkehrbruch', min:3, setup(){ Object.assign(GR, {M:0.3, t2:0.25, phi:0, view:'berry'}); },
+      q:'Stelle φ = 0 ein. Warum ist die Chern-Zahl jetzt null, obwohl t₂ ≠ 0 ist?',
+      a:'Mit φ = 0 sind alle Hüpfamplituden reell, das System ist zeitumkehrinvariant. Dann gilt Ω(k) = −Ω(−k), und das Integral der Berry-Krümmung verschwindet: C = 0. Eine Chern-Zahl ungleich null braucht gebrochene Zeitumkehr (Magnetfeld oder Magnetisierung).' }
+  ],
+  [ /* sp³s* */
+    { n:'Silizium aus zehn Orbitalen', min:3, setup(){ Object.assign(SP, {mat:'Si', x:0.3, strain:0, fat:'none', sel:null}); },
+      q:'Wie viele Valenzbänder gibt es, und wo liegt das Leitungsband-Minimum? Vergleiche mit dem Messwert.',
+      a:'Zwei Atome mit je vier Valenzelektronen (s und drei p) geben 8 Elektronen pro Zelle, also 4 volle Bänder. Das Leitungsband-Minimum liegt auf der Linie Γ–X bei etwa 0,73·X (gemessen 0,85·X), die Lücke ist indirekt und mit 1,17 eV nahe am Messwert 1,12 eV. Die Parameter des Modells sind an solche Werte angepasst.' },
+    { n:'Woher kommen die Bänder?', min:3, setup(){ Object.assign(SP, {mat:'GaAs', strain:0, fat:'orb', sel:null}); },
+      q:'Färbe die Bänder nach Orbitalen und danach nach Atomsorten. Woraus besteht das unterste Band, die Valenzbandkante und die Leitungsbandkante?',
+      a:'Das tiefste Band ist s-artig und sitzt überwiegend auf As (Anion). Die Valenzbandkante bei Γ ist p-artig, ebenfalls vor allem auf As. Das Leitungsband-Minimum bei Γ ist s-artig und liegt stärker auf Ga: Ein Elektron, das angeregt wird, wandert vom As zum Ga. Das ist der ionische Anteil der Bindung.' },
+    { n:'Die Hamilton-Matrix', min:3, setup(){ Object.assign(SP, {mat:'Si', strain:0, fat:'orb'}); SP.sel = spPathData().pts.findIndex(p => Math.hypot(...p.k) < 1e-9); },
+      q:'Klicke im Bänderbild auf Γ und dann auf einen Punkt zwischen Γ und X. Wie verändert sich die Matrix?',
+      a:'Bei Γ koppeln nur s an s und p an gleichartige p – die Matrix zerfällt in Blöcke, die Zustände sind reine s- oder p-Zustände. Abseits von Γ werden die s-p-Elemente (Faktoren g₁, g₂, g₃) ungleich null, die Orbitale mischen. Die Bandstruktur ist nichts anderes als die Eigenwerte dieser 10×10-Matrix für jedes k.' },
+    { n:'Direkt wird indirekt', min:3, setup(){ Object.assign(SP, {mat:'AlGaAs', x:0, strain:0, fat:'none', sel:null}); },
+      q:'Erhöhe den Aluminiumanteil x von 0 bis 1. Wann wird die Bandlücke indirekt?',
+      a:'Das Γ-Minimum steigt mit x schnell, das X-Minimum kaum. Bei x ≈ 0,4 (gemessen 0,45) wird X das tiefste Minimum: Die Lücke wird indirekt, die Lichtausbeute bricht ein. Deshalb sind AlGaAs-LEDs auf Rot und Infrarot beschränkt.' },
+    { n:'Unter Druck', min:3, setup(){ Object.assign(SP, {mat:'GaAs', strain:0, fat:'none', sel:null}); },
+      q:'Verkleinere die Gitterkonstante von GaAs (Druck). Was passiert mit den Lücken an Γ, X und L?',
+      a:'Stärkere Überlappung vergrößert die Aufspaltung bindend–antibindend: Die Γ-Lücke wächst deutlich, die X-Lücke kaum. Bei etwa −2,5 % Gitterkonstante wird GaAs indirekt. Gemessen wird dieser Γ-X-Übergang bei etwa 4 GPa.' },
+    { n:'Absorption', min:3, setup(){ Object.assign(SP, {mat:'Si', strain:0, fat:'none', sel:null}); },
+      q:'Vergleiche die Absorptionskurven von Si und GaAs. Wo beginnt die Absorption, wo liegt das Maximum?',
+      a:'Bei GaAs setzt starke Absorption direkt an der Lücke bei Γ ein. Bei Si beginnt die direkte Absorption erst bei 3,4 eV – darunter absorbiert Si nur über Phononen-gestützte indirekte Übergänge, die hier fehlen. Das Maximum bei etwa 4,3 eV (E₂-Peak) stimmt gut mit Messungen überein. Silizium sieht deshalb grau-metallisch aus, absorbiert im Roten aber schwach.' },
+    { n:'Grenzen des Modells', min:3, setup(){ Object.assign(SP, {mat:'Ge', strain:0, fat:'none', sel:null}); },
+      q:'Vergleiche die berechneten effektiven Massen mit den gemessenen. Wo versagt das Modell?',
+      a:'Lücken und Lage der Minima stimmen gut, die Querrichtung der Massen (m_quer) aber schlecht, weil zu wenige Orbitale enthalten sind. Außerdem fehlt die Spin-Bahn-Kopplung, die in Ge die Valenzbänder um 0,3 eV aufspaltet. Bessere Modelle: sp³d⁵s*-Tight-Binding, k·p-Theorie oder Dichtefunktionaltheorie mit GW-Korrektur.' }
+  ],
+  [ /* Bloch-Oszillationen */
+    { n:'Bloch-Oszillation', min:3, setup(){ Object.assign(BO, {F:8, bw:80, sig:5, k0:0, ws:false, paused:false}); boStart(); },
+      q:'Ein Elektron startet im Feld an der Bandunterkante. Wird es immer schneller?',
+      a:'Nein. k wächst gleichmäßig, aber die Geschwindigkeit ∝ sin(ka) wird wieder null und dann negativ: Das Elektron pendelt hin und her. Periode T_B = h/(eFa), Amplitude Δ/(eF). Im gekippten Bänderbild läuft es waagrecht zwischen den beiden Bandkanten hin und her – an der oberen Kante wird es Bragg-reflektiert.' },
+    { n:'Stärkeres Feld', min:3, setup(){ Object.assign(BO, {F:16, bw:80, sig:5, k0:0, ws:false, paused:false}); boStart(); },
+      q:'Verdopple das Feld. Was passiert mit Periode und Amplitude?',
+      a:'Beide halbieren sich: T_B ∝ 1/F und Amplitude ∝ 1/F. Bei 16 kV/cm dauert eine Periode etwa 0,26 ps – das entspricht Terahertz-Strahlung, die man 1993 auch gemessen hat.' },
+    { n:'Wannier-Stark-Leiter', min:3, setup(){ Object.assign(BO, {F:8, bw:80, ws:true, paused:false}); boStart(); },
+      q:'Zeige die Eigenzustände der Kette im Feld. Wie sind sie verteilt, und wie hängt das mit der Oszillation zusammen?',
+      a:'Im Feld gibt es keine ausgedehnten Bloch-Zustände mehr. Die Eigenzustände sind über etwa Δ/(eF) Perioden lokalisiert und haben exakt gleiche Energieabstände eFa (Wannier-Stark-Leiter). Ein Wellenpaket aus mehreren Sprossen schwingt mit der Frequenz ω_B = eFa/ħ – Leiter und Oszillation sind zwei Seiten derselben Sache.' },
+    { n:'Warum leiten Metalle trotzdem?', min:3, setup(){ Object.assign(BO, {F:8, bw:80, tau:0.3, ws:false}); },
+      q:'Im Esaki-Tsu-Bild ist Streuung eingebaut. Wann wächst der Strom mit dem Feld, wann sinkt er?',
+      a:'In normalen Metallen streuen die Elektronen nach τ ≈ 10 fs, lange bevor eine Bloch-Periode vorbei ist: Sie spüren nur den Anfang der Oszillation, und der Strom wächst linear mit dem Feld (Ohm). Erst wenn ω_B·τ > 1, sinkt die Driftgeschwindigkeit – negativer differentieller Widerstand. Das geht nur in Übergittern mit großer Periode.' },
+    { n:'Start an der Zonengrenze', min:3, setup(){ Object.assign(BO, {F:8, bw:80, sig:5, k0:1, ws:false, paused:false}); boStart(); },
+      q:'Das Paket startet bei k = π/a. In welche Richtung läuft es zuerst?',
+      a:'Oben im Band ist die Krümmung negativ, die effektive Masse also negativ: Das Elektron läuft zuerst gegen die Kraft. Dieses „Loch-Verhalten“ ist der Grund, warum man fast volle Bänder mit positiven Löchern beschreibt.' }
+  ],
+  [ /* Hofstadter */
+    { n:'Der Schmetterling', min:3, setup(){ Object.assign(HS, {Q:32, a:0.5, chern:false, landau:false}); },
+      q:'Wie sieht das Spektrum ohne Feld (α = 0) und bei α = 1/2 aus? Was fällt an der Gesamtform auf?',
+      a:'Ohne Feld gibt es ein Band von −4t bis 4t. Bei α = 1/2 sind es zwei Teilbänder, die sich bei E = 0 berühren (Dirac-Punkte). Das Gesamtbild ist selbstähnlich: Jeder Ausschnitt enthält verkleinerte Kopien des ganzen Schmetterlings – ein Fraktal (Hofstadter 1976).' },
+    { n:'Rationale Flüsse', min:3, setup(){ Object.assign(HS, {Q:32, a:1/3, chern:true, landau:false}); },
+      q:'Bei α = 1/3: Wie viele Teilbänder gibt es, und welche Chern-Zahlen haben sie?',
+      a:'Bei α = p/q zerfällt das Band in q Teilbänder. Für 1/3 sind die Chern-Zahlen (1, −2, 1), ihre Summe ist null. Wenn E_F in einer Lücke liegt, ist der Hall-Leitwert exakt quantisiert: σ = t·e²/h mit t aus der Diophantischen Gleichung.' },
+    { n:'Landau-Niveaus', min:3, setup(){ Object.assign(HS, {Q:40, a:0.08, chern:true, landau:true}); },
+      q:'Verkleinere α. Wie verhalten sich die Teilbänder am unteren Rand des Spektrums?',
+      a:'Bei kleinem Fluss werden die unteren Teilbänder sehr schmal und gleichabständig: Es sind die Landau-Niveaus E = ħω_c(n + ½) eines Elektrons mit effektiver Masse. Die Lücken dazwischen haben Hall-Leitwert 1, 2, 3 … e²/h – die Plateaus des Quanten-Hall-Effekts.' },
+    { n:'Warum Moiré-Gitter?', min:3, setup(){ Object.assign(HS, {Q:32, a:1, chern:true, landau:false}); },
+      q:'Welches Magnetfeld bräuchte man für α = 1 in einem gewöhnlichen Kristall?',
+      a:'Ein Flussquant pro Zelle mit a = 0,3 nm erfordert rund 46 000 T – unerreichbar. Legt man Graphen verdreht auf hBN, entsteht ein Moiré-Muster mit etwa 14 nm Periode; dann genügen rund 20 T. 2013 wurde der Schmetterling so erstmals gemessen.' }
+  ]
+];
+const UNI_STATIONS = [
+  { name:'Zwei Atome pro Zelle', hash:'zwei-atome', controls:dkControls, draw:dkDraw, click:dkClick },
+  { name:'Zentrale Gleichung (ebene Wellen)', hash:'ebene-wellen', controls:pwControls, draw:pwDraw, click:pwClick, move:pwMove },
+  { name:'Phononen', hash:'phononen', controls:phControls, draw:phDraw, click:phClick, move:phMove },
+  { name:'2D-Gitter & Fermi-Fläche', hash:'fermi-flaeche', controls:fsControls, draw:fsDraw, click:fsClick, move:fsMove },
+  { name:'Graphen & Topologie', hash:'graphen-topologie', controls:grControls, draw:grDraw, click:grClick, move:grMove },
+  { name:'sp³s*-Bandstruktur', hash:'sp3s', controls:spControls, draw:spDraw, click:spClick, move:spMove },
+  { name:'Bloch-Oszillationen', hash:'bloch-oszillationen', controls:boControls, draw:boDraw },
+  { name:'Hofstadter-Schmetterling', hash:'hofstadter', controls:hsControls, draw:hsDraw, click:hsClick, move:hsMove }
+];
+function uniUp(){ PW.drag = false; PH.drag = false; FS.drag = false; GR.drag = null; SP.drag = false; HS.drag = false; }
+TASKS.push(...UNI_TASKS);
 function renderTasks(){
   const el = $('#tasks'); el.innerHTML = '';
   TASKS[S.st].forEach((t, k) => {
-    if (t.min > lvlNum()) return;
+    if (t.min > lvlRaw()) return;
     const b = document.createElement('button'); b.textContent = t.n; b.classList.toggle('on', k === S.task);
     b.onclick = () => { S.task = k; S.showAnswer = false; t.setup(); buildControls(); renderTasks(); };
     el.appendChild(b);
   });
   const info = $('#taskInfo'), t = TASKS[S.st][S.task];
-  if (!t || t.min > lvlNum()){ info.innerHTML = '<p class="note">Wähle einen Auftrag oder probiere frei aus.</p>'; return; }
+  if (!t || t.min > lvlRaw()){ info.innerHTML = '<p class="note">Wähle einen Auftrag oder probiere frei aus.</p>'; return; }
   info.innerHTML = `<p class="q"><b>Auftrag:</b> ${t.q}</p>` + (S.showAnswer ? `<p class="a">${t.a}</p>` : '') + `<button class="btn" id="ansBtn">${S.showAnswer ? 'Erklärung ausblenden' : 'Erklärung zeigen'}</button>`;
   $('#ansBtn').onclick = () => { S.showAnswer = !S.showAnswer; renderTasks(); };
 }
@@ -1077,20 +2474,24 @@ const STATIONS = [
   { name:'Bänder füllen', hash:'baender-fuellen', controls:flControls, draw:flDraw },
   { name:'Silizium & Galliumarsenid', hash:'si-gaas', controls:sgControls, draw:sgDraw, click:sgClick, move:sgMove }
 ];
+STATIONS.push(...UNI_STATIONS);
 function buildControls(){ UI.clear(); $('#ctrlTitle').textContent = 'Einstellungen: ' + STATIONS[S.st].name; STATIONS[S.st].controls(); }
 function setStation(i){
   S.st = i; S.task = -1; S.showAnswer = false;
-  for (const b of $('#stSeg').children) b.classList.toggle('on', +b.dataset.s === i);
+  for (const b of [...$('#stSeg').children, ...$('#uniSeg').children]) b.classList.toggle('on', +b.dataset.s === i);
   buildControls(); renderTasks();
   try { history.replaceState(null, '', '#' + STATIONS[i].hash); } catch(_){}
 }
 function setLevel(l){
   S.level = l; for (const b of $('#lvlSeg').children) b.classList.toggle('on', b.dataset.v === l);
-  if (l !== 'hard'){ KP.dos = false; FL.T = 0; SG.mass = false; }
+  $('#uniRow').hidden = l !== 'uni'; fitVB();
+  if (l !== 'uni' && S.st >= 7){ S.level = l; setStation(6); }
+  if (lvlNum() < 2){ KP.dos = false; FL.T = 0; SG.mass = false; }
   if (l === 'easy'){ RR.showK = false; RR.cons = false; }
   buildControls(); renderTasks();
 }
 $('#stSeg').onclick = e => { const b = e.target.closest('button'); if (b) setStation(+b.dataset.s); };
+$('#uniSeg').onclick = e => { const b = e.target.closest('button'); if (b) setStation(+b.dataset.s); };
 $('#lvlSeg').onclick = e => { const b = e.target.closest('button'); if (b) setLevel(b.dataset.v); };
 $('#fsBtn').onclick = () => { const d = document; try { if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(() => {}); } catch(_){} };
 const xy = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -1098,8 +2499,8 @@ function fitVB(){ document.documentElement.style.setProperty('--hh', (document.q
 window.addEventListener('resize', fitVB); fitVB();
 cv.addEventListener('pointerdown', e => { const st = STATIONS[S.st]; if (st.click && st.click(...xy(e))) cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { const st = STATIONS[S.st]; if (st.move) st.move(...xy(e)); });
-cv.addEventListener('pointerup', () => { RR.drag = false; SG.drag = null; });
-cv.addEventListener('pointercancel', () => { RR.drag = false; SG.drag = null; });
+cv.addEventListener('pointerup', () => { RR.drag = false; SG.drag = null; uniUp(); });
+cv.addEventListener('pointercancel', () => { RR.drag = false; SG.drag = null; uniUp(); });
 let last = performance.now();
 function frame(ts){
   const dt = Math.min(0.05, (ts - last)/1000); last = ts;
@@ -1109,6 +2510,7 @@ function frame(ts){
 }
 resize();
 const startHash = STATIONS.findIndex(s => s.hash === location.hash.slice(1));
+if (startHash >= 7) setLevel('uni');
 setStation(startHash >= 0 ? startHash : 0);
 requestAnimationFrame(frame);
 </script>
