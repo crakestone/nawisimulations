@@ -212,6 +212,14 @@ const SIMS = [
     thumb:'schroed'
   },
   {
+    subject:'physik', topic:'quanten',
+    title:'Atomlabor',
+    file:'Atommodelle/Atomlabor.html',
+    text:'Atommodelle in ihrer historischen Reihenfolge: Demokrit und Dalton, Thomson, Rutherford mit Goldfolie, Bohr, Sommerfeld, Orbitalmodell, Kugelwolkenmodell – und alle 118 Elemente mit leuchtenden 3D-Orbitalen.',
+    tags:['Goldfolie','Bohr','Orbitale 3D','Periodensystem','Stern-Gerlach','3 Niveaus + Studium'],
+    thumb:'atom'
+  },
+  {
     subject:'physik', topic:'halbleiter',
     title:'Halbleiterlabor',
     file:'Halbleiter/Halbleiterlabor.html',
@@ -527,6 +535,23 @@ const THUMBS = {
       <rect x="150" y="10" width="9" height="62" fill="#475569"/><rect x="150" y="78" width="9" height="14" fill="#475569"/><rect x="150" y="98" width="9" height="62" fill="#475569"/>
       <rect x="296" y="6" width="52" height="158" rx="3" fill="#0b1020"/>
       <g fill="#c4b5fd">${dots}</g>
+    </svg>`;
+  })(),
+  atom: (() => {
+    /* leuchtende Orbitale wie im Tab „Orbitale füllen“ */
+    const lobe = (rot, col) => `<g transform="rotate(${rot} 200 85)"><ellipse cx="200" cy="56" rx="22" ry="27" fill="url(#ga)" stroke="${col}" stroke-width="1.6" opacity=".9"/><ellipse cx="200" cy="114" rx="22" ry="27" fill="url(#ga)" stroke="${col}" stroke-width="1.6" opacity=".9"/></g>`;
+    return `<svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">
+      <defs><radialGradient id="gb" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#3b1d5e"/><stop offset="1" stop-color="#070912"/></radialGradient>
+      <radialGradient id="ga" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#f472b6" stop-opacity=".05"/><stop offset="1" stop-color="#f9a8d4" stop-opacity=".55"/></radialGradient>
+      <radialGradient id="gs" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#c084fc" stop-opacity=".04"/><stop offset="1" stop-color="#e9d5ff" stop-opacity=".6"/></radialGradient></defs>
+      <rect width="400" height="170" fill="url(#gb)"/>
+      <circle cx="200" cy="85" r="74" fill="url(#gs)" stroke="#d8b4fe" stroke-width="1.5"/>
+      <ellipse cx="200" cy="85" rx="74" ry="20" fill="none" stroke="#d8b4fe" stroke-opacity=".35"/>
+      ${lobe(0, '#fbcfe8')}${lobe(60, '#fbcfe8')}${lobe(-60, '#fbcfe8')}
+      <circle cx="200" cy="85" r="4" fill="#fff7ed"/>
+      <text x="40" y="60" font-size="34" font-weight="800" fill="#fff" font-family="system-ui">N</text>
+      <text x="40" y="80" font-size="11" fill="#cbd5e1" font-family="system-ui" letter-spacing="2">STICKSTOFF</text>
+      <text x="330" y="150" font-size="18" font-weight="800" fill="#f9a8d4" font-family="system-ui">2p³</text>
     </svg>`;
   })(),
   band: (() => {

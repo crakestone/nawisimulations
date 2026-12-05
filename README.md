@@ -30,6 +30,7 @@ Schlagwörter. Ist nicht klar, in welches Fach eine neue Simulation gehört: nac
 | `Halbleiter/` | `Halbleiterlabor.html` | Bändermodell, Dotierung, innerer und äußerer Photoeffekt, pn-Übergang, Solarzelle, LED |
 | `Quantenphysik/` | `Quantenlabor.html` | Photoeffekt, Spektren, Doppelspalt mit Einzelobjekten (mit Zeigermodell) und Mach-Zehnder-Interferometer mit Quantenradierer |
 | `Quantenphysik/` | `Schroedingerlabor.html` | Lösungen der Schrödinger-Gleichung: Kasten (Messungen, Farbstoffe, Unschärfe), Schießverfahren, Potential-Baukasten, Wellenpaket (Tunneln, Resonanz), Überlagerung, Kristall (Bänder), 2D-Kasten und Wasserstoff-Orbitale in 3D, Stern-Gerlach |
+| `Atommodelle/` | `Atomlabor.html` | Atommodelle chronologisch: Demokrit & Dalton (Teilen, Proportionen, Avogadro, Brownsche Bewegung), Thomson (e/m, Rosinenkuchen), Rutherford (Goldfolie, Bahnen, Instabilität), Bohr (Sprünge, Serien, Franck-Hertz, de Broglie), Sommerfeld (Ellipsen, Stern-Gerlach, Feinstruktur), Orbitalmodell (3D, Messung, Hybride, Überlagerung), Kugelwolken, Orbitale füllen für alle 118 Elemente |
 | `Schall/` | `Schalllabor.html` | Schallwelle im Rohr (Teilchen, Druck, λ), 2D-Raum mit Reflexion, Absorption, Echo, Echolot, Beugung, Interferenz, Doppler; Nachhall nach Sabine mit Hörbeispielen |
 | `Klang/` | `Klanglabor.html` | Saite (Monochord, Flageolett), Pfeife (offen/gedackt, Panflöte), Klangfarbe aus Teiltönen, Schwebung & Intervalle, Resonanz (Weinglas), Spektrum und Stimmgerät |
 | `Wärme/` | `Waermetransportlabor.html` | Drei Wege der Wärme (Lagerfeuer, Quiz), Teilchen & Temperatur (Mischtemperatur), Wärmeleitung (Wachskugeln, Metall oder Holz anfassen), Wärmeströmung (2D-Strömung: Kochtopf, Zimmer, Kerze, Land-Seewind, Kühlschrank, See im Winter), Wärmestrahlung (Wärmebild, Planck-Spektrum), Absorption/Reflexion/Transmission (Dosen unter der Lampe, Glashaube), Treibhauseffekt, Thermoskanne und Hauswand |
@@ -449,7 +450,7 @@ Sieben Stationen (auch über `#strahlung`, `#jahreszeiten`, `#wetter`, `#wasser`
 
 ## Navigation
 
-In jeder Simulation führt ein Klick auf den Titel oben links (z. B. „Feldlabor“, „Stromkreislabor“, „Quantenlabor“, „Halbleiterlabor“, „Bandstrukturlabor“, „Relativitätslabor“, „Schalllabor“, „Klanglabor“, „Wärmetransportlabor“, „Kalorimeterlabor“, „Gaslabor“, „Wärmekraftmaschinenlabor“ oder „Gravitationslabor“, „Klimalabor“) zurück zur Startseite `index.html`.
+In jeder Simulation führt ein Klick auf den Titel oben links (z. B. „Feldlabor“, „Stromkreislabor“, „Quantenlabor“, „Halbleiterlabor“, „Bandstrukturlabor“, „Relativitätslabor“, „Schalllabor“, „Klanglabor“, „Wärmetransportlabor“, „Kalorimeterlabor“, „Gaslabor“, „Wärmekraftmaschinenlabor“ oder „Gravitationslabor“, „Klimalabor“, „Atomlabor“) zurück zur Startseite `index.html`.
 
 ## Radioaktivität – Radioaktivitaetslabor.html
 
@@ -508,6 +509,30 @@ Modelle: Photosynthese mit Pools für ATP und NADPH (Lichtreaktion 3 ATP + 2 NAD
 - **Wesen züchten:** „Flauschis“ mit drei Genen (Fellfarbe, Hörner, Schwanz); Dominanz je Gen tauschen oder auf intermediär stellen; Eltern wählen, 4–32 Nachkommen, Nachkommen als neue Eltern, Testkreuzung, Zuchtauftrag (reinerbiges Wesen mit Zielaussehen).
 - **Detektiv:** Eltern und 40 Nachkommen sichtbar, Genotypen gesucht; ein oder zwei Gene; Prüfung über die erwarteten Verhältnisse.
 - **Stammbaum:** zufällig erzeugte, eindeutige Stammbäume (autosomal-dominant, autosomal-rezessiv, X-chromosomal-rezessiv) über drei Generationen; Antwort mit Begründung; ab *Mittel* Genotypen und Überträger:innen.
+
+## Atommodelle – Atomlabor.html
+
+Acht Tabs in der Reihenfolge der Entdeckung (direkt über `#dalton`, `#thomson`, `#rutherford`, `#bohr`, `#sommerfeld`,
+`#orbitale`, `#kugelwolken`, `#periodensystem`), vier Niveaus (Einfach, Mittel, Anspruchsvoll, Studium) mit 51 Aufträgen.
+Jeder Tab hat mehrere Ansichten, die je nach Niveau freigeschaltet werden:
+
+- **Demokrit & Dalton:** Goldwürfel bis zum Atom halbieren (Größenleiter); Gesetz der konstanten und multiplen Proportionen mit
+  Daltons Symbolen; Gay-Lussac und Avogadro (zweiatomige Gase); Brownsche Bewegung mit echtem D = k_BT/(6πηr) und Bestimmung von N_A.
+- **Thomson:** Kathodenstrahlröhre mit gekreuzten Feldern (Geschwindigkeitsfilter, e/m-Messprotokoll); Rosinenkuchenmodell mit
+  Elektronen, die sich zu Ringen ordnen; schwingendes Elektron (ω² = e²/(4πε₀mR³)).
+- **Rutherford:** Goldfolien-Experiment im Zeitraffer (Rutherford- gegen Thomson-Modell, Zählrate pro Raumwinkel gegen 1/sin⁴(θ/2),
+  Folie, Dicke, Energie); Hyperbelbahnen am Kern mit Stoßparameter und anomaler Streuung; klassischer Absturz in 16 ps.
+- **Bohr:** Bahnen und Quantensprünge mit Photonen (H, He⁺, Li²⁺; Studium: D, myonischer Wasserstoff), Niveauschema, Spektrometer;
+  Serien Lyman bis Pfund mit Balmer-Tabelle (berechnet, Luft, gemessen); Franck-Hertz mit Hg; stehende de-Broglie-Wellen.
+- **Sommerfeld:** Ellipsen zu n mit relativistischer Periheldrehung; Stern-Gerlach (klassisch/Bohr-Sommerfeld/gemessen, Studium:
+  zwei Magnete, cos²(θ/2)); Feinstruktur n = 2, 3 nach Dirac-/Sommerfeld-Formel und Hα mit Doppler-Verbreiterung.
+- **Orbitalmodell:** Wasserstofforbitale bis n = 6 als WebGL-Glasflächen, fest oder Punktwolke; Ortsmessungen mit Histogramm;
+  Schnittbild, R(r), r²R², Winkelanteil; sp-, sp²-, sp³-Hybride; Studium: Überlagerungen mit schwingendem Dipol.
+- **Kugelwolken (Kimball):** Valenzwolken für H bis Ca, Moleküle mit Bindungswinkeln aus Abstoßung (freie Paare ×1,3:
+  NH₃ 107,0°, H₂O 104,8°); Grenzen (PES von Methan, Paramagnetismus von O₂).
+- **Orbitale füllen:** alle 118 Elemente im Stil leuchtender Glasorbitale (dunkler Hintergrund, Schalenkugeln, Radius-Skala);
+  Konfiguration nach Madelung mit allen gemessenen Ausnahmen, Größen nach den Slater-Regeln; Periodensystem zum Antippen,
+  Schalenmodell, Kästchenschema, Radientrend, radiale Dichte; Unsöld-Summe, Phase, relativistische s-Kontraktion und 7p₁/₂.
 
 ## Quantenphysik – Schroedingerlabor.html
 
