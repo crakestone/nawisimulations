@@ -230,9 +230,9 @@ Modell: ħ²/(2m_e) = 0,0381 eV·nm², Gitterkonstante der 1D-Modelle a = 0,4 nm
 
 ### Niveau „Studium“
 
-Das vierte Niveau schaltet eine zweite Reihe mit acht Stationen für Lehramts- und Physikstudium frei (auch direkt über
+Das vierte Niveau schaltet eine zweite Reihe mit neun Stationen für Lehramts- und Physikstudium frei (auch direkt über
 `#zwei-atome`, `#ebene-wellen`, `#phononen`, `#fermi-flaeche`, `#graphen-topologie`, `#sp3s`, `#bloch-oszillationen`,
-`#hofstadter`; ein solcher Link stellt das Niveau automatisch ein). Alle Stationen rechnen numerisch mit einem eingebauten
+`#hofstadter`, `#fermi-3d`; ein solcher Link stellt das Niveau automatisch ein). Alle Stationen rechnen numerisch mit einem eingebauten
 Eigenwertlöser (Householder + QL, hermitesche Matrizen über die reelle 2n-Darstellung):
 
 - **2 Atome pro Zelle:** ionische Lücke |ε_A − ε_B|, Dimerisierung (SSH) mit Lücke 2|t₁ − t₂|, endliche Kette exakt
@@ -251,6 +251,11 @@ Eigenwertlöser (Householder + QL, hermitesche Matrizen über die reelle 2n-Dars
   Ergebnisse: Si 1,17 eV indirekt bei 0,73·X, Ge 0,77 eV an L, GaAs 1,55 eV direkt, Γ-X-Übergang in AlGaAs bei x ≈ 0,4.
 - **Bloch-Oszillationen:** exakte Zeitentwicklung eines Wellenpakets in einer Kette aus 161 Quantentöpfen (a = 10 nm) im Feld,
   gekipptes Band, Orts-Zeit-Bild mit halbklassischer Bahn, k(t), Wannier-Stark-Leiter, Esaki-Tsu-Driftgeschwindigkeit.
+- **3D-Fermi-Flächen:** fast freie Elektronen mit Pseudopotential (27 ebene Wellen, zwei Fourier-Komponenten) für Na, K, Li,
+  Cu, Ag, Au, Al, Pb oder frei wählbar (sc/bcc/fcc, Z = 1–4) sowie Tight-Binding mit Füllung; Isoflächen per Marching
+  Tetrahedra, WebGL-Darstellung in der 1. Zone oder periodisch, gefärbt nach Fermi-Geschwindigkeit oder Zone; Schnitt senkrecht
+  zu B ∥ [001]/[110]/[111], Bahnfläche und de-Haas-van-Alphen-Frequenz F = ħA/(2πe) gegen die Lage, Extremalbahnen, offene Bahnen.
+  Kupfer mit U₁₁₁ = −3,8 eV: Hals 2,18 kT, Bauch ≈ 59–62 kT.
 - **Hofstadter:** Schmetterling aus der Harper-Gleichung (Bandkanten über die Chambers-Relation, q ≤ 48), Lücken nach
   Hall-Leitwert gefärbt (Diophantische Gleichung, TKNN), Landau-Niveaus, Teilbänder E(kₓ) mit Chern-Zahlen.
 

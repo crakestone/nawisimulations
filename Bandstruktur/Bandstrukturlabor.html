@@ -70,7 +70,7 @@
   </div>
   <button class="btn" id="fsBtn">Vollbild</button>
   <div class="lvl unirow" id="uniRow" hidden><span>Studium:</span>
-    <div class="seg" id="uniSeg"><button data-s="7">2 Atome pro Zelle</button><button data-s="8">Ebene Wellen</button><button data-s="9">Phononen</button><button data-s="10">Fermi-Fläche</button><button data-s="11">Graphen &amp; Topologie</button><button data-s="12">sp³s*-Bänder</button><button data-s="13">Bloch-Oszillationen</button><button data-s="14">Hofstadter</button></div>
+    <div class="seg" id="uniSeg"><button data-s="7">2 Atome pro Zelle</button><button data-s="8">Ebene Wellen</button><button data-s="9">Phononen</button><button data-s="10">Fermi-Fläche</button><button data-s="11">Graphen &amp; Topologie</button><button data-s="12">sp³s*-Bänder</button><button data-s="13">Bloch-Oszillationen</button><button data-s="14">Hofstadter</button><button data-s="15">3D-Fermi-Flächen</button></div>
   </div>
 </header>
 <div class="layout">
@@ -94,6 +94,7 @@
    7 Zwei Atome pro Zelle (SSH, Peierls) · 8 Zentrale Gleichung (ebene Wellen) · 9 Phononen
    10 2D-Gitter & Fermi-Fläche · 11 Graphen & Topologie (Haldane, Chern-Zahl)
    12 sp³s*-Tight-Binding (Si, Ge, C, GaAs, AlAs) · 13 Bloch-Oszillationen · 14 Hofstadter-Schmetterling
+   15 3D-Fermi-Flächen (Pseudopotential, Tight-Binding, de-Haas-van-Alphen)
    ===================================================================== */
 const $ = s => document.querySelector(s);
 const HC = 1239.84193;               /* h·c in eV·nm */
@@ -2201,6 +2202,325 @@ function hsControls(){
 }
 
 /* =====================================================================
+   STUDIUM 9: Dreidimensionale Fermi-Flächen – freie und fast freie Elektronen
+   (Pseudopotential, ebene Wellen), Tight-Binding, de-Haas-van-Alphen-Bahnen
+   ===================================================================== */
+const F3_METALS = {
+  Na:  { name:'Natrium', lat:'bcc', a:0.4291, Z:1, U1:0.10, U2:0, dhva:'gemessen: Kugel, Abweichung unter 0,1 %' },
+  K:   { name:'Kalium', lat:'bcc', a:0.5328, Z:1, U1:0.05, U2:0, dhva:'gemessen: fast perfekte Kugel' },
+  Li:  { name:'Lithium', lat:'bcc', a:0.3510, Z:1, U1:0.9, U2:0, dhva:'stärker verformt als Na und K, Richtung N gestreckt' },
+  Cu:  { name:'Kupfer', lat:'fcc', a:0.3615, Z:1, U1:-3.8, U2:0, dhva:'gemessen: Hals 2,18 kT (B ∥ [111]), Bauch ≈ 58–60 kT' },
+  Ag:  { name:'Silber', lat:'fcc', a:0.4086, Z:1, U1:-3.15, U2:1.0, dhva:'gemessen: Hals ≈ 0,94 kT (B ∥ [111]), Bauch ≈ 46 kT' },
+  Au:  { name:'Gold', lat:'fcc', a:0.4078, Z:1, U1:-3.4, U2:1.0, dhva:'gemessen: Hals ≈ 1,5 kT (B ∥ [111]), Bauch ≈ 46 kT' },
+  Al:  { name:'Aluminium', lat:'fcc', a:0.4050, Z:3, U1:0.24, U2:0.76, dhva:'Löcher in der 2. Zone, „Monster“-Ringe in der 3. Zone' },
+  Pb:  { name:'Blei', lat:'fcc', a:0.4950, Z:4, U1:-1.14, U2:-0.53, dhva:'2. Zone: Lochfläche um Γ, 3. Zone: Röhrennetz' },
+  free:{ name:'frei wählbar', lat:'fcc', a:0.4, Z:2, U1:0, U2:0, dhva:'' }
+};
+const F3 = { model:'nfe', metal:'Cu', lat:'fcc', a:0.3615, Z:1, U1:-3.8, U2:0, tbFill:1, tbT2:0, N:48, view:'bz', color:'vel', bands:[true,true,true,true], alpha:false,
+             yaw:0.6, pitch:-0.45, drag:null, dir:'111', s:0, sband:-1, tab:'slice' };
+/* reziproke Gittervektoren (Einheiten 2π/a) */
+function f3Gs(lat){
+  const L = [], keep = (h,k,l) => lat === 'fcc' ? ((h & 1) === (k & 1) && (k & 1) === (l & 1)) : lat === 'bcc' ? ((h + k + l) % 2 === 0) : true;
+  const gmax = lat === 'fcc' ? 8 : lat === 'bcc' ? 4 : 3;
+  for (let h = -3; h <= 3; h++) for (let k = -3; k <= 3; k++) for (let l = -3; l <= 3; l++){ const g2 = h*h + k*k + l*l; if (g2 <= gmax && keep(Math.abs(h), Math.abs(k), Math.abs(l))) L.push([h, k, l, g2]); }
+  return L.sort((a, b) => a[3] - b[3]);
+}
+/* Schale 1 / 2 der reziproken Vektoren: |G|² = 3, 4 (fcc), 2, 4 (bcc), 1, 2 (sc) */
+const F3_SHELL = { fcc:[3, 4], bcc:[2, 4], sc:[1, 2] };
+function f3Energies(k, P, Gs){
+  if (P.model === 'tb'){
+    const c = v => Math.cos(Math.PI*v), x = k[0], y = k[1], z = k[2];
+    let E;
+    if (P.lat === 'sc') E = -2*(Math.cos(2*Math.PI*x) + Math.cos(2*Math.PI*y) + Math.cos(2*Math.PI*z)) - 4*P.tbT2*(Math.cos(2*Math.PI*x)*Math.cos(2*Math.PI*y) + Math.cos(2*Math.PI*y)*Math.cos(2*Math.PI*z) + Math.cos(2*Math.PI*z)*Math.cos(2*Math.PI*x));
+    else if (P.lat === 'bcc') E = -8*c(x)*c(y)*c(z) - 2*P.tbT2*(Math.cos(2*Math.PI*x) + Math.cos(2*Math.PI*y) + Math.cos(2*Math.PI*z));
+    else E = -4*(c(x)*c(y) + c(y)*c(z) + c(z)*c(x)) - 2*P.tbT2*(Math.cos(2*Math.PI*x) + Math.cos(2*Math.PI*y) + Math.cos(2*Math.PI*z));
+    return [E];
+  }
+  const n = Gs.length, A = mat(n), C = 0.0381*(2*Math.PI/P.a)**2, sh = F3_SHELL[P.lat];
+  for (let i = 0; i < n; i++){
+    const g = Gs[i]; A[i][i] = C*((k[0] + g[0])**2 + (k[1] + g[1])**2 + (k[2] + g[2])**2);
+    for (let j = 0; j < i; j++){ const h = Gs[j], d2 = (g[0]-h[0])**2 + (g[1]-h[1])**2 + (g[2]-h[2])**2, u = d2 === sh[0] ? P.U1 : d2 === sh[1] ? P.U2 : 0; A[i][j] = u; A[j][i] = u; }
+  }
+  return Array.from(symEig(A, n, false).d.slice(0, 4));
+}
+/* Energien auf dem periodischen Gitter N³ über [−1, 1)³; kubische Symmetrie: nur |kx| ≥ |ky| ≥ |kz| rechnen */
+function f3Grid(P){
+  const N = P.N, h = N/2, Gs = f3Gs(P.lat), nb = P.model === 'tb' ? 1 : 4, cache = new Map();
+  const bands = Array.from({length:nb}, () => new Float32Array(N*N*N));
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let l = 0; l < N; l++){
+    const a = [Math.abs(i - h), Math.abs(j - h), Math.abs(l - h)].sort((p, q) => q - p), key = (a[0]*64 + a[1])*64 + a[2];
+    let E = cache.get(key);
+    if (!E){ E = f3Energies([a[0]/h, a[1]/h, a[2]/h], P, Gs); cache.set(key, E); }
+    const idx = (i*N + j)*N + l; for (let b = 0; b < nb; b++) bands[b][idx] = E[b];
+  }
+  /* Fermi-Energie: Z/2 volle Bänder pro Spin */
+  const all = new Float32Array(nb*N*N*N); bands.forEach((B, b) => all.set(B, b*N*N*N)); all.sort();
+  const occ = P.model === 'tb' ? P.tbFill/2 : P.Z/2, EF = all[Math.min(all.length - 1, Math.round(occ*N*N*N))];
+  return { N, bands, nb, EF, nEval: cache.size };
+}
+/* periodische trilineare Interpolation */
+function f3Interp(G, b, k){
+  const N = G.N, B = G.bands[b], f = v => { let x = (v + 1)/2*N; x = ((x % N) + N) % N; return x; };
+  const x = f(k[0]), y = f(k[1]), z = f(k[2]), i = Math.floor(x), j = Math.floor(y), l = Math.floor(z), u = x - i, v = y - j, w = z - l;
+  const I = (p, q, r) => B[(((p % N)*N) + (q % N))*N + (r % N)];
+  return (1-u)*((1-v)*((1-w)*I(i,j,l) + w*I(i,j,l+1)) + v*((1-w)*I(i,j+1,l) + w*I(i,j+1,l+1))) + u*((1-v)*((1-w)*I(i+1,j,l) + w*I(i+1,j,l+1)) + v*((1-w)*I(i+1,j+1,l) + w*I(i+1,j+1,l+1)));
+}
+function f3InBZ(lat, x, y, z, eps){
+  const ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z); eps = eps || 0;
+  if (lat === 'sc') return Math.max(ax, ay, az) <= 0.5 + eps;
+  if (lat === 'bcc') return ax + ay <= 1 + eps && ay + az <= 1 + eps && ax + az <= 1 + eps;
+  return ax <= 1 + eps && ay <= 1 + eps && az <= 1 + eps && ax + ay + az <= 1.5 + eps;
+}
+/* Kanten der 1. Brillouin-Zone */
+function f3BZEdges(lat){
+  let V, L;
+  if (lat === 'sc'){ V = []; for (const x of [-.5,.5]) for (const y of [-.5,.5]) for (const z of [-.5,.5]) V.push([x,y,z]); L = 1; }
+  else if (lat === 'bcc'){ V = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]; for (const x of [-.5,.5]) for (const y of [-.5,.5]) for (const z of [-.5,.5]) V.push([x,y,z]); L = Math.sqrt(0.75); }
+  else { V = []; const P3 = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]; for (const p of P3) for (const s1 of [-1,1]) for (const s2 of [-1,1]){ const v = [0, 0.5*s1, s2]; const w = [0,0,0]; w[p[0]] = v[0]; w[p[1]] = v[1]; w[p[2]] = v[2]; if (!V.some(q => q[0] === w[0] && q[1] === w[1] && q[2] === w[2])) V.push(w); } L = Math.SQRT1_2; }
+  const E = []; for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++){ const d = Math.hypot(V[i][0]-V[j][0], V[i][1]-V[j][1], V[i][2]-V[j][2]); if (Math.abs(d - L) < 1e-6) E.push([V[i], V[j]]); }
+  return E;
+}
+const F3_POINTS = { fcc:[['Γ',[0,0,0]],['X',[1,0,0]],['L',[.5,.5,.5]],['K',[.75,.75,0]],['W',[1,.5,0]]], bcc:[['Γ',[0,0,0]],['H',[1,0,0]],['N',[.5,.5,0]],['P',[.5,.5,.5]]], sc:[['Γ',[0,0,0]],['X',[.5,0,0]],['M',[.5,.5,0]],['R',[.5,.5,.5]]] };
+/* Isofläche E = E_F mit „marching tetrahedra“; liefert Dreiecke mit Normalen und |∇E| */
+function f3Mesh(G, P){
+  const N = G.N, h = N/2, out = [];
+  const TET = [[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
+  const CO = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+  const lo = P.view === 'bz' ? (P.lat === 'sc' ? h/2 - 1 : 0) : 0, hi = P.view === 'bz' ? (P.lat === 'sc' ? N - h/2 + 1 : N) : N;
+  for (let b = 0; b < G.nb; b++){
+    if (!P.bands[b]) continue;
+    const B = G.bands[b], EF = G.EF, tris = [];
+    const val = (i, j, l) => B[(((i + N) % N)*N + ((j + N) % N))*N + ((l + N) % N)] - EF;
+    const grad = (i, j, l) => [(val(i+1,j,l) - val(i-1,j,l))*h/2, (val(i,j+1,l) - val(i,j-1,l))*h/2, (val(i,j,l+1) - val(i,j,l-1))*h/2];
+    for (let i = lo; i < hi; i++) for (let j = lo; j < hi; j++) for (let l = lo; l < hi; l++){
+      const cv = CO.map(c => val(i + c[0], j + c[1], l + c[2]));
+      let mn = cv[0], mx = cv[0]; for (const v of cv){ if (v < mn) mn = v; if (v > mx) mx = v; }
+      if (mn > 0 || mx < 0) continue;
+      for (const t of TET){
+        const ins = t.filter(q => cv[q] < 0), outs = t.filter(q => cv[q] >= 0);
+        if (!ins.length || !outs.length) continue;
+        const ip = (p, q) => { const a = cv[p], c = cv[q], s = a/(a - c), P1 = CO[p], P2 = CO[q];
+          const g1 = grad(i + P1[0], j + P1[1], l + P1[2]), g2 = grad(i + P2[0], j + P2[1], l + P2[2]);
+          return { x:(i + P1[0] + s*(P2[0]-P1[0]))/h - 1, y:(j + P1[1] + s*(P2[1]-P1[1]))/h - 1, z:(l + P1[2] + s*(P2[2]-P1[2]))/h - 1, g:[g1[0] + s*(g2[0]-g1[0]), g1[1] + s*(g2[1]-g1[1]), g1[2] + s*(g2[2]-g1[2])] }; };
+        let tri;
+        if (ins.length === 1) tri = [[ip(ins[0], outs[0]), ip(ins[0], outs[1]), ip(ins[0], outs[2])]];
+        else if (ins.length === 3) tri = [[ip(outs[0], ins[0]), ip(outs[0], ins[1]), ip(outs[0], ins[2])]];
+        else { const a = ip(ins[0], outs[0]), c = ip(ins[0], outs[1]), d = ip(ins[1], outs[0]), e = ip(ins[1], outs[1]); tri = [[a, c, e], [a, e, d]]; }
+        for (const T of tri){
+          if (P.view === 'bz'){ const cx = (T[0].x + T[1].x + T[2].x)/3, cy = (T[0].y + T[1].y + T[2].y)/3, cz = (T[0].z + T[1].z + T[2].z)/3; if (!f3InBZ(P.lat, cx, cy, cz, 0.004)) continue; }
+          tris.push(T);
+        }
+      }
+    }
+    out.push({ band:b, tris });
+  }
+  return out;
+}
+/* Schnitt senkrecht zur Richtung n im Abstand s (Einheiten 2π/a); Fläche der Bahn um den Achsenpunkt durch Flutfüllung */
+const F3_DIRS = { '001':[0,0,1], '110':[1/Math.SQRT2, 1/Math.SQRT2, 0], '111':[1/Math.sqrt(3), 1/Math.sqrt(3), 1/Math.sqrt(3)] };
+function f3Basis(dir){ const n = F3_DIRS[dir], t = Math.abs(n[2]) < 0.9 ? [0,0,1] : [1,0,0]; let u = [t[1]*n[2] - t[2]*n[1], t[2]*n[0] - t[0]*n[2], t[0]*n[1] - t[1]*n[0]]; const lu = Math.hypot(...u); u = u.map(v => v/lu); const v = [n[1]*u[2] - n[2]*u[1], n[2]*u[0] - n[0]*u[2], n[0]*u[1] - n[1]*u[0]]; return { n, u, v }; }
+function f3Slice(G, P, dir, s, b, M, ext){
+  const { n, u, v } = f3Basis(dir), img = new Float32Array(M*M);
+  for (let p = 0; p < M; p++) for (let q = 0; q < M; q++){
+    const a = -ext + 2*ext*(q + 0.5)/M, c = ext - 2*ext*(p + 0.5)/M;
+    img[p*M + q] = f3Interp(G, b, [s*n[0] + a*u[0] + c*v[0], s*n[1] + a*u[1] + c*v[1], s*n[2] + a*u[2] + c*v[2]]) - G.EF;
+  }
+  /* Flutfüllung vom Mittelpunkt (Achsenpunkt): gleiche Seite der Fermi-Fläche wie dort */
+  const c0 = Math.floor(M/2)*M + Math.floor(M/2), sign = img[c0] < 0, seen = new Uint8Array(M*M), st = [c0]; seen[c0] = 1; let cnt = 0, open = false;
+  while (st.length){ const id = st.pop(); cnt++; const p = (id / M) | 0, q = id % M; if (p === 0 || q === 0 || p === M - 1 || q === M - 1) open = true;
+    for (const [dp, dq] of [[1,0],[-1,0],[0,1],[0,-1]]){ const pp = p + dp, qq = q + dq; if (pp < 0 || qq < 0 || pp >= M || qq >= M) continue; const j = pp*M + qq; if (!seen[j] && (img[j] < 0) === sign){ seen[j] = 1; st.push(j); } } }
+  const A = cnt*(2*ext/M)**2;   /* in (2π/a)² */
+  return { img, mask:seen, area:A, electron:sign, open };
+}
+const f3F = (Au, a) => 1.0477e-16*Au*(2*Math.PI/(a*1e-9))**2;   /* Onsager: F = ħA/(2πe), in Tesla */
+
+/* ---------- Darstellung: WebGL für die Flächen, Canvas für Beschriftung und Schnitte ---------- */
+const F3GL = { cv:null, gl:null, prog:null, tri:null, lin:null, nTri:0, nLin:0, key:'', ok:true };
+const F3_BCOL = [[37,99,235],[234,88,12],[22,163,74],[147,51,234]];
+const f3Key = () => [F3.model, F3.lat, F3.a, F3.Z, F3.U1, F3.U2, F3.tbFill, F3.tbT2, F3.N].join();
+const f3G = () => memoLazy(f3G, f3Key(), () => f3Grid(F3));
+function f3Hide(){ if (F3GL.cv) F3GL.cv.style.display = 'none'; }
+function f3InitGL(){
+  if (F3GL.gl || !F3GL.ok) return;
+  const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:0;top:0;z-index:0;pointer-events:none;display:none';
+  vb.insertBefore(c, cv); cv.style.position = 'relative'; cv.style.zIndex = '1';
+  const gl = c.getContext('webgl', {antialias:true, premultipliedAlpha:false});
+  if (!gl){ F3GL.ok = false; return; }
+  const vs = `attribute vec3 p; attribute vec3 nr; attribute vec3 col; uniform mat3 R; uniform vec2 sc; varying vec3 vN; varying vec3 vC;
+    void main(){ vec3 q = R*p; gl_Position = vec4(q.x*sc.x, q.y*sc.y, -q.z*0.25, 1.0); vN = R*nr; vC = col; }`;
+  const fs = `precision mediump float; varying vec3 vN; varying vec3 vC; uniform float al; uniform float lm;
+    void main(){ if (lm > 0.5){ gl_FragColor = vec4(vC, 1.0); return; }
+      vec3 n = normalize(vN); if (n.z < 0.0) n = -n;
+      vec3 L = normalize(vec3(-0.35, 0.55, 0.76)); float d = max(dot(n, L), 0.0);
+      float sp = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0);
+      gl_FragColor = vec4(vC*(0.32 + 0.68*d) + vec3(0.35*sp), al); }`;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)){ F3GL.ok = false; return; }
+  Object.assign(F3GL, { cv:c, gl, prog:pr, tri:gl.createBuffer(), lin:gl.createBuffer() });
+}
+/* Drehmatrix: Zeilen = Bildschirm-x, Bildschirm-y (oben), Richtung zum Betrachter */
+function f3Rot(){
+  const cy = Math.cos(F3.yaw), sy = Math.sin(F3.yaw), cp = Math.cos(F3.pitch), sp = Math.sin(F3.pitch);
+  /* erst um z (yaw), dann um die Bildschirm-x-Achse (pitch); kz zeigt nach oben */
+  return [[cy, -sy, 0], [sp*sy, sp*cy, cp], [-cp*sy, -cp*cy, sp]];
+}
+const f3Vel = (g, a) => g*(a*1e-9/(2*Math.PI))/6.582119569e-16;   /* |∇E| in eV pro (2π/a) → v in m/s */
+function f3Upload(G){
+  const key = f3Key() + '|' + F3.view + '|' + F3.bands.join() + '|' + F3.color + '|' + G.EF;
+  if (key === F3GL.key) return;
+  const mesh = memo(f3Mesh, key, () => f3Mesh(G, F3)), gl = F3GL.gl;
+  let vmax = 1e-9, vmin = Infinity; for (const m of mesh) for (const T of m.tris) for (const q of T){ const g = Math.hypot(...q.g); if (g > vmax) vmax = g; if (g < vmin) vmin = g; }
+  if (!isFinite(vmin)) vmin = 0;
+  const arr = []; let nt = 0;
+  for (const m of mesh) for (const T of m.tris){ for (const q of T){ const gl2 = Math.hypot(...q.g) || 1; let c;
+      if (F3.color === 'vel'){ const cc = cmapSeq((gl2 - vmin)/(vmax - vmin || 1)); c = cc.map(v => v/255); } else c = F3_BCOL[m.band].map(v => v/255);
+      arr.push(q.x, q.y, q.z, q.g[0]/gl2, q.g[1]/gl2, q.g[2]/gl2, c[0], c[1], c[2]); } nt++; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, F3GL.tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+  F3GL.nTri = nt; F3GL.key = key; F3GL.vr = [vmin, vmax]; F3GL.counts = mesh.map(m => [m.band, m.tris.length]);
+}
+function f3Lines(){
+  const L = [], add = (a, b, c) => L.push(a[0], a[1], a[2], 0, 0, 1, c[0], c[1], c[2], b[0], b[1], b[2], 0, 0, 1, c[0], c[1], c[2]);
+  for (const [a, b] of f3BZEdges(F3.lat)) add(a, b, [0.2, 0.25, 0.33]);
+  if (F3.view === 'cube'){ const V = [-1, 1]; for (const x of V) for (const y of V){ add([x, y, -1], [x, y, 1], [0.6, 0.65, 0.72]); add([x, -1, y], [x, 1, y], [0.6, 0.65, 0.72]); add([-1, x, y], [1, x, y], [0.6, 0.65, 0.72]); } }
+  /* Schnittebene */
+  const { n, u, v } = f3Basis(F3.dir), e = 1.0, s = F3.s, P = (a, c) => [s*n[0] + a*u[0] + c*v[0], s*n[1] + a*u[1] + c*v[1], s*n[2] + a*u[2] + c*v[2]];
+  const pc = [0.49, 0.23, 0.93]; add(P(-e,-e), P(e,-e), pc); add(P(e,-e), P(e,e), pc); add(P(e,e), P(-e,e), pc); add(P(-e,e), P(-e,-e), pc);
+  return new Float32Array(L);
+}
+function f3Render(rect){
+  const gl = F3GL.gl, c = F3GL.cv, dpr = Math.min(2, window.devicePixelRatio || 1);
+  c.style.display = 'block'; c.style.left = rect.x + 'px'; c.style.top = rect.y + 'px'; c.style.width = rect.w + 'px'; c.style.height = rect.h + 'px';
+  const pw = Math.round(rect.w*dpr), ph = Math.round(rect.h*dpr); if (c.width !== pw || c.height !== ph){ c.width = pw; c.height = ph; }
+  gl.viewport(0, 0, pw, ph); gl.clearColor(0.973, 0.98, 0.988, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(F3GL.prog);
+  const R = f3Rot(), rad = F3.view === 'cube' ? 1.75 : F3.lat === 'fcc' ? 1.15 : F3.lat === 'bcc' ? 1.02 : 0.88, scale = Math.min(rect.w, rect.h)/2/(rad*1.06);
+  F3GL.proj = { R, scale, cx: rect.x + rect.w/2, cy: rect.y + rect.h/2 };
+  gl.uniformMatrix3fv(gl.getUniformLocation(F3GL.prog, 'R'), false, new Float32Array([R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2]]));
+  gl.uniform2f(gl.getUniformLocation(F3GL.prog, 'sc'), 2*scale/rect.w, 2*scale/rect.h);
+  const attr = (name, size, off) => { const l = gl.getAttribLocation(F3GL.prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 36, off); };
+  /* Flächen */
+  gl.bindBuffer(gl.ARRAY_BUFFER, F3GL.tri); attr('p', 3, 0); attr('nr', 3, 12); attr('col', 3, 24);
+  gl.uniform1f(gl.getUniformLocation(F3GL.prog, 'lm'), 0); gl.uniform1f(gl.getUniformLocation(F3GL.prog, 'al'), F3.alpha ? 0.55 : 1);
+  if (F3.alpha){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
+  if (F3GL.nTri) gl.drawArrays(gl.TRIANGLES, 0, 3*F3GL.nTri);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  /* Linien */
+  const L = f3Lines(); gl.bindBuffer(gl.ARRAY_BUFFER, F3GL.lin); gl.bufferData(gl.ARRAY_BUFFER, L, gl.DYNAMIC_DRAW); attr('p', 3, 0); attr('nr', 3, 12); attr('col', 3, 24);
+  gl.uniform1f(gl.getUniformLocation(F3GL.prog, 'lm'), 1); gl.drawArrays(gl.LINES, 0, L.length/9);
+}
+function f3Project(k){ const { R, scale, cx, cy } = F3GL.proj; return [cx + scale*(R[0][0]*k[0] + R[0][1]*k[1] + R[0][2]*k[2]), cy - scale*(R[1][0]*k[0] + R[1][1]*k[1] + R[1][2]*k[2])]; }
+function f3SMax(){ const d = F3.dir; return F3.lat === 'fcc' ? (d === '111' ? Math.sqrt(3)/2 : d === '001' ? 1 : 1.06) : F3.lat === 'bcc' ? (d === '111' ? Math.sqrt(3)/2 : d === '001' ? 1 : Math.SQRT1_2) : (d === '111' ? Math.sqrt(3)/2 : d === '001' ? 0.5 : Math.SQRT1_2); }
+function f3OrbitBand(G){ if (F3.sband >= 0 && F3.sband < G.nb) return F3.sband; const c = F3GL.counts || []; const f = c.find(x => x[1] > 0); return f ? f[0] : 0; }
+function f3Curve(G, b){
+  return memoLazy(f3Curve, f3Key() + '|' + F3.dir + '|' + b + '|' + G.EF, () => {
+    const sm = f3SMax(), out = [];
+    for (let i = 0; i <= 30; i++){ const s = i/30*sm, r = f3Slice(G, F3, F3.dir, s, b, 110, 1.3); out.push({ s, A:r.area, e:r.electron, open:r.open }); }
+    return out;
+  });
+}
+function f3Draw(){
+  const wide = W > 900; f3InitGL();
+  const R = wide ? { v3:{x:W*0.012, y:H*0.02, w:W*0.56, h:H*0.96}, sl:{x:W*0.582, y:H*0.02, w:W*0.406, h:H*0.47}, fs:{x:W*0.582, y:H*0.51, w:W*0.406, h:H*0.24}, inf:{x:W*0.582, y:H*0.77, w:W*0.406, h:H*0.21} }
+                 : { v3:{x:8, y:8, w:W - 16, h:H*0.46}, sl:{x:8, y:H*0.48, w:W*0.5 - 12, h:H*0.3}, fs:{x:W*0.5 + 4, y:H*0.48, w:W*0.5 - 12, h:H*0.3}, inf:{x:8, y:H*0.8, w:W - 16, h:H*0.19} };
+  F3.geo = R;
+  const G = f3G();
+  /* ---- 3D ---- */
+  const v3 = R.v3, inner = { x:v3.x + 2, y:v3.y + 28, w:v3.w - 4, h:v3.h - 30 };
+  ctx.fillStyle = '#e2e8f0'; ctx.fillRect(v3.x, v3.y, v3.w, 28);
+  text(F3.model === 'tb' ? `Fermi-Fläche, Tight-Binding (${F3.lat}), Füllung ${fmt(F3.tbFill,2)} e⁻/Atom` : `Fermi-Fläche: ${F3_METALS[F3.metal].name} (${F3.lat}, Z = ${F3.Z}) – ziehen zum Drehen`, v3.x + 12, v3.y + 15, {weight:700, size:13});
+  if (!F3GL.ok){ panel(inner, ''); wrapText('Dieser Browser unterstützt kein WebGL – die 3D-Ansicht ist nicht verfügbar. Schnitte und Frequenzen rechts funktionieren trotzdem.', inner.x + 20, inner.y + 40, inner.w - 40, {size:14}); }
+  else {
+    f3Upload(G); f3Render(inner);
+    for (const [nm, k] of F3_POINTS[F3.lat]){ const p = f3Project(k); circle(p[0], p[1], 3.5, '#0f172a'); text(nm, p[0] + 6, p[1] - 8, {size:13, weight:800, col:'#0f172a'}); }
+    /* Achsenkreuz */
+    const ox = inner.x + 40, oy = inner.y + inner.h - 40, Rm = F3GL.proj.R;
+    [['kₓ',[1,0,0],'#dc2626'],['k_y',[0,1,0],'#16a34a'],['k_z',[0,0,1],'#2563eb']].forEach(([nm, e, c]) => { const dx = 26*(Rm[0][0]*e[0] + Rm[0][1]*e[1] + Rm[0][2]*e[2]), dy = -26*(Rm[1][0]*e[0] + Rm[1][1]*e[1] + Rm[1][2]*e[2]); arrow(ox, oy, ox + dx, oy + dy, c, 2); text(nm, ox + dx*1.3 - 4, oy + dy*1.3, {size:11, weight:700, col:c}); });
+    /* Legende */
+    if (F3.color === 'vel' && F3GL.vr){ const lx = inner.x + inner.w - 190, ly = inner.y + inner.h - 26, vr = F3GL.vr; for (let i = 0; i < 120; i++){ const c = cmapSeq(i/119); ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.fillRect(lx + i*1.3, ly, 1.4, 10); }
+      const f = F3.model === 'tb' ? (g => fmt(g/(2*Math.PI), 1) + ' ta/ħ') : (g => fmt(f3Vel(g, F3.a)/1e6, 2) + '·10⁶ m/s');
+      text('Fermi-Geschwindigkeit', lx, ly - 9, {size:11, weight:700}); text(f(vr[0]), lx, ly + 20, {size:10}); text(f(vr[1]), lx + 156, ly + 20, {size:10, align:'right'}); }
+    else if (F3.color === 'band'){ let lx = inner.x + inner.w - 12; for (let b = G.nb - 1; b >= 0; b--){ const c = F3_BCOL[b], has = (F3GL.counts || []).some(x => x[0] === b && x[1] > 0); if (!has) continue; const t = `${b + 1}. Zone`; text(t, lx, inner.y + inner.h - 16, {size:12, weight:700, align:'right', col:`rgb(${c})`}); lx -= 70; } }
+    if (performance.now() - (f3G._pt || 0) < 160 && f3G._pk !== f3G._k) text('rechne …', inner.x + 12, inner.y + 16, {size:12, col:'#b45309', weight:700});
+  }
+  /* ---- Schnitt ---- */
+  const b = f3OrbitBand(G), M = 150, ext = 1.3;
+  const sl = memo(f3Slice, f3Key() + '|' + F3.dir + '|' + F3.s + '|' + b + '|' + G.EF, () => {
+    const base = f3Slice(G, F3, F3.dir, F3.s, b, M, ext), others = [];
+    for (let bb = 0; bb < G.nb; bb++) if (bb !== b) others.push([bb, f3Slice(G, F3, F3.dir, F3.s, bb, M, ext).img]);
+    return { base, others };
+  });
+  const r = R.sl, side = Math.min(r.w - 20, r.h - 40), sx = r.x + (r.w - side)/2, sy = r.y + 30;
+  panel(r, `Schnitt ⊥ [${F3.dir}] bei s = ${fmt(F3.s, 3)}·2π/a – Bahn um die Achse`);
+  const oc = memo(f3Draw, f3Key() + '|' + F3.dir + '|' + F3.s + '|' + b + '|' + G.EF, () => {
+    const c = document.createElement('canvas'); c.width = M; c.height = M; const o = c.getContext('2d'), id = o.createImageData(M, M), { n, u, v } = f3Basis(F3.dir);
+    for (let p = 0; p < M; p++) for (let q = 0; q < M; q++){
+      const i = p*M + q, aa = -ext + 2*ext*(q + 0.5)/M, cc = ext - 2*ext*(p + 0.5)/M, inBZ = f3InBZ(F3.lat, F3.s*n[0] + aa*u[0] + cc*v[0], F3.s*n[1] + aa*u[1] + cc*v[1], F3.s*n[2] + aa*u[2] + cc*v[2]);
+      let col = inBZ ? [255,255,255] : [236,240,245];
+      for (const [bb, img] of sl.others) if (img[i] < 0){ const k = F3_BCOL[bb]; col = col.map((x, j) => Math.round(x*0.8 + k[j]*0.2)); }
+      if (sl.base.img[i] < 0){ const k = F3_BCOL[b]; col = col.map((x, j) => Math.round(x*0.55 + k[j]*0.45)); }
+      if (sl.base.mask[i]){ col = sl.base.electron ? col.map((x, j) => Math.round(x*0.5 + [250,204,21][j]*0.5)) : col.map((x, j) => Math.round(x*0.5 + [244,114,182][j]*0.5)); }
+      id.data[4*i] = col[0]; id.data[4*i+1] = col[1]; id.data[4*i+2] = col[2]; id.data[4*i+3] = 255;
+    }
+    o.putImageData(id, 0, 0); return c;
+  });
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(oc, sx, sy, side, side); ctx.imageSmoothingEnabled = true;
+  ctx.strokeStyle = '#cbd5e1'; ctx.strokeRect(sx, sy, side, side);
+  circle(sx + side/2, sy + side/2, 3, '#7c3aed');
+  const Fk = f3F(sl.base.area, F3.a);
+  const lbl = sl.base.open ? 'offene Bahn (verlässt den Ausschnitt)' : `${sl.base.electron ? 'Elektronen' : 'Loch'}bahn: A = ${fmt(sl.base.area, 3)}·(2π/a)²${F3.model === 'nfe' ? ` → F = ${Fk > 1e4 ? fmt(Fk/1000, 1) + ' kT' : fmt(Fk, 0) + ' T'}` : ''}`;
+  pill(lbl, r.x + r.w/2, r.y + r.h - 14, {bg: sl.base.open ? '#475569' : sl.base.electron ? '#a16207' : '#be185d', col:'#fff', size:11});
+  /* ---- F(s) ---- */
+  const cur = f3Curve(G, b), sm = f3SMax(), Amax = Math.max(0.05, ...cur.filter(c => !c.open).map(c => c.A))*1.12;
+  const yconv = F3.model === 'nfe' ? (A => f3F(A, F3.a)/1000) : (A => A);
+  const fp = plot(R.fs, { title: F3.model === 'nfe' ? 'de-Haas-van-Alphen: Frequenz der Bahn gegen Lage s' : 'Bahnfläche gegen Lage s', x0:-sm, x1:sm, y0:0, y1:yconv(Amax), xt:[-sm, 0, sm], xf:v => fmt(v, 2), yt:[], xl:'s (2π/a)', yl: F3.model === 'nfe' ? 'F (kT)' : 'A', left:16 });
+  const pts = []; for (const c of cur) if (!c.open){ pts.push([c.s, yconv(c.A), c.e]); }
+  const all = pts.map(p => [-p[0], p[1], p[2]]).reverse().concat(pts);
+  for (let i = 0; i < all.length - 1; i++) if (all[i + 1][0] - all[i][0] < 0.1) line(fp.X(all[i][0]), fp.Y(all[i][1]), fp.X(all[i+1][0]), fp.Y(all[i+1][1]), all[i][2] ? '#a16207' : '#be185d', 2.2);
+  for (let i = 1; i < pts.length - 1; i++){ const a = pts[i-1][1], c = pts[i][1], d = pts[i+1][1]; if ((c > a && c >= d) || (c < a && c <= d)) { circle(fp.X(pts[i][0]), fp.Y(c), 4, '#0f172a'); text(F3.model === 'nfe' ? fmt(c, c < 10 ? 2 : 1) : fmt(c, 3), fp.X(pts[i][0]) + 6, fp.Y(c) - 8, {size:10, weight:700}); } }
+  if (pts.length){ const e = pts[0], z = pts[pts.length - 1]; for (const p of [e, z]) { circle(fp.X(p[0]), fp.Y(p[1]), 4, '#0f172a'); text(F3.model === 'nfe' ? fmt(p[1], p[1] < 10 ? 2 : 1) : fmt(p[1], 3), fp.X(p[0]) + 6, fp.Y(p[1]) - 8, {size:10, weight:700}); } }
+  dline(fp.X(F3.s), fp.T, fp.X(F3.s), fp.B, '#7c3aed', 1.4);
+  /* ---- Info ---- */
+  const inf = R.inf; panel(inf, 'Kennzahlen');
+  let y = inf.y + 36; const Lx = (t, o) => { y = wrapText(t, inf.x + 12, y, inf.w - 24, Object.assign({size:12}, o || {})) + 2; };
+  if (F3.model === 'nfe'){
+    const nE = F3.Z*(F3.lat === 'fcc' ? 4 : F3.lat === 'bcc' ? 2 : 1)/(F3.a*1e-9)**3, kF = Math.cbrt(3*Math.PI*Math.PI*nE), EFf = 1.0546e-34**2*kF*kF/(2*9.109e-31)/1.602e-19;
+    Lx(`a = ${fmt(F3.a*1000, 1)} pm · n = ${fmt(nE/1e28, 2)}·10²⁸ m⁻³ · freie Elektronen: k_F = ${fmt(kF/1e10, 3)} Å⁻¹, E_F = ${fmt(EFf, 2)} eV, Kugel F = ${fmt(1.0477e-16*Math.PI*kF*kF/1000, 1)} kT`, {weight:600});
+    Lx(`Pseudopotential: U₁ = ${fmt(F3.U1, 2)} eV, U₂ = ${fmt(F3.U2, 2)} eV · ${f3Gs(F3.lat).length} ebene Wellen · ${G.nEval} k-Punkte gerechnet (×48 Symmetrie)`);
+    if (F3_METALS[F3.metal].dhva) Lx(F3_METALS[F3.metal].dhva, {col:'#64748b'});
+  } else {
+    Lx(`Tight-Binding mit Hüpfen t (Energie in t), t′/t = ${fmt(F3.tbT2, 2)}, Füllung ${fmt(F3.tbFill, 2)} Elektronen pro Atom, E_F = ${fmt(G.EF, 3)} t`, {weight:600});
+    Lx(F3.lat === 'bcc' && Math.abs(F3.tbFill - 1) < 0.02 && !F3.tbT2 ? 'Halbe Füllung im bcc-Gitter: Die Fermi-Fläche ist ein Würfel aus ebenen Flächen (kᵢ = ±π/a) – perfektes Nesting mit Q = (1,0,0)·2π/a.' : F3.lat === 'sc' && Math.abs(F3.tbFill - 1) < 0.02 ? 'Halbe Füllung im sc-Gitter: Die Fermi-Fläche berührt die Zonenkanten und ist über die Zone hinweg zusammenhängend (offene Bahnen).' : 'Bei kleiner Füllung ist die Fläche eine Kugel um Γ, bei großer Füllung bilden die Löcher Taschen um die Zonenecken.', {col:'#475569'});
+  }
+}
+function f3Click(x, y){ const r = F3.geo && F3.geo.v3; if (inRect(r, x, y)){ F3.drag = [x, y]; return true; } return false; }
+function f3Move(x, y){ if (!F3.drag) return; F3.yaw += (x - F3.drag[0])*0.01; F3.pitch = clamp(F3.pitch + (y - F3.drag[1])*0.01, -1.5, 1.5); F3.drag = [x, y]; }
+function f3SetMetal(m){ const M = F3_METALS[m]; Object.assign(F3, { metal:m, lat:M.lat, a:M.a, Z:M.Z, U1:M.U1, U2:M.U2, s:0, sband:-1 }); }
+function f3Controls(){
+  UI.seg('Modell', [['nfe','fast freie Elektronen'],['tb','Tight-Binding']], () => F3.model, v => { F3.model = v; F3.sband = -1; F3.s = 0; buildControls(); });
+  if (F3.model === 'nfe'){
+    UI.select('Metall', Object.entries(F3_METALS).map(([k, M]) => [k, k === 'free' ? M.name : `${M.name} (${k}, ${M.lat}, Z = ${M.Z})`]), () => F3.metal, v => { f3SetMetal(v); buildControls(); });
+    UI.seg('Gitter', [['sc','sc'],['bcc','bcc'],['fcc','fcc']], () => F3.lat, v => { F3.lat = v; F3.metal = 'free'; F3.s = 0; buildControls(); });
+    UI.slider('Valenzelektronen Z', {min:1, max:4, step:1, get:() => F3.Z, set:v => { F3.Z = v; F3.metal = 'free'; F3.sband = -1; }, fmt:v => String(v)});
+    UI.slider('Pseudopotential U₁ (1. Schale)', {min:-4.5, max:4.5, step:0.05, get:() => F3.U1, set:v => { F3.U1 = v; F3.metal = F3.metal === 'free' ? 'free' : F3.metal; }, fmt:v => `${fmt(v,2)} eV`});
+    UI.slider('Pseudopotential U₂ (2. Schale)', {min:-3, max:3, step:0.05, get:() => F3.U2, set:v => F3.U2 = v, fmt:v => `${fmt(v,2)} eV`});
+    UI.seg('Zonen ein/aus', [['0','1.'],['1','2.'],['2','3.'],['3','4.']].map(([k, l]) => [k, (F3.bands[+k] ? '✓ ' : '') + l]), () => '', v => { F3.bands[+v] = !F3.bands[+v]; buildControls(); });
+  } else {
+    UI.seg('Gitter', [['sc','sc'],['bcc','bcc'],['fcc','fcc']], () => F3.lat, v => { F3.lat = v; F3.s = 0; buildControls(); });
+    UI.slider('Füllung (Elektronen pro Atom)', {min:0.05, max:1.95, step:0.01, get:() => F3.tbFill, set:v => F3.tbFill = v, fmt:v => fmt(v,2) + (Math.abs(v - 1) < 0.006 ? ' (halb voll)' : '')});
+    UI.slider('übernächste Nachbarn t′/t', {min:-0.4, max:0.4, step:0.01, get:() => F3.tbT2, set:v => F3.tbT2 = v, fmt:v => fmt(v,2)});
+  }
+  UI.seg('Ansicht', [['bz','1. Brillouin-Zone'],['cube','periodisch (Würfel)']], () => F3.view, v => F3.view = v);
+  UI.seg('Färbung', [['vel','Geschwindigkeit'],['band','nach Zone']], () => F3.color, v => F3.color = v);
+  UI.check('durchscheinend', () => F3.alpha, v => F3.alpha = v);
+  UI.seg('Auflösung', [['32','32³'],['48','48³'],['64','64³']], () => String(F3.N), v => F3.N = +v);
+  UI.seg('Magnetfeld B ∥', [['001','[001]'],['110','[110]'],['111','[111]']], () => F3.dir, v => { F3.dir = v; F3.s = clamp(F3.s, -f3SMax(), f3SMax()); buildControls(); });
+  UI.slider('Lage s der Schnittebene', {min:-1.06, max:1.06, step:0.005, get:() => F3.s, set:v => F3.s = clamp(v, -f3SMax(), f3SMax()), fmt:v => `${fmt(v,3)}·2π/a`});
+  if (F3.model === 'nfe') UI.seg('Bahn im Band', [['-1','auto'],['0','1'],['1','2'],['2','3'],['3','4']], () => String(F3.sband), v => F3.sband = +v);
+  UI.note('Bänder aus 15–27 ebenen Wellen mit Pseudopotential (zwei Fourier-Komponenten), auf einem Gitter im k-Raum diagonalisiert; Isofläche E(k) = E_F mit Marching Tetrahedra. Die Bahnfläche A senkrecht zu B ergibt nach Onsager die de-Haas-van-Alphen-Frequenz F = ħA/(2πe).');
+}
+
+/* =====================================================================
    Aufträge
    ===================================================================== */
 const TASKS = [
@@ -2446,8 +2766,28 @@ const UNI_STATIONS = [
   { name:'Bloch-Oszillationen', hash:'bloch-oszillationen', controls:boControls, draw:boDraw },
   { name:'Hofstadter-Schmetterling', hash:'hofstadter', controls:hsControls, draw:hsDraw, click:hsClick, move:hsMove }
 ];
-function uniUp(){ PW.drag = false; PH.drag = false; FS.drag = false; GR.drag = null; SP.drag = false; HS.drag = false; }
-TASKS.push(...UNI_TASKS);
+function uniUp(){ F3.drag = null; PW.drag = false; PH.drag = false; FS.drag = false; GR.drag = null; SP.drag = false; HS.drag = false; }
+const F3_TASKS = [
+  { n:'Natrium: fast eine Kugel', min:3, setup(){ F3.model = 'nfe'; f3SetMetal('Na'); Object.assign(F3, {view:'bz', color:'vel', dir:'001', s:0}); },
+    q:'Natrium hat ein Valenzelektron pro Atom. Wie sieht die Fermi-Fläche aus, und wie weit ist sie von der Zonengrenze entfernt?',
+    a:'Eine fast perfekte Kugel mit k_F ≈ 0,88 des Abstands bis zum nächsten Zonenrand (Punkt N). Das schwache Pseudopotential verformt sie kaum, die Geschwindigkeit ist überall gleich. Gemessen weicht sie um weniger als 0,1 % von einer Kugel ab – deshalb funktioniert das Modell freier Elektronen für Alkalimetalle so gut.' },
+  { n:'Kupfer: die Hälse', min:3, setup(){ F3.model = 'nfe'; f3SetMetal('Cu'); Object.assign(F3, {view:'cube', color:'vel', dir:'111', s:Math.sqrt(3)/2, sband:-1}); },
+    q:'Die Kupfer-Fläche berührt die Sechseckflächen der Zone an L. Was misst man mit B ∥ [111]? Verschiebe die Schnittebene von L nach Γ.',
+    a:'Um Γ liegt der „Bauch“ (größte Fläche, ≈ 59 kT), an L der „Hals“ mit nur ≈ 2,2 kT. Beide sind Extremalbahnen: Im Experiment (de-Haas-van-Alphen-Effekt) erscheinen genau diese zwei Frequenzen. Pippard hat 1957 so die erste Fermi-Fläche überhaupt bestimmt – die von Kupfer. In der periodischen Ansicht sieht man, wie die Hälse die Kugeln benachbarter Zonen verbinden.' },
+  { n:'Harrison-Konstruktion', min:3, setup(){ F3.model = 'nfe'; f3SetMetal('Al'); Object.assign(F3, {U1:0, U2:0, view:'bz', color:'band', dir:'001', s:0, sband:-1, bands:[true,true,true,true]}); },
+    q:'Aluminium mit ausgeschaltetem Potential: drei freie Elektronen pro Atom. Welche Zonen enthalten Teile der Fermi-Kugel? Schalte danach das Pseudopotential (Al: 0,24 eV und 0,76 eV) ein.',
+    a:'Die freie Kugel ist größer als die erste Zone: Die 1. Zone ist voll, die 2. Zone enthält eine große Lochfläche, die 3. Zone dünne Elektronen-„Ringe“ entlang der Zonenkanten (Harrisons „Monster“). Mit Pseudopotential schrumpfen die Ringe zu getrennten Stücken, die Kanten runden sich ab. So hat Harrison 1959 Fermi-Flächen mehrwertiger Metalle allein mit Zirkel und Lineal vorhergesagt.' },
+  { n:'Offene Bahnen', min:3, setup(){ F3.model = 'nfe'; f3SetMetal('Cu'); Object.assign(F3, {view:'cube', color:'vel', dir:'110', s:0, sband:-1}); },
+    q:'Kupfer mit B ∥ [110]: Ist die Bahn in der Ebene durch Γ geschlossen? Was bedeutet das für den Widerstand im Magnetfeld?',
+    a:'Über die Hälse sind die Fermi-Flächen benachbarter Zonen verbunden. In bestimmten Ebenen kann ein Elektron daher endlos durch den k-Raum laufen (offene Bahn). Dann sättigt der Magnetowiderstand nicht, sondern wächst mit B² – ein deutliches Zeichen in Messungen an Kupfer-Einkristallen.' },
+  { n:'Perfektes Nesting', min:3, setup(){ Object.assign(F3, {model:'tb', lat:'bcc', tbFill:1, tbT2:0, view:'bz', color:'vel', dir:'001', s:0}); },
+    q:'Tight-Binding im bcc-Gitter bei halber Füllung: Welche Form hat die Fermi-Fläche? Schalte dann t′ ein.',
+    a:'Die Fermi-Fläche ist ein Würfel mit ebenen Flächen. Gegenüberliegende Flächen werden durch einen einzigen Vektor ineinander verschoben (perfektes Nesting). Das macht das Elektronensystem instabil gegenüber Spin- oder Ladungsdichtewellen – Chrom (bcc) ist deshalb antiferromagnetisch. t′ wölbt die Flächen und zerstört das Nesting.' },
+  { n:'Blei: Röhren', min:3, setup(){ F3.model = 'nfe'; f3SetMetal('Pb'); Object.assign(F3, {view:'cube', color:'band', dir:'001', s:0, sband:-1, bands:[true,true,true,true]}); },
+    q:'Blei hat vier Valenzelektronen. Wie sieht die Fläche in der 3. Zone aus, wenn man periodisch fortsetzt?',
+    a:'Die 3. Zone bildet ein zusammenhängendes Netz aus Röhren entlang der Zonenkanten. Das starke, negative Pseudopotential von Blei macht die Röhren dicker als im Aluminium. Solche Netze erzeugen viele verschiedene dHvA-Frequenzen und offene Bahnen.' }
+];
+TASKS.push(...UNI_TASKS, F3_TASKS);
 function renderTasks(){
   const el = $('#tasks'); el.innerHTML = '';
   TASKS[S.st].forEach((t, k) => {
@@ -2474,7 +2814,7 @@ const STATIONS = [
   { name:'Bänder füllen', hash:'baender-fuellen', controls:flControls, draw:flDraw },
   { name:'Silizium & Galliumarsenid', hash:'si-gaas', controls:sgControls, draw:sgDraw, click:sgClick, move:sgMove }
 ];
-STATIONS.push(...UNI_STATIONS);
+STATIONS.push(...UNI_STATIONS, { name:'3D-Fermi-Flächen', hash:'fermi-3d', controls:f3Controls, draw:f3Draw, click:f3Click, move:f3Move });
 function buildControls(){ UI.clear(); $('#ctrlTitle').textContent = 'Einstellungen: ' + STATIONS[S.st].name; STATIONS[S.st].controls(); }
 function setStation(i){
   S.st = i; S.task = -1; S.showAnswer = false;
@@ -2504,7 +2844,7 @@ cv.addEventListener('pointercancel', () => { RR.drag = false; SG.drag = null; un
 let last = performance.now();
 function frame(ts){
   const dt = Math.min(0.05, (ts - last)/1000); last = ts;
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(0, 0, W, H); f3Hide();
   try { STATIONS[S.st].draw(dt); } catch(err){ console.error(err); }
   requestAnimationFrame(frame);
 }
